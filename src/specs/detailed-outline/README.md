@@ -15,8 +15,9 @@ src/specs/detailed-outline/
 Everything derived except the manifest — segments and work-orders — lives gitignored under
 `.agents/outline/` and is never committed. The batch manifest (`manifest.json`) is committed
 here alongside the artifact as its provenance record: per-file sha256 hashes, the build
-commit, and the batching policy. `npm run outline:check` works from any fresh checkout
-because the manifest it verifies against is itself committed.
+commit, and the batching policy. `npm run outline:check:ci` works from any fresh checkout
+(because the manifest it verifies against is itself committed) — this is the gate CI runs.
+The full `npm run outline:check` additionally re-validates the local gitignored segments.
 
 ## Purpose
 
@@ -139,6 +140,8 @@ regenerated through the pipeline below. Never hand-edit the XML.
    numbers, and writes `detailed-outline.xml` with a provenance block.
 5. **Verify freshness.** `npm run outline:check` — hash-compares every batch file
    against `manifest.json` and re-validates. Exit 0 = current; exit 1 = stale.
+   CI runs `npm run outline:check:ci`, which does the same hash comparison plus
+   artifact XML well-formedness without needing the local segments.
 
 Rules of the pipeline:
 
@@ -165,7 +168,7 @@ All tools are zero-dependency Node scripts under `scripts/outline/`.
 | `scripts/outline/lib/segment-validator.mjs` | Structural validator: requires every file section, every structured child, `<none/>` contract, export cross-check against source, barrel rule. Never mutates anything. |
 | `scripts/outline/validate-segment.mjs` | CLI wrapper for the validator (`npm run outline:validate -- <segment>`). |
 | `scripts/outline/lib/line-numbers.mjs` | `resolveFunctionLines()` — finds declaration lines for a function name (dotted class members scoped to the class, generators, static fields, named IIFEs); `injectLineNumbers()` — adds `line`/`loc` to a file body, warns on unresolvable names (unnamed inline callbacks, barrels). Never writes attributes the mapper didn't earn. |
-| `scripts/outline/assemble.mjs` | CLI (`npm run outline:assemble` / `outline:check`). Freshness (sha256 manifest vs disk), per-batch validation, line-number injection, provenance block, atomic-ish write. `check` mode is read-only. |
+| `scripts/outline/assemble.mjs` | CLI (`npm run outline:assemble` / `outline:check` / `outline:check:ci`). Freshness (sha256 manifest vs disk), per-batch validation, line-number injection, provenance block, atomic-ish write. `check` is read-only and needs local segments; `check-ci` is the fresh-checkout gate (manifest hashes + artifact XML). |
 
 The full check is one command:
 

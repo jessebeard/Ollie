@@ -3,8 +3,9 @@
  * assemble.mjs — build src/specs/detailed-outline/detailed-outline.xml from per-batch segments.
  *
  * Usage:
- *   node scripts/outline/assemble.mjs assemble   Build detailed-outline.xml
- *   node scripts/outline/assemble.mjs check      Verify freshness + validity (no write)
+ *   node scripts/outline/assemble.mjs assemble    Build detailed-outline.xml
+ *   node scripts/outline/assemble.mjs check       Verify freshness + validity (no write; needs local segments)
+ *   node scripts/outline/assemble.mjs check-ci    CI-safe check: manifest hashes vs sources + artifact XML (no segments)
  *
  * Exit codes: 0 = ok, 1 = validation/staleness failure, 2 = setup/missing input
  */
@@ -84,6 +85,35 @@ function loadSegments() {
         result.push({ batch, text, rel });
     }
     return result;
+}
+
+if (mode === 'check-ci') {
+    // CI-safe freshness gate: works on a fresh checkout where the gitignored
+    // .agents/outline/segments/ do not exist. Compares the committed manifest's
+    // per-file sha256 hashes against the checked-out sources and verifies the
+    // committed artifact is well-formed XML.
+    const artifact = path.join(root, 'src', 'specs', 'detailed-outline', 'detailed-outline.xml');
+    let artifactText;
+    try {
+        artifactText = fs.readFileSync(artifact, 'utf8');
+    } catch {
+        console.error('error: committed artifact missing: ' + artifact);
+        process.exit(1);
+    }
+    const xmlCheck = checkXml(artifactText);
+    if (!xmlCheck.ok) {
+        console.error('error: artifact is not well-formed XML:');
+        for (const e of xmlCheck.errors.slice(0, 5)) console.error(`  line ${e.line}, col ${e.column}: ${e.message}`);
+        process.exit(1);
+    }
+    const fresh = freshnessErrors();
+    if (fresh.length) {
+        for (const e of fresh) console.error(`  error: ${e}`);
+        console.error('\ndetailed-outline.xml is STALE — rebuild with the outline pipeline and commit');
+        process.exit(1);
+    }
+    console.log('detailed-outline.xml is current (CI check: manifest hashes + artifact XML) — OK');
+    process.exit(0);
 }
 
 if (mode === 'check') {

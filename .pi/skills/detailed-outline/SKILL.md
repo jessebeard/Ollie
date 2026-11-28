@@ -42,6 +42,6 @@ The validator (`scripts/outline/lib/segment-validator.mjs`) rejects prose paragr
 - **Do NOT commit without human approval** — the XML is a review artifact.
 
 ## Maintenance
-- Stale detection: `npm run outline:check` (hash-compares every batch file against manifest.json). Re-run the pipeline if stale.
+- Stale detection: `npm run outline:check` (hash-compares every batch file against manifest.json). Re-run the pipeline if stale. CI runs `npm run outline:check:ci` — same hash comparison plus artifact XML, no local segments needed.
 - New source files: add to `outline.xml` first (anchor-based insertion, see the existing entries), then re-run the pipeline.
 - The manifest (`src/specs/detailed-outline/manifest.json`) is committed with the artifact (provenance: per-file sha256, build commit); only segments and work-orders are gitignored (`.agents/outline/`). Committed: the XML, the manifest, and the directory README.

@@ -38,3 +38,6 @@ jobs:
           npm run vectors
           git diff --exit-code -- test/conformance/golden-vectors.json \
             || (echo "::error::golden-vectors.json is stale — regenerate with 'npm run vectors' and commit" && exit 1)
+
+      - name: Detailed outline is current
+        run: npm run outline:check:ci
