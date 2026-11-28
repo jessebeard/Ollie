@@ -61,7 +61,7 @@ Ollie/
 │   │                             # escape-html, atomic-writer, csv, base32, password-strength,
 │   │                             # concurrency (worker-pool, worker-adapter, worker-runtime, tuple-serializer)
 │   ├── vendor/argon2/            # Vendored OpenPGP.js Argon2id WASM SIMD/non-SIMD engine
-│   └── specs/                    # Normative specs and project rules
+│   └── specs/                    # Normative specs, project rules, outline.xml, detailed-outline/
 ├── test/                         # Node runner + browser suite (see §6)
 └── src/specs/WIREFRAME.md        # This file
 ```

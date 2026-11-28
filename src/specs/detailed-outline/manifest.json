@@ -1,0 +1,1112 @@
+{
+  "version": 1,
+  "generatedAt": "2026-11-28T04:12:47.669Z",
+  "commit": "aae7077",
+  "policy": {
+    "targetLoc": 700,
+    "maxLoc": 1000,
+    "maxFiles": 8,
+    "summaryOnly": [
+      "src/vendor/argon2/wasm-binaries.js",
+      "src/vendor/argon2/LICENSE"
+    ]
+  },
+  "root": ".",
+  "summary": {
+    "files": 84,
+    "readableFiles": 82,
+    "summaryOnly": 2,
+    "loc": 15622,
+    "exports": 272,
+    "batches": 21
+  },
+  "summaryOnly": [
+    {
+      "relPath": "src/vendor/argon2/LICENSE",
+      "name": "LICENSE",
+      "loc": 20,
+      "sha256": "8f00fd0e6376e1498eec2de15ab1af754f86f7726c73d485cf289b622820fd8b"
+    },
+    {
+      "relPath": "src/vendor/argon2/wasm-binaries.js",
+      "name": "wasm-binaries.js",
+      "loc": 4,
+      "sha256": "1ac232fce40cb248b12cc9a577a71d5ce9c31d532237ade19d20a551a65b8557"
+    }
+  ],
+  "batches": [
+    {
+      "id": "batch-01",
+      "layer": "algebraic",
+      "loc": 934,
+      "files": [
+        {
+          "relPath": "src/algebraic/discrete-cosine/inverse-dct-spec.js",
+          "loc": 206,
+          "exports": [
+            "idctFastAAN",
+            "idctOptimizedRef",
+            "idctPureRef"
+          ],
+          "isBarrel": false,
+          "sha256": "52b2496b0b9e991c2755d9e49419440954028f2c42c66380155df2e9d1e50baf"
+        },
+        {
+          "relPath": "src/algebraic/discrete-cosine/forward-dct.js",
+          "loc": 174,
+          "exports": [
+            "forwardDCT",
+            "forwardDCTAAN",
+            "forwardDCTNaive"
+          ],
+          "isBarrel": false,
+          "sha256": "5b9fb145e2c2cbc5dd572cf17ee0774a5e50966eae4f8ec013df00e045905044"
+        },
+        {
+          "relPath": "src/algebraic/mappings/block-assembly.js",
+          "loc": 128,
+          "exports": [
+            "assembleBlocks",
+            "componentsToImageData",
+            "cropImageData",
+            "grayscaleToImageData"
+          ],
+          "isBarrel": false,
+          "sha256": "28088f80bd5757ea1ad16f0e88594b1a38847fa6831689be428375f2244cc471"
+        },
+        {
+          "relPath": "src/algebraic/mappings/upsampling.js",
+          "loc": 120,
+          "exports": [
+            "upsampleBilinear",
+            "upsampleChroma",
+            "upsampleNearest"
+          ],
+          "isBarrel": false,
+          "sha256": "4b2a8f89e82012dc864cb9d3a8b0cb8746fde195eaeda9b551ec39ec3045ffe4"
+        },
+        {
+          "relPath": "src/algebraic/mappings/downsampling.js",
+          "loc": 94,
+          "exports": [
+            "downsampleBlock420",
+            "extractLumaBlocks420"
+          ],
+          "isBarrel": false,
+          "sha256": "07d06179f1b44b98b2f3603fd853376170da501aa05c28b5350692c97618d2f1"
+        },
+        {
+          "relPath": "src/algebraic/discrete-cosine/inverse-dct.js",
+          "loc": 88,
+          "exports": [
+            "idct",
+            "idctAAN",
+            "idctNaive",
+            "idctPrecision"
+          ],
+          "isBarrel": false,
+          "sha256": "ddfd264aae5d96c4dc98c141057626656d5d7f5c7608ce8e486759e63b33ac28"
+        },
+        {
+          "relPath": "src/algebraic/quantization/forward-quantization.js",
+          "loc": 76,
+          "exports": [
+            "QUANTIZATION_TABLE_CHROMA",
+            "QUANTIZATION_TABLE_LUMA",
+            "getScaledQuantizationTables",
+            "quantize"
+          ],
+          "isBarrel": false,
+          "sha256": "b78368112e5bd94d38c7371f2ea62a2704fad58c1fb7ff5af3d766195bd8e6f1"
+        },
+        {
+          "relPath": "src/algebraic/mappings/blocks.js",
+          "loc": 48,
+          "exports": [
+            "extractBlock",
+            "padDimensions",
+            "padDimensions420"
+          ],
+          "isBarrel": false,
+          "sha256": "6301b073e28f3c397c2b23d46de8b8d5007bb9a57d7b2451ab95402e02de6374"
+        }
+      ]
+    },
+    {
+      "id": "batch-02",
+      "layer": "algebraic",
+      "loc": 146,
+      "files": [
+        {
+          "relPath": "src/algebraic/quantization/inverse-quantization.js",
+          "loc": 44,
+          "exports": [
+            "dequantize",
+            "dequantizeBypass"
+          ],
+          "isBarrel": false,
+          "sha256": "bcef02bdde4dadf519c765333a2856807b0c09f6bef4f5adf82d2969ef9da9fd"
+        },
+        {
+          "relPath": "src/algebraic/colorspace/rgb-to-ycbcr.js",
+          "loc": 41,
+          "exports": [
+            "rgbToYcbcr",
+            "ycbcrToRgb"
+          ],
+          "isBarrel": false,
+          "sha256": "c90386f97f1ed1efbb1185659eb383b904061d17ea0c658152d5eab6ec847d9f"
+        },
+        {
+          "relPath": "src/algebraic/mappings/inverse-zigzag.js",
+          "loc": 38,
+          "exports": [
+            "ZIGZAG_ORDER",
+            "inverseZigZag"
+          ],
+          "isBarrel": false,
+          "sha256": "94fc2da341cfa729c5d5f0926cefd9ed4ac1a4953f5c77905cfa09aeac41158b"
+        },
+        {
+          "relPath": "src/algebraic/mappings/forward-zigzag.js",
+          "loc": 23,
+          "exports": [
+            "ZIGZAG_ORDER",
+            "zigZag"
+          ],
+          "isBarrel": false,
+          "sha256": "10540373e63cc89b6b72a859858ab9db3ad96d1dd85d54ea1649c329a968c892"
+        }
+      ]
+    },
+    {
+      "id": "batch-03",
+      "layer": "automata",
+      "loc": 960,
+      "files": [
+        {
+          "relPath": "src/automata/parsers/marker-scanner.js",
+          "loc": 189,
+          "exports": [
+            "MARKERS",
+            "findNextMarker",
+            "getMarkerName",
+            "parseFileStructure",
+            "readMarkerSegment"
+          ],
+          "isBarrel": false,
+          "sha256": "b67ae2855ec4e3ed09248a886d291b9342f00cbf7ad59f40e32f13cbd9238415"
+        },
+        {
+          "relPath": "src/automata/parsers/dht-automaton.js",
+          "loc": 149,
+          "exports": [
+            "HuffmanTable",
+            "parseAllHuffmanTables",
+            "parseHuffmanTable",
+            "parseHuffmanTablesFromSegments"
+          ],
+          "isBarrel": false,
+          "sha256": "9364207a03d7ebb797a1592f2b37c76e25ededd52bb90d8fca4f8e6b06b3b640"
+        },
+        {
+          "relPath": "src/automata/entropy-coding/huffman-decoder-fsm.js",
+          "loc": 144,
+          "exports": [
+            "decodeAC",
+            "decodeBlock",
+            "decodeDC",
+            "decodeValue"
+          ],
+          "isBarrel": false,
+          "sha256": "61c2bc883afeee21a261a5fe725350f027adcd5cce77d10d9aafbbb334b769cb"
+        },
+        {
+          "relPath": "src/automata/bit-streams/bit-core.js",
+          "loc": 137,
+          "exports": [
+            "handleByteStuffing",
+            "peek16Bits",
+            "peekBits",
+            "readBit",
+            "readBits"
+          ],
+          "isBarrel": false,
+          "sha256": "3db401498ab9ab3410b392877e6ab722d232b34fe14970f9422dfe492bc7bf08"
+        },
+        {
+          "relPath": "src/automata/entropy-coding/huffman-encoder-fsm.js",
+          "loc": 130,
+          "exports": [
+            "AC_LUMA_TABLE",
+            "DC_LUMA_TABLE",
+            "computeCategory",
+            "encodeBlock",
+            "getBitRepresentation"
+          ],
+          "isBarrel": false,
+          "sha256": "7d61acc31a1d25e9b36476bd7ae014370ab867eebf75201443b1b9a02f1e610a"
+        },
+        {
+          "relPath": "src/automata/parsers/sof-automaton.js",
+          "loc": 109,
+          "exports": [
+            "parseFrameHeader"
+          ],
+          "isBarrel": false,
+          "sha256": "d630196e102aa9d90e6e375dbd4d18aa36477c652e8dc9b38e9d936547d37dde"
+        },
+        {
+          "relPath": "src/automata/parsers/dqt-automaton.js",
+          "loc": 102,
+          "exports": [
+            "parseAllQuantizationTables",
+            "parseQuantizationTable",
+            "parseQuantizationTablesFromSegments"
+          ],
+          "isBarrel": false,
+          "sha256": "20a7a7c7db565a326bae23677b245e6cc2b8fa79f9ecb323c5bd7eade653fc02"
+        }
+      ]
+    },
+    {
+      "id": "batch-04",
+      "layer": "automata",
+      "loc": 426,
+      "files": [
+        {
+          "relPath": "src/automata/bit-streams/bit-writer.js",
+          "loc": 89,
+          "exports": [
+            "BitWriter"
+          ],
+          "isBarrel": false,
+          "sha256": "7dd7fedc534d6cb91981b546d9557d730dd8936249c7f1b784f1ddee86986eac"
+        },
+        {
+          "relPath": "src/automata/bit-streams/bit-reader-optimized.js",
+          "loc": 82,
+          "exports": [
+            "BitReaderOptimized"
+          ],
+          "isBarrel": false,
+          "sha256": "ae58dccd1b96cbc55e1b38f37681b8d7d1b68d3106646d04fae3c8185e120db8"
+        },
+        {
+          "relPath": "src/automata/parsers/sos-automaton.js",
+          "loc": 76,
+          "exports": [
+            "parseScanHeader"
+          ],
+          "isBarrel": false,
+          "sha256": "078ca19d0ab973cc5fc1cdf40067fbc48e57d88fa79450e0e70d4afc0d4b75c3"
+        },
+        {
+          "relPath": "src/automata/parsers/spiff-parser.js",
+          "loc": 74,
+          "exports": [
+            "SPIFF_COLOR_SPACES",
+            "SPIFF_COMPRESSION_TYPES",
+            "SPIFF_RESOLUTION_UNITS",
+            "parseSpiffHeader"
+          ],
+          "isBarrel": false,
+          "sha256": "60b386da040b240aef4eb3f699fd869b4ab5369c4b9acfbcb1d40f883e8a74b7"
+        },
+        {
+          "relPath": "src/automata/entropy-coding/huffman-optimized-fsm.js",
+          "loc": 73,
+          "exports": [
+            "buildOptimizedLookup",
+            "decodeOptimized"
+          ],
+          "isBarrel": false,
+          "sha256": "ae9c6332d550869138dcc4cb39143e6667b8f3b670ef7a0595e382dde2c98741"
+        },
+        {
+          "relPath": "src/automata/bit-streams/bit-reader.js",
+          "loc": 32,
+          "exports": [
+            "BitReader"
+          ],
+          "isBarrel": false,
+          "sha256": "e650654050eca12d1595c0bc9c6465414867bbfebc1f643d380baa944e16b90e"
+        }
+      ]
+    },
+    {
+      "id": "batch-05",
+      "layer": "codec",
+      "loc": 978,
+      "files": [
+        {
+          "relPath": "src/codec/qr-decoder.js",
+          "loc": 978,
+          "exports": [
+            "applyMaskInverse",
+            "binarize",
+            "buildReservedMap",
+            "decodeGeometry",
+            "decodeQR",
+            "decodeWithCorners",
+            "findAlignment",
+            "findFindersRef",
+            "makeHomography",
+            "negateBitmap",
+            "readFormatInfo"
+          ],
+          "isBarrel": false,
+          "sha256": "e7a740e8292c95fd174596ec07f621ab1fd9072b9c690e8ed3b8cb36e44d2868"
+        }
+      ]
+    },
+    {
+      "id": "batch-06",
+      "layer": "codec",
+      "loc": 722,
+      "files": [
+        {
+          "relPath": "src/codec/encoder.js",
+          "loc": 722,
+          "exports": [
+            "JpegEncoder"
+          ],
+          "isBarrel": false,
+          "sha256": "d4959708ad01bf8edfef30cd235fc73801e70d29bb9312fd9bf30ca746d25f63"
+        }
+      ]
+    },
+    {
+      "id": "batch-07",
+      "layer": "codec",
+      "loc": 990,
+      "files": [
+        {
+          "relPath": "src/codec/decoder.js",
+          "loc": 653,
+          "exports": [
+            "JpegDecoder"
+          ],
+          "isBarrel": false,
+          "sha256": "4cb4cc6e261c21565045b96ddbe97c7d7d7085a843a7f0d405365a9d3cf0eee1"
+        },
+        {
+          "relPath": "src/codec/qr-encoder.js",
+          "loc": 337,
+          "exports": [
+            "encodeQR"
+          ],
+          "isBarrel": false,
+          "sha256": "895552db2e65b01f0e231f9d0b12364e089441790d9b253a6c0a5b59e59ff33b"
+        }
+      ]
+    },
+    {
+      "id": "batch-08",
+      "layer": "codec",
+      "loc": 767,
+      "files": [
+        {
+          "relPath": "src/codec/qr-capacity.js",
+          "loc": 284,
+          "exports": [
+            "EC_LEVEL_BITS",
+            "FORMAT_MASK",
+            "MAX_VERSION",
+            "alignmentCenters",
+            "blocksFor",
+            "dataCodewords",
+            "ecMBlocks",
+            "ecMParity",
+            "formatInfoBits",
+            "parityFor",
+            "symbolSize",
+            "totalCodewords",
+            "versionInfoBits"
+          ],
+          "isBarrel": false,
+          "sha256": "cb2c576abe0cc6aac8cb1ad9c0004acf72f1fcc1fe314e9ad0ca008308803cd0"
+        },
+        {
+          "relPath": "src/codec/carrier.worker.js",
+          "loc": 135,
+          "exports": [],
+          "isBarrel": false,
+          "sha256": "0bd550f68609c1393a362f7ac267541b909e145cf59045de769ca8e194461e93"
+        },
+        {
+          "relPath": "src/codec/capacity-scanner.js",
+          "loc": 126,
+          "exports": [
+            "CapacityScanner"
+          ],
+          "isBarrel": false,
+          "sha256": "f5f6979d09b9e5987291310a154dbd03125e81abfb3a0f8ff48a0042fc1c877e"
+        },
+        {
+          "relPath": "src/codec/carrier-pool.js",
+          "loc": 104,
+          "exports": [
+            "getCarrierPool"
+          ],
+          "isBarrel": false,
+          "sha256": "3ede7510eaa5f98bc9a0821887928da0df20caf607ca7644cf5f7b6917d360fc"
+        },
+        {
+          "relPath": "src/codec/transcoder.js",
+          "loc": 62,
+          "exports": [
+            "JpegTranscoder"
+          ],
+          "isBarrel": false,
+          "sha256": "7aa913154c2e23776598942d482d284f3cfe5b58d91aa125cc55a0bf0925f9ec"
+        },
+        {
+          "relPath": "src/codec/file-scanner.js",
+          "loc": 56,
+          "exports": [
+            "FileScanner"
+          ],
+          "isBarrel": false,
+          "sha256": "319c77edb8b1037868d01c6e2b2f19d51d86094c5edd35e66c257b0983254f92"
+        }
+      ]
+    },
+    {
+      "id": "batch-09",
+      "layer": "information-theory",
+      "loc": 597,
+      "files": [
+        {
+          "relPath": "src/information-theory/steganography/carrier-manifest.js",
+          "loc": 597,
+          "exports": [
+            "MANIFEST_CORE_TUPLE_LENGTH",
+            "MANIFEST_FORMAT",
+            "MANIFEST_TUPLE_CHUNK_SET_ID",
+            "MANIFEST_TUPLE_CREATED",
+            "MANIFEST_TUPLE_EC",
+            "MANIFEST_TUPLE_ENTRIES",
+            "MANIFEST_TUPLE_FORMAT",
+            "MANIFEST_TUPLE_KDF",
+            "MANIFEST_TUPLE_LENGTH",
+            "MANIFEST_TUPLE_MAC",
+            "MANIFEST_TUPLE_REVISION",
+            "MANIFEST_TUPLE_SHARES",
+            "MANIFEST_TUPLE_TOTAL",
+            "MANIFEST_TUPLE_VERSION",
+            "MANIFEST_VERSION",
+            "bindChunkRecords",
+            "canonicalManifestBytes",
+            "createManifest",
+            "deriveMacKey",
+            "packManifest",
+            "unpackManifest",
+            "validateManifestStructure",
+            "verifyManifest"
+          ],
+          "isBarrel": false,
+          "sha256": "acd8a5332882d2012e95bb543e126073eb94419613033a02f1d730a79b6ef8bc"
+        }
+      ]
+    },
+    {
+      "id": "batch-10",
+      "layer": "information-theory",
+      "loc": 947,
+      "files": [
+        {
+          "relPath": "src/information-theory/steganography/batch-embedder.js",
+          "loc": 476,
+          "exports": [
+            "BatchEmbedder"
+          ],
+          "isBarrel": false,
+          "sha256": "c92eb3fe24ac5f4c7c73f1242f37929058de787a63fea279f03e114b049ac74d"
+        },
+        {
+          "relPath": "src/information-theory/secret-sharing/cauchy-ec.js",
+          "loc": 471,
+          "exports": [
+            "DEFAULT_MAX_CARRIER_BYTES",
+            "decodeErasure",
+            "encodeErasure",
+            "planErasureAllocation"
+          ],
+          "isBarrel": false,
+          "sha256": "94fe53f24b282e95633d814fcfed8aa32bbca2489e8a3497065f2fe10179c00f"
+        }
+      ]
+    },
+    {
+      "id": "batch-11",
+      "layer": "information-theory",
+      "loc": 844,
+      "files": [
+        {
+          "relPath": "src/information-theory/steganography/stego-engine.js",
+          "loc": 462,
+          "exports": [
+            "MAX_STEGO_PAYLOAD_BYTES",
+            "STC_MATRIX_CONTEXT",
+            "StegoEngine"
+          ],
+          "isBarrel": false,
+          "sha256": "ff6066d3ca60c3fb557b6d836e55945f42886e97c85f0e10b8b2195825459008"
+        },
+        {
+          "relPath": "src/information-theory/steganography/batch-extractor.js",
+          "loc": 382,
+          "exports": [
+            "BatchExtractor"
+          ],
+          "isBarrel": false,
+          "sha256": "2cd00b3183ec4bf64da23a726358dc7001f83f8b9823a365c3845328a20db810"
+        }
+      ]
+    },
+    {
+      "id": "batch-12",
+      "layer": "information-theory",
+      "loc": 940,
+      "files": [
+        {
+          "relPath": "src/information-theory/error-correction/galois-field.js",
+          "loc": 317,
+          "exports": [
+            "GenericGF",
+            "GenericGFPoly",
+            "GenericGF_AZTEC_DATA_10",
+            "GenericGF_AZTEC_DATA_12",
+            "GenericGF_AZTEC_DATA_6",
+            "GenericGF_AZTEC_DATA_8",
+            "GenericGF_AZTEC_PARAM",
+            "GenericGF_DATA_MATRIX_FIELD_256",
+            "GenericGF_MAXICODE_FIELD_64",
+            "GenericGF_QR_CODE_FIELD_256"
+          ],
+          "isBarrel": false,
+          "sha256": "e2d8e5d0767630a6caa16ee3bff8f9630c8119d5f644d23736fcd714e44d91df"
+        },
+        {
+          "relPath": "src/information-theory/steganography/stc-matrix.js",
+          "loc": 316,
+          "exports": [
+            "DEFAULT_ABSOLUTE_MAX_W",
+            "DEFAULT_MAX_MEMORY_BYTES",
+            "DEFAULT_SUBMATRIX_HEIGHT",
+            "WET_COST",
+            "bitsToBytes",
+            "bytesToBits",
+            "calculateSTCWidth",
+            "generateSubmatrix",
+            "stcEmbed",
+            "stcExtract"
+          ],
+          "isBarrel": false,
+          "sha256": "680052366c32f7b0057d52bee8362d888d308c6e59c7cce2519b78a5a3e68fff"
+        },
+        {
+          "relPath": "src/information-theory/cryptography/totp.js",
+          "loc": 307,
+          "exports": [
+            "buildOtpauthUri",
+            "codeFromOtpauthUri",
+            "hotp",
+            "normalizeTotpInput",
+            "parseOtpauthUri",
+            "totp",
+            "verifyTotp"
+          ],
+          "isBarrel": false,
+          "sha256": "17612bd9d84ee3c674ab34bf71d88400ab3c35c2a6d759730d51d2c2cacb30cb"
+        }
+      ]
+    },
+    {
+      "id": "batch-13",
+      "layer": "information-theory",
+      "loc": 889,
+      "files": [
+        {
+          "relPath": "src/information-theory/steganography/juniward.js",
+          "loc": 306,
+          "exports": [
+            "BASIS_RESPONSE_NORMS",
+            "DEFAULT_Q_TABLE",
+            "WET_COST",
+            "calculateJUniwardCosts"
+          ],
+          "isBarrel": false,
+          "sha256": "54edf08fc6845e8faaa15b10a848e7a10d98efe88fc47cd327cfe998fe23ab12"
+        },
+        {
+          "relPath": "src/information-theory/error-correction/rs-interleaver.js",
+          "loc": 296,
+          "exports": [
+            "ECC_PROFILES",
+            "ErrorCorrection"
+          ],
+          "isBarrel": false,
+          "sha256": "3116b01182e7cecfd06770ae099805d48358363df8aed15d2113cae31e9307a1"
+        },
+        {
+          "relPath": "src/information-theory/cryptography/kdf-chain.js",
+          "loc": 287,
+          "exports": [
+            "deriveCarrierMasterKey",
+            "deriveEnvelopeKeysV41",
+            "deriveStegoKeys",
+            "deriveStegoKeysV41",
+            "getKdfPool",
+            "hkdfExpand",
+            "hkdfExtract"
+          ],
+          "isBarrel": false,
+          "sha256": "23dd54c457fde9f5e549e518532f30816ec76429354ef3a1a53f107acb015094"
+        }
+      ]
+    },
+    {
+      "id": "batch-14",
+      "layer": "information-theory",
+      "loc": 969,
+      "files": [
+        {
+          "relPath": "src/information-theory/steganography/stego-payload.js",
+          "loc": 260,
+          "exports": [
+            "CHUNK_TUPLE_COUNT",
+            "CHUNK_TUPLE_ID",
+            "CHUNK_TUPLE_INDEX",
+            "CHUNK_TUPLE_LENGTH",
+            "CHUNK_TUPLE_START_INDEX",
+            "CHUNK_TUPLE_STRIPE_SIZE",
+            "CHUNK_TUPLE_TOTAL",
+            "HEADER_SIZE_BYTES",
+            "STEGO_PAYLOAD_V41_VERSION",
+            "packChunkMetadata",
+            "parseStegoPayload",
+            "serializePayloadV41",
+            "unpackChunkMetadata"
+          ],
+          "isBarrel": false,
+          "sha256": "8bb56b4f9eb4c89e136fdd7dce4cb9cdd02b9c6b71815af5e78007a713079fb4"
+        },
+        {
+          "relPath": "src/information-theory/steganography/opaque-container.js",
+          "loc": 254,
+          "exports": [
+            "COMPRESSED_FLAG",
+            "LENGTH_HEADER_BYTES",
+            "SALT_BYTES",
+            "STANDARD_BUCKETS",
+            "TAG_BYTES",
+            "packFramedPayload",
+            "sealOpaque",
+            "selectBucketSize",
+            "unpackFramedPayload",
+            "unsealOpaque",
+            "unsealWithKeys"
+          ],
+          "isBarrel": false,
+          "sha256": "08c80bbeb4779164340dc8f0d6b5ce9fcf7c38fb0924088cd24a0e849feb43a6"
+        },
+        {
+          "relPath": "src/information-theory/cryptography/feistel-permutation.js",
+          "loc": 228,
+          "exports": [
+            "createCycleWalkingFeistel"
+          ],
+          "isBarrel": false,
+          "sha256": "c001821b7dfdf244c28bde3ce863b78516d50f215ffe344e4baa3d0baa90eb3e"
+        },
+        {
+          "relPath": "src/information-theory/cryptography/pbkdf2.js",
+          "loc": 227,
+          "exports": [
+            "KeyDerivation"
+          ],
+          "isBarrel": false,
+          "sha256": "6f58a0e8311133233e715054be1fb2b60e4daa9c535369b7ed8c34c4a98e055f"
+        }
+      ]
+    },
+    {
+      "id": "batch-15",
+      "layer": "information-theory",
+      "loc": 911,
+      "files": [
+        {
+          "relPath": "src/information-theory/error-correction/reed-solomon-codec.js",
+          "loc": 214,
+          "exports": [
+            "ReedSolomonDecoder",
+            "ReedSolomonEncoder"
+          ],
+          "isBarrel": false,
+          "sha256": "5de0d9964943ca11f03a77b8148cf4bc142bdeab58ac36f2e123046ba510b14e"
+        },
+        {
+          "relPath": "src/information-theory/secret-sharing/gf-shamir.js",
+          "loc": 146,
+          "exports": [
+            "combineShares",
+            "splitSecret"
+          ],
+          "isBarrel": false,
+          "sha256": "e6f09ad3c624753d31bfc5b782324f752449c797f939c42be3aa4d9aeed5d7ed"
+        },
+        {
+          "relPath": "src/information-theory/secret-sharing/css-envelope.js",
+          "loc": 115,
+          "exports": [
+            "openEnvelope",
+            "sealPayload"
+          ],
+          "isBarrel": false,
+          "sha256": "11c924c030705e2b84a78573f5a51e2a02f7bbe892d0ff9c49a73c40ec548ad1"
+        },
+        {
+          "relPath": "src/information-theory/steganography/chunk-manager.js",
+          "loc": 112,
+          "exports": [
+            "ChunkManager"
+          ],
+          "isBarrel": false,
+          "sha256": "c917e98426a39a1798467e6a6bb9f64278ba1aa3c49d3ca2667bab8fe41db62f"
+        },
+        {
+          "relPath": "src/information-theory/cryptography/hmac.js",
+          "loc": 102,
+          "exports": [
+            "importHmacKey",
+            "signBytes",
+            "verifyBytes"
+          ],
+          "isBarrel": false,
+          "sha256": "14f4dff4ca1c4e37d3baf3bb8a5e6441684e4c70eda8478a4c4a43a66a71ff4d"
+        },
+        {
+          "relPath": "src/information-theory/steganography/carrier-salt.js",
+          "loc": 81,
+          "exports": [
+            "CARRIER_SALT_PREFIX",
+            "calculateCarrierSalt"
+          ],
+          "isBarrel": false,
+          "sha256": "8b776ed77278a49f0bbd398abdd3da936be4f96bbafb2ce0eac566a6ee42506f"
+        },
+        {
+          "relPath": "src/information-theory/cryptography/crypto-provider.js",
+          "loc": 73,
+          "exports": [
+            "getCrypto",
+            "randomUUID",
+            "sha256"
+          ],
+          "isBarrel": false,
+          "sha256": "4a5870b9b22eff2e0a70837bf2b5ba0654f142cb4c47a36fa7d356e06da1a6f2"
+        },
+        {
+          "relPath": "src/information-theory/cryptography/aes-gcm.js",
+          "loc": 68,
+          "exports": [
+            "Encryption"
+          ],
+          "isBarrel": false,
+          "sha256": "f5a5c33fcc5377f899a9f8cf569c8764ed3c908c5274deba45ba2583068577af"
+        }
+      ]
+    },
+    {
+      "id": "batch-16",
+      "layer": "information-theory",
+      "loc": 84,
+      "files": [
+        {
+          "relPath": "src/information-theory/secret-sharing/gf256.js",
+          "loc": 47,
+          "exports": [
+            "EXP_TABLE",
+            "LOG_TABLE",
+            "gfInverse",
+            "gfMultiply"
+          ],
+          "isBarrel": false,
+          "sha256": "8fceef8e1ea13eb9965c32173da677f1fff08842b9dc44729104612a79079315"
+        },
+        {
+          "relPath": "src/information-theory/cryptography/kdf.worker.js",
+          "loc": 21,
+          "exports": [],
+          "isBarrel": false,
+          "sha256": "851ff0f8d1a6ea1e5bbcc4732f113e760d8bd900d990f332745de92571523a68"
+        },
+        {
+          "relPath": "src/information-theory/error-correction/index.js",
+          "loc": 16,
+          "exports": [
+            "GenericGF",
+            "GenericGFPoly",
+            "GenericGF_AZTEC_DATA_10",
+            "GenericGF_AZTEC_DATA_12",
+            "GenericGF_AZTEC_DATA_6",
+            "GenericGF_AZTEC_DATA_8",
+            "GenericGF_AZTEC_PARAM",
+            "GenericGF_DATA_MATRIX_FIELD_256",
+            "GenericGF_MAXICODE_FIELD_64",
+            "GenericGF_QR_CODE_FIELD_256",
+            "ReedSolomonDecoder",
+            "ReedSolomonEncoder"
+          ],
+          "isBarrel": true,
+          "sha256": "eb53181098acb6bb47072751cac214a71a4ed59b469a9c912e58b0285555e682"
+        }
+      ]
+    },
+    {
+      "id": "batch-17",
+      "layer": "structures",
+      "loc": 963,
+      "files": [
+        {
+          "relPath": "src/structures/vault/immutable-vault.js",
+          "loc": 963,
+          "exports": [
+            "EXPORT_FORMAT",
+            "EXPORT_TUPLE_LENGTH",
+            "EXPORT_VERSION",
+            "KDF_ALGO",
+            "PasswordVault",
+            "packExportEnvelope",
+            "unpackExportEnvelope"
+          ],
+          "isBarrel": false,
+          "sha256": "d6c5de72c82a508c8d8f9c3a13ad32d0ce436a75f1a9309c3cd05ed775c70cc2"
+        }
+      ]
+    },
+    {
+      "id": "batch-18",
+      "layer": "structures",
+      "loc": 527,
+      "files": [
+        {
+          "relPath": "src/structures/vault/csv-import.js",
+          "loc": 330,
+          "exports": [
+            "detectFormat",
+            "importFromCsv"
+          ],
+          "isBarrel": false,
+          "sha256": "d8ea9ba53ec8f65dc6693e4b236fb3c90b3068f29b54025799295714e3e966f1"
+        },
+        {
+          "relPath": "src/structures/vault/secure-record.js",
+          "loc": 197,
+          "exports": [
+            "SecureEntry"
+          ],
+          "isBarrel": false,
+          "sha256": "7dd895c3bf10dd82315fcbacfa6679cf99570501555bb98fca503f64c00ea303"
+        }
+      ]
+    },
+    {
+      "id": "batch-19",
+      "layer": "utils",
+      "loc": 954,
+      "files": [
+        {
+          "relPath": "src/utils/concurrency/worker-pool.js",
+          "loc": 442,
+          "exports": [
+            "WorkerPool"
+          ],
+          "isBarrel": false,
+          "sha256": "905ccf357a098fddaa948d5d67ad1d288580fb95f7bbead4d475a469b76795b5"
+        },
+        {
+          "relPath": "src/utils/concurrency/tuple-serializer.js",
+          "loc": 147,
+          "exports": [
+            "deserializeError",
+            "deserializeTuple",
+            "serializeError",
+            "serializeTuple"
+          ],
+          "isBarrel": false,
+          "sha256": "7337bfb272b38639f4fc74a5bf51f724aa45efdfcfd1a969b3d8305ec16294e6"
+        },
+        {
+          "relPath": "src/utils/concurrency/worker-adapter.js",
+          "loc": 103,
+          "exports": [
+            "createPlatformWorker",
+            "getHardwareConcurrency",
+            "isWorkerSupported"
+          ],
+          "isBarrel": false,
+          "sha256": "4bac43c1e956956b89a0f65a3ffb3b6eaadcca5b4377e39fbec64a566151a1b2"
+        },
+        {
+          "relPath": "src/utils/csv.js",
+          "loc": 103,
+          "exports": [
+            "parseCsv"
+          ],
+          "isBarrel": false,
+          "sha256": "20952fac2ff0f708075b3f2727ccae259464b21335119edfb7e5dadbb75bf780"
+        },
+        {
+          "relPath": "src/utils/concurrency/worker-runtime.js",
+          "loc": 93,
+          "exports": [
+            "initializeWorkerRuntime"
+          ],
+          "isBarrel": false,
+          "sha256": "d6ccefc7b99daffafbb58eb58e86fb61331dd884a10f263a4a1c648592a55096"
+        },
+        {
+          "relPath": "src/utils/password-strength.js",
+          "loc": 66,
+          "exports": [
+            "calculatePasswordStrength",
+            "generateStrongPassword"
+          ],
+          "isBarrel": false,
+          "sha256": "081ea9c24ed22bcdfd9bce40635ca92acae310fd74a7786a71263e31c363c63d"
+        }
+      ]
+    },
+    {
+      "id": "batch-20",
+      "layer": "utils",
+      "loc": 343,
+      "files": [
+        {
+          "relPath": "src/utils/compression.js",
+          "loc": 62,
+          "exports": [
+            "deflate",
+            "inflate"
+          ],
+          "isBarrel": false,
+          "sha256": "e62223023fefd90346452cca8efbe388d29efec11fe08a95af0aa12620862e47"
+        },
+        {
+          "relPath": "src/utils/atomic-writer.js",
+          "loc": 56,
+          "exports": [
+            "writeAllWithRollback"
+          ],
+          "isBarrel": false,
+          "sha256": "6257430ce9a07e1f05278f8e3df32c10396bee0236885c8fe76267a4e41cf37f"
+        },
+        {
+          "relPath": "src/utils/base32.js",
+          "loc": 49,
+          "exports": [
+            "decodeBase32",
+            "encodeBase32"
+          ],
+          "isBarrel": false,
+          "sha256": "a5348578feeef0f92648d84117c9ae9545aa00134d6754979d7d61336941e591"
+        },
+        {
+          "relPath": "src/utils/encoding.js",
+          "loc": 44,
+          "exports": [
+            "base64ToBytes",
+            "bytesToBase64",
+            "utf8ToBytes"
+          ],
+          "isBarrel": false,
+          "sha256": "bf0768449155cda7323c72f1f0e093c116fa550a9b3648756e0429e8a7176b7a"
+        },
+        {
+          "relPath": "src/utils/logger.js",
+          "loc": 43,
+          "exports": [
+            "logger",
+            "setLogLevel"
+          ],
+          "isBarrel": false,
+          "sha256": "ee34f7e2e2c689824372860cf61b5c96670464de6dcd1535d77513bde9b05a83"
+        },
+        {
+          "relPath": "src/utils/crc32.js",
+          "loc": 36,
+          "exports": [
+            "crc32"
+          ],
+          "isBarrel": false,
+          "sha256": "b1502f98ea4810b2cf7debc625ff8d9428f1f14f91af56a462b3e9a1eea6d73d"
+        },
+        {
+          "relPath": "src/utils/url-safety.js",
+          "loc": 35,
+          "exports": [
+            "isSafeHttpUrl"
+          ],
+          "isBarrel": false,
+          "sha256": "906991312aec23fcf8c2617ca8d704906cfb62a3ca37bd96977f6517c95a7ae7"
+        },
+        {
+          "relPath": "src/utils/escape-html.js",
+          "loc": 18,
+          "exports": [
+            "escapeHtml"
+          ],
+          "isBarrel": false,
+          "sha256": "063796af8a5f4827e5f33474a6b4ee107da903f84b0e699d9d1231e8f1f286fd"
+        }
+      ]
+    },
+    {
+      "id": "batch-21",
+      "layer": "vendor",
+      "loc": 731,
+      "files": [
+        {
+          "relPath": "src/vendor/argon2/argon2id.js",
+          "loc": 355,
+          "exports": [
+            "argon2id"
+          ],
+          "isBarrel": false,
+          "sha256": "3d04a61b32c123e1b5dab651e67a26356bcd9262a848a97c96e72de50c609d5d"
+        },
+        {
+          "relPath": "src/vendor/argon2/blake2b.js",
+          "loc": 257,
+          "exports": [
+            "createHash"
+          ],
+          "isBarrel": false,
+          "sha256": "f2035e7656042c58187a25e6992f436f2304f62376ac14cf4465cabf5d7bee0a"
+        },
+        {
+          "relPath": "src/vendor/argon2/index.js",
+          "loc": 71,
+          "exports": [
+            "deriveArgon2id",
+            "loadArgon2id"
+          ],
+          "isBarrel": false,
+          "sha256": "a9be25604d8aaa72ee7b62df23c44a6d76f16107c638debdb3030c549154ef15"
+        },
+        {
+          "relPath": "src/vendor/argon2/setup.js",
+          "loc": 48,
+          "exports": [
+            "setupWasm"
+          ],
+          "isBarrel": false,
+          "sha256": "f311b5d6a78e91ba02974a80e843b663dc61b941b0914ad517c73ac587128bc8"
+        }
+      ]
+    }
+  ]
+}

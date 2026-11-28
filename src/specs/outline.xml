@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- File-level map. The function-level companion (every function, invariant, and declaration line) lives at src/specs/detailed-outline/detailed-outline.xml — see its README.md. -->
 <project name="Ollie Source Code">
     <structure>
         <directory name="algebraic">
@@ -83,11 +84,13 @@
                 <file name="batch-embedder.js" description="BatchEmbedder: capacity-aware multi-carrier embedding with proportional parity and threshold modes, multi-block bundling, and manifest stamping." />
                 <file name="batch-extractor.js" description="BatchExtractor: manifest verification, multi-block bundle unpacking, threshold reconstruction, chunk reassembly." />
                 <file name="carrier-manifest.js" description="HMAC-authenticated carrier manifests: create/verify/bind with canonical serialization." />
+                <file name="carrier-salt.js" description="Format v4.1 Carrier Salt derivation: SHA-256 over prefix + canonical Quantization Tables + canonical DC coefficients; DC and QTables are never modified; 100% Big-Endian DataView serialization." />
                 <file name="chunk-manager.js" description="ChunkManager: CRC32-checked data splitting and reassembly." />
                 <file name="juniward.js" description="J-UNIWARD spatial wavelet distortion engine: 2D IDCT, 8-tap Daubechies (db8) directional wavelets, spatial sensitivity map, anti-SCA key randomization." />
                 <file name="opaque-container.js" description="Format v4 zero-length opaque framing: Deflate/Inflate, CRC-32, CSPRNG bucket padding (256B-128KB), unsealWithKeys candidate bucket fast testing." />
                 <file name="stc-matrix.js" description="Syndrome-Trellis Codes (STC): dual-trellis Viterbi encoder, submatrix generator, maxW=4 bounded trellis, algebraic predecessor recovery, 2-bit packed decision matrix, linear parity extractor." />
                 <file name="stego-engine.js" description="StegoEngine: unified Format v4 orchestrator (embed, extract, calculateCapacity) with cached-key derivation and MAX_STEGO_PAYLOAD_BYTES hard safety ceiling." />
+                <file name="stego-payload.js" description="Format v4.1 binary slice framing and strong parser: [version: 1B, checksum: 4B BE, metaLen: 2B BE, metaBytes, rawBytes], CRC-32 verification, positional chunk-metadata tuples, transparent legacy Format v4.0 JSON backward compatibility." />
             </directory>
         </directory>
         <directory name="structures">
@@ -112,6 +115,7 @@
             <file name="encoding.js" description="UTF-8 and base64 encoding helpers." />
             <file name="escape-html.js" description="Canonical HTML escaping for safe interpolation." />
             <file name="logger.js" description="Leveled logger (debug/info/warn/error) with env-var override." />
+            <file name="password-strength.js" description="Password strength evaluation (entropy and qualitative rating) and cryptographically secure random password generation." />
             <file name="url-safety.js" description="URL scheme whitelist for safe link opening." />
         </directory>
         <directory name="vendor">
