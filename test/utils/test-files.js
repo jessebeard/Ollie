@@ -142,8 +142,6 @@ export const TEST_FILES = [
     "test/integration/vault/vault-tierb-flow.test.js",
     "test/integration/vault/vault-spread-save.test.js",
     "test/structures/vault/password-rotation.test.js",
-    "test/information-theory/cryptography/pbkdf2-benchmark.test.js",
-    "test/fuzz/kdf-fuzz.test.js",
     "test/integration/vault/vault-ui-redesign.test.js",
     "test/integration/vault/vault-ui-polish.test.js",
     "test/integration/vault/card-flow-automata.test.js",

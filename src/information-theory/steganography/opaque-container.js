@@ -238,7 +238,7 @@ export async function unsealWithKeys(ciphertext, keys, commitment) {
         );
 
         const decryptedBuffer = await cryptoObj.subtle.decrypt(
-            { name: 'AES-GCM', iv: /** @type {any} */ (keys.aesIV) },
+            { name: 'AES-GCM', iv: /** @type {any} */ (keys.aesIV), additionalData: /** @type {any} */ (opaqueAad(ciphertext.length - TAG_BYTES)) },
             cryptoKey,
             /** @type {any} */ (ciphertext)
         );

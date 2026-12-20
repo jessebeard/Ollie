@@ -147,7 +147,7 @@ export async function openEnvelope(envelope, shares, options = {}) {
             ['decrypt']
         );
         const decrypted = await cryptoObj.subtle.decrypt(
-            { name: 'AES-GCM', iv: /** @type {BufferSource} */ (envelope.iv) },
+            { name: 'AES-GCM', iv: /** @type {BufferSource} */ (envelope.iv), additionalData: /** @type {any} */ (cssAad(options.threshold, options.total)) },
             key,
             /** @type {BufferSource} */ (envelope.ciphertext)
         );
