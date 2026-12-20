@@ -296,59 +296,23 @@ function getH0(ctx) {
   LE32(params, ctx.version, 16);
   LE32(params, ctx.type, 20);
 
-  const toHash = [params];
-  if (ctx.password) {
-    toHash.push(LE32(new Uint8Array(4), ctx.password.length, 0))
-    toHash.push(ctx.password)
-  } else {
-    toHash.push(ZERO32) // context.password.length
-  }
+  // Hash field-by-field (incremental update) so the raw password, salt,
+  // secret, and associated data are never copied into a combined buffer.
+  const feedField = (value) => {
+    if (value) {
+      H.update(LE32(new Uint8Array(4), value.length, 0));
+      H.update(value);
+    } else {
+      H.update(ZERO32); // zero-length prefix
+    }
+  };
 
-  if (ctx.salt) {
-    toHash.push(LE32(new Uint8Array(4), ctx.salt.length, 0))
-    toHash.push(ctx.salt)
-  } else {
-    toHash.push(ZERO32) // context.salt.length
-  }
-
-  if (ctx.secret) {
-    toHash.push(LE32(new Uint8Array(4), ctx.secret.length, 0))
-    toHash.push(ctx.secret)
-    // todo clear secret?
-  } else {
-    toHash.push(ZERO32) // context.secret.length
-  }
-
-  if (ctx.ad) {
-    toHash.push(LE32(new Uint8Array(4), ctx.ad.length, 0))
-    toHash.push(ctx.ad)
-  } else {
-    toHash.push(ZERO32) // context.ad.length
-  }
-  H.update(concatArrays(toHash))
+  H.update(params);
+  feedField(ctx.password);
+  feedField(ctx.salt);
+  feedField(ctx.secret);
+  feedField(ctx.ad);
 
   const outputBuffer = H.digest();
   return new Uint8Array(outputBuffer);
-}
-
-function concatArrays(arrays) {
-  if (arrays.length === 1) return arrays[0];
-
-  let totalLength = 0;
-  for (let i = 0; i < arrays.length; i++) {
-      if (!(arrays[i] instanceof Uint8Array)) {
-          throw new Error('concatArrays: Data must be in the form of a Uint8Array');
-      }
-
-      totalLength += arrays[i].length;
-  }
-
-  const result = new Uint8Array(totalLength);
-  let pos = 0;
-  arrays.forEach((element) => {
-      result.set(element, pos);
-      pos += element.length;
-  });
-
-  return result;
 }

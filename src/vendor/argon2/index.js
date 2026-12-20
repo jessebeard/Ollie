@@ -31,6 +31,16 @@ export async function loadArgon2id() {
 /**
  * High-level Argon2id key derivation helper with Format v4 defaults.
  *
+ * Zeroization notes (F-24): the WASM memory region is wiped by
+ * argon2id.js (`allocatedMemory.fill(0)`) before return; string inputs
+ * are encoded into local buffers that are zeroed in a `finally` block.
+ * Caller-owned Uint8Array password/salt buffers are passed through
+ * untouched (ownership stays with the caller). The WASM binaries are
+ * prebuilt base64 blobs vendored from openpgpjs/argon2id (Proton AG,
+ * MIT) - their build flags are not in this repo and cannot be audited
+ * from the blob; only the G/G2/XOR/getLZ exports are used, and
+ * data-independent addressing is computed in JS (makePRNG).
+ *
  * @param {Object} options
  * @param {string|Uint8Array} options.password - Master password
  * @param {Uint8Array} options.salt - Salt bytes (min 8 bytes, typically 16 bytes)
