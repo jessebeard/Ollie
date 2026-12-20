@@ -15,16 +15,16 @@ describe('Steganography Auto-Detection Roundtrip', () => {
         return { width, height, data };
     }
 
-    it('should roundtrip with legacy format (current encoder behavior)', async () => {
+    it('should roundtrip secret data', async () => {
         const imageData = createTestImage(256, 256);
         const secretText = 'Hello, World!';
         const secretData = new TextEncoder().encode(secretText);
 
-        const encoder = new JpegEncoder(90, { secretData });
+        const encoder = new JpegEncoder(90, { secretData, password: 'auto-detect-pw' });
         const jpegBytes = await encoder.encode(imageData);
 
         const decoder = new JpegDecoder();
-        const [decoded, err] = await decoder.decode(jpegBytes);
+        const [decoded, err] = await decoder.decode(jpegBytes, { password: 'auto-detect-pw' });
         expect(err).toBeNull();
 
         expect(decoded.secretData).toBeDefined();

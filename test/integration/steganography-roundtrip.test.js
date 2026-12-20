@@ -15,19 +15,18 @@ describe('Steganography Roundtrip', () => {
     }
 
     it('should roundtrip secret data', async () => {
-
-        const width = 64;
-        const height = 64;
+        const width = 128;
+        const height = 128;
         const original = createNoiseImage(width, height);
 
         const secretText = "This is a secret message hidden in the pixels!";
         const secretData = new TextEncoder().encode(secretText);
 
-        const encoder = new JpegEncoder(90, { secretData });
+        const encoder = new JpegEncoder(90, { secretData, password: 'roundtrip-pw' });
         const decoder = new JpegDecoder();
 
         const jpegBytes = await encoder.encode(original);
-        const [decoded, err] = await decoder.decode(jpegBytes);
+        const [decoded, err] = await decoder.decode(jpegBytes, { password: 'roundtrip-pw' });
         expect(err).toBeNull();
 
         expect(decoded.width).toBe(width);
@@ -41,14 +40,13 @@ describe('Steganography Roundtrip', () => {
     });
 
     it('should handle data too large for capacity (graceful failure)', async () => {
-
         const width = 8;
         const height = 8;
         const original = createNoiseImage(width, height);
 
         const secretData = new Uint8Array(100).fill(65);
 
-        const encoder = new JpegEncoder(90, { secretData });
+        const encoder = new JpegEncoder(90, { secretData, password: 'roundtrip-pw' });
 
         let errorThrown = false;
         try {

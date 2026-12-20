@@ -2,7 +2,7 @@ import {
     ReedSolomonEncoder,
     ReedSolomonDecoder,
     GenericGF_QR_CODE_FIELD_256
-} from './reedsolomon.js';
+} from './index.js';
 
 /**
  * ECC Profiles for Reed-Solomon encoding.
@@ -33,29 +33,16 @@ export class ErrorCorrection {
 
     static FIELD = GenericGF_QR_CODE_FIELD_256;
 
-    static DEFAULT_PARITY_BYTES = 4;
-
     /**
      * Protects data using the specified ECC profile.
      * Handles large payloads by chunking into RS(255, k) blocks.
      * Applies interleaving for burst error resistance.
      * 
      * @param {Uint8Array} data - Original data
-     * @param {string|number} profileOrParity - Profile name ('Low', 'Medium', etc.) or legacy parity bytes count
-     *                                          If not provided, uses legacy behavior (4 parity bytes, returns Uint8Array)
-     * @returns {Object|Uint8Array} Profile mode: { encoded, originalLength, profile, blockCount }
-     *                              Legacy mode: Uint8Array
+     * @param {string} profileName - Profile name ('Low', 'Medium', 'High', 'Ultra', 'Extreme')
+     * @returns {[Object|null, Error|null]} Tuple: { encoded, originalLength, profile, blockCount }
      */
-    static protect(data, profileOrParity = null) {
-
-        if (profileOrParity === null) {
-            return this._protectLegacy(data, this.DEFAULT_PARITY_BYTES);
-        }
-        if (typeof profileOrParity === 'number') {
-            return this._protectLegacy(data, profileOrParity);
-        }
-
-        const profileName = profileOrParity;
+    static protect(data, profileName) {
         const profile = ECC_PROFILES[profileName];
         if (!profile) {
             return [null, new Error(`Unknown ECC profile: ${profileName}`)];
@@ -97,23 +84,12 @@ export class ErrorCorrection {
      * Handles de-interleaving and multi-block decoding.
      * 
      * @param {Uint8Array} encoded - Interleaved encoded data
-     * @param {string|number} profileOrParity - Profile name or legacy parity bytes
-     *                                          If not provided, uses legacy behavior
+     * @param {string} profileName - Profile name ('Low', 'Medium', 'High', 'Ultra', 'Extreme')
      * @param {number} originalLength - Original data length (for padding removal)
      * @param {number} blockCount - Number of RS blocks (optional, calculated if not provided)
-     * @returns {Uint8Array} Recovered original data
-     * @throws {Error} If too many errors to correct
+     * @returns {[Uint8Array|null, Error|null]} Tuple of [recoveredData, error]
      */
-    static recover(encoded, profileOrParity = null, originalLength = null, blockCount = null) {
-
-        if (profileOrParity === null) {
-            return this._recoverLegacy(encoded, this.DEFAULT_PARITY_BYTES);
-        }
-        if (typeof profileOrParity === 'number') {
-            return this._recoverLegacy(encoded, profileOrParity);
-        }
-
-        const profileName = profileOrParity;
+    static recover(encoded, profileName, originalLength = null, blockCount = null) {
         const profile = ECC_PROFILES[profileName];
         if (!profile) {
             return [null, new Error(`Unknown ECC profile: ${profileName}`)];
@@ -122,8 +98,19 @@ export class ErrorCorrection {
         const { dataBytes, parityBytes } = profile;
         const decoder = new ReedSolomonDecoder(this.FIELD);
 
-        if (blockCount === null) {
+        if (blockCount === null || blockCount === undefined) {
             blockCount = Math.floor(encoded.length / BLOCK_SIZE);
+        }
+
+        const maxBlocks = Math.floor(encoded.length / BLOCK_SIZE);
+        if (!Number.isInteger(blockCount) || blockCount < 1 || blockCount > maxBlocks) {
+            return [null, new Error(`Invalid block count ${blockCount} for encoded payload of ${encoded.length} bytes`)];
+        }
+
+        if (originalLength !== null && originalLength !== undefined) {
+            if (!Number.isInteger(originalLength) || originalLength < 0 || originalLength > blockCount * dataBytes) {
+                return [null, new Error(`Invalid original length ${originalLength} for ${blockCount} block(s) of ${dataBytes} data bytes`)];
+            }
         }
 
         const blocks = this._deinterleave(encoded, blockCount, BLOCK_SIZE);
@@ -131,10 +118,9 @@ export class ErrorCorrection {
         const recoveredChunks = [];
         for (let i = 0; i < blockCount; i++) {
             const block = blocks[i];
-            try {
-                decoder.decode(block, parityBytes);
-            } catch (e) {
-                return [null, new Error(`ECC recovery failed on block ${i}: ${e.message}`)];
+            const [, decErr] = decoder.decodeTuple(block, parityBytes);
+            if (decErr) {
+                return [null, new Error(`ECC recovery failed on block ${i}: ${decErr.message}`)];
             }
 
             const chunk = new Uint8Array(dataBytes);
@@ -200,52 +186,6 @@ export class ErrorCorrection {
         }
 
         return blocks;
-    }
-
-    /**
-     * Legacy protect method for backward compatibility.
-     * Single block, no interleaving.
-     */
-    static _protectLegacy(data, parityBytes) {
-        const encoder = new ReedSolomonEncoder(this.FIELD);
-        const totalLength = data.length + parityBytes;
-        const toEncode = new Int32Array(totalLength);
-
-        for (let i = 0; i < data.length; i++) {
-            toEncode[i] = data[i];
-        }
-
-        encoder.encode(toEncode, parityBytes);
-
-        const result = new Uint8Array(totalLength);
-        for (let i = 0; i < totalLength; i++) {
-            result[i] = toEncode[i];
-        }
-
-        return result;
-    }
-
-    /**
-     * Legacy recover method for backward compatibility.
-     * Single block, no interleaving.
-     */
-    static _recoverLegacy(receivedData, parityBytes) {
-        const decoder = new ReedSolomonDecoder(this.FIELD);
-        const toDecode = new Int32Array(receivedData.length);
-
-        for (let i = 0; i < receivedData.length; i++) {
-            toDecode[i] = receivedData[i];
-        }
-
-        decoder.decode(toDecode, parityBytes);
-
-        const dataLength = receivedData.length - parityBytes;
-        const result = new Uint8Array(dataLength);
-        for (let i = 0; i < dataLength; i++) {
-            result[i] = toDecode[i];
-        }
-
-        return result;
     }
 
     /**
