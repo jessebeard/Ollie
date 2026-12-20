@@ -151,7 +151,7 @@ export class PasswordVault {
      * @param {Object|null} [metadata]
      * @param {boolean} [isUnlocked]
      * @param {string|null} [masterPassword]
-     * @param {CryptoKey|null} [sessionKey]
+     * @param {Uint8Array|null} [sessionKey] - Raw 32-byte session key
      */
     constructor(entries = [], metadata = null, isUnlocked = false, masterPassword = null, sessionKey = null) {
         // We freeze the arrays and objects to ensure true immutability
@@ -185,7 +185,7 @@ export class PasswordVault {
      * When absent, it is either unwrapped from the stored KDF block
      * (existing vaults) or generated and wrapped fresh (new vaults).
      *
-     * @returns {Promise<[CryptoKey|null, Object|null, Error|null]>} Tuple of [sessionKey, kdfBlock, error]
+     * @returns {Promise<[Uint8Array|null, Object|null, Error|null]>} Tuple of [sessionKey, kdfBlock, error]
      */
     async _resolveSessionKey() {
         if (this._sessionKey()) return [this._sessionKey(), this.metadata.kdf || null, null];
@@ -195,32 +195,27 @@ export class PasswordVault {
         const existing = this.metadata.kdf;
 
         if (existing) {
-            if (existing.algo !== KDF_ALGO || !Number.isInteger(existing.iterations)) {
+            if (existing.algo !== KDF_ALGO) {
                 return [null, null, new Error('Vault KDF block has unsupported parameters')];
             }
 
             const [saltBytes, sErr] = base64ToBytes(existing.salt);
             const [ivBytes, iErr] = base64ToBytes(existing.wrapIV);
             const [wrappedBytes, wErr] = base64ToBytes(existing.wrappedSessionKey);
-            if (sErr || iErr || wErr || !saltBytes || !ivBytes || !wrappedBytes) {
+            const [commitmentBytes, cErr] = base64ToBytes(existing.wrapCommitment);
+            if (sErr || iErr || wErr || cErr || !saltBytes || !ivBytes || !wrappedBytes || !commitmentBytes) {
                 return [null, null, new Error('Vault unlock failed: corrupted KDF key material')];
             }
 
-            const [kek, kekErr] = await KeyDerivation.deriveKey(
-                masterPassword, saltBytes, { iterations: existing.iterations, allowLegacy: true }
-            );
+            const [kek, kekErr] = await deriveVaultKek(masterPassword, saltBytes, existing);
             if (kekErr) return [null, null, kekErr];
 
-            const [rawSessionKey, unwrapErr] = await Encryption.decrypt(wrappedBytes, kek, ivBytes);
+            const [rawSessionKey, unwrapErr] = await Encryption.decrypt(wrappedBytes, kek, ivBytes, { commitment: commitmentBytes });
             if (unwrapErr) {
                 return [null, null, new Error('Vault unlock failed: invalid password or corrupted key material')];
             }
 
-            const [sessionKey, importErr] = await importSessionKey(rawSessionKey);
-            rawSessionKey.fill(0);
-            if (importErr) return [null, null, importErr];
-
-            return [sessionKey, existing, null];
+            return [rawSessionKey, existing, null];
         }
 
         const [cryptoObj, cryptoErr] = getCrypto();
@@ -229,38 +224,39 @@ export class PasswordVault {
         const rawSessionKey = new Uint8Array(SESSION_KEY_BYTES);
         cryptoObj.getRandomValues(rawSessionKey);
 
-        const [sessionKey, importErr] = await importSessionKey(rawSessionKey);
-        if (importErr) {
-            rawSessionKey.fill(0);
-            return [null, null, importErr];
-        }
-
-        const [salt, saltErr] = await KeyDerivation.generateSalt();
+        const [salt, saltErr] = await generateSalt();
         if (saltErr) {
             rawSessionKey.fill(0);
             return [null, null, saltErr];
         }
 
-        const [kek, kekErr] = await KeyDerivation.deriveKey(masterPassword, salt);
+        const [kek, kekErr] = await deriveVaultKek(masterPassword, salt, {
+            passes: VAULT_KDF_PASSES, memorySize: VAULT_KDF_MEMORY_SIZE, parallelism: VAULT_KDF_PARALLELISM
+        });
         if (kekErr) {
             rawSessionKey.fill(0);
             return [null, null, kekErr];
         }
 
         const [wrapResult, wrapErr] = await Encryption.encrypt(rawSessionKey, kek);
-        rawSessionKey.fill(0);
-        if (wrapErr) return [null, null, wrapErr];
+        if (wrapErr) {
+            rawSessionKey.fill(0);
+            return [null, null, wrapErr];
+        }
 
         const kdfBlock = {
             algo: KDF_ALGO,
-            iterations: KeyDerivation.ITERATIONS,
+            passes: VAULT_KDF_PASSES,
+            memorySize: VAULT_KDF_MEMORY_SIZE,
+            parallelism: VAULT_KDF_PARALLELISM,
             salt: bytesToBase64(salt),
             wrapIV: bytesToBase64(wrapResult.iv),
             wrappedSessionKey: bytesToBase64(new Uint8Array(wrapResult.ciphertext)),
+            wrapCommitment: bytesToBase64(wrapResult.commitment),
             lastRotated: new Date().toISOString()
         };
 
-        return [sessionKey, kdfBlock, null];
+        return [rawSessionKey, kdfBlock, null];
     }
 
     async _getSessionKey() {

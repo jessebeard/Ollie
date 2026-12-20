@@ -277,10 +277,12 @@ export class BatchExtractor {
             );
             if (decodeErr) return [null, new Error(`Erasure reconstruction failed: ${decodeErr.message}`)];
 
+            // Envelope layout: iv(12) || ciphertext || commitment(32)
             const iv = envelopeBytes.slice(0, 12);
-            const ciphertext = envelopeBytes.slice(12);
+            const commitment = envelopeBytes.slice(envelopeBytes.length - 32);
+            const ciphertext = envelopeBytes.slice(12, envelopeBytes.length - 32);
             const [plaintext, openErr] = await openEnvelope(
-                { iv, ciphertext },
+                { iv, ciphertext, commitment },
                 selectedShares,
                 { threshold, total: ec.n }
             );

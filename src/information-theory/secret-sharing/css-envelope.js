@@ -9,6 +9,8 @@
  */
 import { splitSecret, combineShares } from './gf-shamir.js';
 import { getCrypto } from '../cryptography/crypto-provider.js';
+import { deriveCommitmentTag, COMMITMENT_TAG_BYTES } from '../cryptography/aes-gcm.js';
+import { constantTimeEqual } from '../cryptography/crypto-provider.js';
 
 function defaultRandom(n) {
     const [cryptoObj, cryptoErr] = getCrypto();
@@ -16,6 +18,25 @@ function defaultRandom(n) {
     const out = new Uint8Array(n);
     cryptoObj.getRandomValues(out);
     return out;
+}
+
+const CSS_AAD_DOMAIN = new TextEncoder().encode('ollie/v4.1/css-envelope/');
+
+/**
+ * AAD binding for CSS envelopes: domain label || k (uint8) || n (uint8).
+ * Reconstructible at open time from the share header, so shares from an
+ * envelope with different threshold/total cannot be substituted.
+ *
+ * @param {number} threshold - Required share count k
+ * @param {number} total - Total shares n
+ * @returns {Uint8Array}
+ */
+export function cssAad(threshold, total) {
+    const aad = new Uint8Array(CSS_AAD_DOMAIN.length + 2);
+    aad.set(CSS_AAD_DOMAIN, 0);
+    aad[CSS_AAD_DOMAIN.length] = threshold & 0xFF;
+    aad[CSS_AAD_DOMAIN.length + 1] = total & 0xFF;
+    return aad;
 }
 
 /**
@@ -41,7 +62,10 @@ export async function sealPayload(payload, options) {
     const dek = random(32);
     try {
         const [shares, splitErr] = await splitSecret(dek, options);
-        if (splitErr) return [null, splitErr];
+        if (splitErr) {
+            dek.fill(0);
+            return [null, splitErr];
+        }
 
         const iv = cryptoObj.getRandomValues(new Uint8Array(12));
         const key = await cryptoObj.subtle.importKey(
@@ -52,15 +76,21 @@ export async function sealPayload(payload, options) {
             ['encrypt']
         );
         const ciphertext = await cryptoObj.subtle.encrypt(
-            { name: 'AES-GCM', iv },
+            { name: 'AES-GCM', iv, additionalData: /** @type {any} */ (cssAad(options.threshold ?? 2, shares.length)) },
             key,
             /** @type {BufferSource} */ (payload)
         );
 
+        const [commitment, commitErr] = await deriveCommitmentTag(dek);
+        if (commitErr || !commitment) {
+            dek.fill(0);
+            return [null, commitErr || new Error('css-envelope: commitment derivation failed')];
+        }
+
         dek.fill(0);
 
         return [{
-            envelope: { iv, ciphertext: new Uint8Array(ciphertext) },
+            envelope: { iv, ciphertext: new Uint8Array(ciphertext), commitment },
             shares
         }, null];
     } catch (e) {
@@ -81,16 +111,32 @@ export async function sealPayload(payload, options) {
  * @returns {Promise<[Uint8Array|null, Error|null]>}
  */
 export async function openEnvelope(envelope, shares, options = {}) {
+    if (!Number.isInteger(options.threshold) || !Number.isInteger(options.total)) {
+        return [null, new Error('css-envelope: options.threshold and options.total are required (needed to verify the AAD binding)')];
+    }
     const [cryptoObj, cryptoErr] = getCrypto();
     if (cryptoErr) return [null, cryptoErr];
 
     if (!envelope || !(envelope.iv instanceof Uint8Array) || envelope.iv.length !== 12 ||
-        !(envelope.ciphertext instanceof Uint8Array) || envelope.ciphertext.length < 16) {
+        !(envelope.ciphertext instanceof Uint8Array) || envelope.ciphertext.length < 16 ||
+        !(envelope.commitment instanceof Uint8Array) || envelope.commitment.length !== COMMITMENT_TAG_BYTES) {
         return [null, new Error('css-envelope: malformed envelope')];
     }
 
     const [dek, combineErr] = combineShares(shares, options);
     if (combineErr) return [null, new Error(`css-envelope: ${combineErr.message}`)];
+
+    // Key commitment first, fixed-time: never decrypt an envelope whose
+    // commitment does not match the reconstructed DEK.
+    const [expected, commitErr] = await deriveCommitmentTag(dek);
+    if (commitErr || !expected) {
+        dek.fill(0);
+        return [null, commitErr || new Error('css-envelope: commitment derivation failed')];
+    }
+    if (!constantTimeEqual(expected, envelope.commitment)) {
+        dek.fill(0);
+        return [null, new Error('css-envelope: key commitment mismatch')];
+    }
 
     try {
         const key = await cryptoObj.subtle.importKey(

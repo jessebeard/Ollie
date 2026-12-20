@@ -72,7 +72,7 @@ export class StegoEngine {
         const safeBits = Math.floor(nonZeroCount * targetBpnzAC);
         const safeWireBytes = Math.floor(safeBits / 8);
 
-        const overhead = SALT_BYTES + TAG_BYTES + 4 /* length header */;
+        const overhead = SALT_BYTES + TAG_BYTES + COMMITMENT_TAG_BYTES + 4 /* length header */;
         const maxPayload = safeWireBytes - overhead;
 
         return Math.max(0, maxPayload);
@@ -253,7 +253,7 @@ export class StegoEngine {
         }
 
         if (!stcSeed) {
-            stcSeed = options.stcSeed || await this.resolveSTCSeed(password || 'OL4S:v4:public', options);
+            return [null, new Error('stego-engine: stcSeed is required when embedding a pre-sealed wire')];
         }
 
         const { rhoPlus: fullRhoPlus, rhoMinus: fullRhoMinus } = calculateJUniwardCosts(blocks, options.qTable, {

@@ -7,17 +7,36 @@
  * - Real payload length, deflated content, and CSPRNG padding are sealed inside the ciphertext.
  * - Unencrypted bits in the carrier are mathematically indistinguishable from random noise.
  */
-import { deriveStegoKeys, deriveEnvelopeKeysV41, deriveStegoKeysV41 } from '../cryptography/kdf-chain.js';
+import { deriveEnvelopeKeysV41, deriveStegoKeysV41 } from '../cryptography/kdf-chain.js';
 import { deflate, inflate } from '../../utils/compression.js';
 import { getCrypto } from '../cryptography/crypto-provider.js';
+import { deriveCommitmentTag, COMMITMENT_TAG_BYTES } from '../cryptography/aes-gcm.js';
+import { constantTimeEqual } from '../cryptography/crypto-provider.js';
+export { COMMITMENT_TAG_BYTES } from '../cryptography/aes-gcm.js';
 
 export const STANDARD_BUCKETS = [
     256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144, 524288, 1048576
 ];
 
 export const SALT_BYTES = 16;
+
+/**
+ * AAD binding for opaque wires: [format version 4][bucketSize: uint32 BE].
+ * Reconstructible at unseal time from the wire length, so a wire cannot be
+ * re-wrapped in a different bucket without failing authentication.
+ *
+ * @param {number} bucketSize
+ * @returns {Uint8Array} 5-byte AAD
+ */
+export function opaqueAad(bucketSize) {
+    const aad = new Uint8Array(5);
+    aad[0] = 4;
+    new DataView(aad.buffer).setUint32(1, bucketSize >>> 0, false);
+    return aad;
+}
 export const TAG_BYTES = 16;
 export const LENGTH_HEADER_BYTES = 4;
+// Wire layout: [salt 16B] || [ciphertext incl. GCM tag] || [commitment 32B]
 export const COMPRESSED_FLAG = 0x80000000 >>> 0;
 
 /**
@@ -169,15 +188,19 @@ export async function sealOpaque(payload, password, options = {}) {
         );
 
         const ciphertextBuffer = await cryptoObj.subtle.encrypt(
-            { name: 'AES-GCM', iv: /** @type {any} */ (keys.aesIV) },
+            { name: 'AES-GCM', iv: /** @type {any} */ (keys.aesIV), additionalData: /** @type {any} */ (opaqueAad(bucketSize)) },
             cryptoKey,
             /** @type {any} */ (framed)
         );
 
         const ciphertext = new Uint8Array(ciphertextBuffer);
-        const wire = new Uint8Array(SALT_BYTES + ciphertext.length);
+        const [commitment, commitErr] = await deriveCommitmentTag(/** @type {Uint8Array} */ (keys.aesKey));
+        if (commitErr || !commitment) return [null, commitErr || new Error('opaque-container: commitment derivation failed')];
+
+        const wire = new Uint8Array(SALT_BYTES + ciphertext.length + COMMITMENT_TAG_BYTES);
         wire.set(salt, 0);
         wire.set(ciphertext, SALT_BYTES);
+        wire.set(commitment, SALT_BYTES + ciphertext.length);
 
         return [wire, null];
     } catch (e) {
@@ -187,12 +210,23 @@ export async function sealOpaque(payload, password, options = {}) {
 
 /**
  * Decrypts and unpacks ciphertext using pre-derived cryptographic keys.
+ * The key commitment tag is verified (fixed-time) before decryption.
  *
  * @param {Uint8Array} ciphertext - Ciphertext with GCM tag
  * @param {{aesKey: Uint8Array, aesIV: Uint8Array}} keys
+ * @param {Uint8Array} commitment - Required 32-byte commitment tag
  * @returns {Promise<[Uint8Array|null, Error|null]>}
  */
-export async function unsealWithKeys(ciphertext, keys) {
+export async function unsealWithKeys(ciphertext, keys, commitment) {
+    if (!(commitment instanceof Uint8Array) || commitment.length !== COMMITMENT_TAG_BYTES) {
+        return [null, new Error('opaque-container: missing or malformed commitment tag')];
+    }
+    const [expected, commitErr] = await deriveCommitmentTag(/** @type {Uint8Array} */ (keys.aesKey));
+    if (commitErr || !expected) return [null, commitErr || new Error('opaque-container: commitment derivation failed')];
+    if (!constantTimeEqual(expected, commitment)) {
+        return [null, new Error('opaque-container: key commitment mismatch')];
+    }
+
     const [cryptoObj, cryptoErr] = getCrypto();
     if (cryptoErr) return [null, cryptoErr];
 
@@ -227,12 +261,13 @@ export async function unsealWithKeys(ciphertext, keys) {
  * @returns {Promise<[Uint8Array|null, Error|null]>} Decrypted payload tuple
  */
 export async function unsealOpaque(wire, password, options = {}) {
-    if (!(wire instanceof Uint8Array) || wire.length < SALT_BYTES + LENGTH_HEADER_BYTES + TAG_BYTES) {
+    if (!(wire instanceof Uint8Array) || wire.length < SALT_BYTES + LENGTH_HEADER_BYTES + TAG_BYTES + COMMITMENT_TAG_BYTES) {
         return [null, new Error('opaque-container: wire data too short')];
     }
 
     const salt = wire.subarray(0, SALT_BYTES);
-    const ciphertext = wire.subarray(SALT_BYTES);
+    const ciphertext = wire.subarray(SALT_BYTES, wire.length - COMMITMENT_TAG_BYTES);
+    const commitment = wire.subarray(wire.length - COMMITMENT_TAG_BYTES);
 
     let keys;
     if (options.masterKey) {
@@ -244,10 +279,8 @@ export async function unsealOpaque(wire, password, options = {}) {
         if (kdfErr) return [null, kdfErr];
         keys = stegoKeys;
     } else {
-        const [stegoKeys, kdfErr] = await deriveStegoKeys(password, salt, options.kdfOpts);
-        if (kdfErr) return [null, kdfErr];
-        keys = stegoKeys;
+        return [null, new Error('opaque-container: options.masterKey or options.carrierSalt is required')];
     }
 
-    return unsealWithKeys(ciphertext, keys);
+    return unsealWithKeys(ciphertext, keys, commitment);
 }

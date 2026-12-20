@@ -223,9 +223,11 @@ export class BatchEmbedder {
         const [sealed, sealErr] = await sealPayload(data, { threshold: k, total: totalBlocks });
         if (sealErr) return [null, new Error(`Threshold sealing failed: ${sealErr.message}`)];
 
-        const envelopeBytes = new Uint8Array(sealed.envelope.iv.length + sealed.envelope.ciphertext.length);
+        // Envelope layout: iv(12) || ciphertext || commitment(32)
+        const envelopeBytes = new Uint8Array(sealed.envelope.iv.length + sealed.envelope.ciphertext.length + sealed.envelope.commitment.length);
         envelopeBytes.set(sealed.envelope.iv, 0);
         envelopeBytes.set(sealed.envelope.ciphertext, sealed.envelope.iv.length);
+        envelopeBytes.set(sealed.envelope.commitment, sealed.envelope.iv.length + sealed.envelope.ciphertext.length);
         const envelopeSize = envelopeBytes.length;
 
         const { encodeErasure } = await import('../secret-sharing/cauchy-ec.js');

@@ -2,6 +2,10 @@ import { Encryption } from '../../information-theory/cryptography/aes-gcm.js';
 import { bytesToBase64, base64ToBytes, utf8ToBytes } from '../../utils/encoding.js';
 
 function isNonEmptyString(value) {
+    return typeof value === 'string' && value.length > 0;
+}
+
+function isString(value) {
     return typeof value === 'string';
 }
 
@@ -14,7 +18,7 @@ export class SecureEntry {
     /** @type {string[]} */ tags;
     /** @type {string} */ created;
     /** @type {string} */ modified;
-    /** @type {{ciphertext: Uint8Array, iv: Uint8Array}|null} */
+    /** @type {{ciphertext: Uint8Array, iv: Uint8Array, commitment: Uint8Array}|null} */
     _encrypted = null;
 
     /**
@@ -46,7 +50,7 @@ export class SecureEntry {
      * ciphertext cannot be transplanted onto another entry.
      *
      * @param {Object} plaintextEntry
-     * @param {CryptoKey} key
+     * @param {Uint8Array} key - Raw 32-byte session key
      * @returns {Promise<[SecureEntry|null, Error|null]>}
      */
     static async create(plaintextEntry, key) {
@@ -82,7 +86,8 @@ export class SecureEntry {
             // Deep clone buffers into frozen view
             const encryptedFields = {
                 ciphertext: new Uint8Array(encrypted.ciphertext),
-                iv: new Uint8Array(encrypted.iv)
+                iv: new Uint8Array(encrypted.iv),
+                commitment: new Uint8Array(encrypted.commitment)
             };
 
             const entry = new SecureEntry(publicFields, encryptedFields);
@@ -143,7 +148,8 @@ export class SecureEntry {
             modified: this.modified,
             _encrypted: this._encrypted ? {
                 ciphertext: bytesToBase64(this._encrypted.ciphertext),
-                iv: bytesToBase64(this._encrypted.iv)
+                iv: bytesToBase64(this._encrypted.iv),
+                commitment: bytesToBase64(this._encrypted.commitment)
             } : null
         };
     }
@@ -158,8 +164,14 @@ export class SecureEntry {
             return [null, new Error('Invalid vault entry: expected an object')];
         }
 
-        for (const field of ['id', 'title', 'url', 'username', 'created', 'modified']) {
-            if (!isNonEmptyString(data[field])) {
+        // Identity is security-relevant (bound into the GCM AAD) and must
+        // be non-empty; the remaining public fields legitimately hold
+        // empty strings (e.g. an entry without a URL), so type-check only.
+        if (!isNonEmptyString(data.id)) {
+            return [null, new Error('Invalid vault entry: field "id" must be a non-empty string')];
+        }
+        for (const field of ['title', 'url', 'username', 'created', 'modified']) {
+            if (!isString(data[field])) {
                 return [null, new Error(`Invalid vault entry: field "${field}" must be a string`)];
             }
         }
@@ -167,13 +179,14 @@ export class SecureEntry {
         if (!Array.isArray(data.tags)) {
             return [null, new Error('Invalid vault entry: field "tags" must be an array')];
         }
-        if (data.tags.some(t => !isNonEmptyString(t))) {
+        if (data.tags.some(t => !isString(t))) {
             return [null, new Error('Invalid vault entry: all tags must be strings')];
         }
 
         if (!data._encrypted || typeof data._encrypted !== 'object' ||
             !isNonEmptyString(data._encrypted.ciphertext) ||
-            !isNonEmptyString(data._encrypted.iv)) {
+            !isNonEmptyString(data._encrypted.iv) ||
+            !isNonEmptyString(data._encrypted.commitment)) {
             return [null, new Error('Invalid vault entry: missing or malformed _encrypted block')];
         }
 
@@ -187,9 +200,22 @@ export class SecureEntry {
             modified: data.modified
         };
 
-        const [ciphertext] = base64ToBytes(data._encrypted.ciphertext);
-        const [iv] = base64ToBytes(data._encrypted.iv);
-        const encryptedFields = { ciphertext, iv };
+        const [ciphertext, ctErr] = base64ToBytes(data._encrypted.ciphertext);
+        const [iv, ivErr] = base64ToBytes(data._encrypted.iv);
+        const [commitment, comErr] = base64ToBytes(data._encrypted.commitment);
+        if (ctErr || !ciphertext || ivErr || !iv || comErr || !commitment) {
+            return [null, new Error('Invalid vault entry: _encrypted material is not valid base64')];
+        }
+        if (iv.length !== 12) {
+            return [null, new Error('Invalid vault entry: _encrypted.iv must decode to exactly 12 bytes')];
+        }
+        if (ciphertext.length < 16) {
+            return [null, new Error('Invalid vault entry: _encrypted.ciphertext must decode to at least 16 bytes (authentication tag)')];
+        }
+        if (commitment.length !== 32) {
+            return [null, new Error('Invalid vault entry: _encrypted.commitment must decode to exactly 32 bytes')];
+        }
+        const encryptedFields = { ciphertext, iv, commitment };
 
         return [new SecureEntry(publicFields, encryptedFields), null];
     }
