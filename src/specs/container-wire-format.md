@@ -1,6 +1,6 @@
 # Ollie Container Wire Format — Reference Specification (v4.1)
 
-**Status:** Current Reference Specification (Format v4.1 with Decoupled Stego/Envelope Keys, Carrier-Invariant DC Nonce, Binary Slice Framing, and Deflate Expansion Immunity).
+**Status:** Current Reference Specification (Format v4.1: Decoupled Stego/Envelope Keys, Carrier-Invariant DC Nonce, Binary Slice Framing, Deflate Expansion Immunity, Key Commitment, and AAD Binding).
 **Normative Implementation:**
 - `src/information-theory/steganography/carrier-salt.js` (Canonical 24-byte prefix DC nonce derivation)
 - `src/information-theory/steganography/stego-payload.js` (Binary slice framing version 41 & strong parser)
@@ -31,7 +31,7 @@ All byte counts are decimal. "MUST" / "MUST NOT" / "SHOULD" are normative.
 
 Format v4 establishes four foundational security guarantees against passive eavesdropping, active tampering, and statistical steganalysis:
 
-1. **Zero Plaintext Metadata:** No unencrypted headers, magic bytes, length counters, KDF iterations, or salt metadata are ever stored in the carrier in plaintext.
+1. **Zero Plaintext Metadata:** No unencrypted headers, magic bytes, length counters, KDF parameters, or salt metadata are ever stored in the carrier in plaintext.
 2. **Zero Length Disclosures:** Ciphertexts are padded to discrete power-of-two buckets ($256, 512, 1024, 2048, 4096, \dots$ bytes) using cryptographically secure pseudorandom padding (`crypto.getRandomValues`). The carrier reveals zero information about total payload or document size.
 3. **Unified Argon2id Key Derivation Chain:** All subkeys and embedding parameters (AES-256-GCM key, IV, STC parity matrix seed, and J-UNIWARD distortion cost seed) are derived via a single unified Argon2id + HKDF-Expand (RFC 5869) key derivation chain.
 4. **Adaptive J-UNIWARD Steganography + Linear-Time Syndrome-Trellis Codes (STC):** Eliminates legacy F5 shrinkage and permutation vulnerabilities by embedding along the rate-distortion bound using spatial Daubechies 8-tap (db8) directional wavelets, anti-SCA key randomization, and $O(M)$ bounded Viterbi dual-trellis syndrome encoding.
@@ -46,7 +46,7 @@ A vault travels through six framing layers:
   Layer 6  Vault document / export envelope      (JSON, application layer)
   Layer 5  Multi-carrier threshold chunking      (Cauchy MDS erasure coding + GF(256) Shamir shares)
   Layer 4  Framed Opaque Container Payload       (Deflate / Invalidate + CRC-32 + 2B Length)
-  Layer 3  Opaque Encrypted Envelope             (AES-256-GCM + CSPRNG Bucket Padding)
+  Layer 3  Opaque Encrypted Envelope             (AES-256-GCM + key commitment tag + CSPRNG Bucket Padding)
   Layer 2  Argon2id + HKDF Key Derivation Chain  (Domain separation for AES, STC, J-UNIWARD)
   Layer 1  STC Trellis Encoding + J-UNIWARD      (Dual-trellis Viterbi minimization over AC coefficients)
   Layer 0  Carrier Mapping                       (JPEG quantized DCT blocks -> Flat AC index space)
@@ -157,7 +157,17 @@ To guarantee **Zero AES-GCM Nonce Reuse** even when re-embedding into the same c
 
 ---
 
-## 5. Layer 3 & 4 — Opaque Framing & Incompressible Deflate Bypass
+### 4.3 Key Commitment and AAD Binding
+AES-256-GCM is not key-committing: one ciphertext can decrypt validly under two distinct keys. Every Ollie seal appends a commitment tag
+$$\text{commitment} = \text{HKDF-Expand}(\text{key}, \text{"ollie/v4.1/commitment"}, 32)$$
+and verifies it in fixed time *before* GCM decryption. The wire layout of the opaque container is
+`[salt 16B] || [ciphertext + GCM tag] || [commitment 32B]`.
+Metadata is additionally bound into the GCM additional-authenticated-data (AAD) so ciphertexts cannot be transplanted between contexts:
+- Opaque wires: `[version 4][bucketSize: uint32 BE]` (reconstructible from wire length).
+- CSS envelopes: domain label `"ollie/v4.1/css-envelope/"` followed by `k` and `n` bytes (reconstructible from share headers).
+- Vault entries and export envelopes bind their entry id / format+version string as AAD.
+
+## 5. Layer 3 & 4 — Opaque Framing & Deflate Bypass
 
 ### 5.1 Bit-31 Compression Flag
 To prevent high-entropy compressed stripes from spilling into larger bucket boundaries via Deflate 5-byte stored header expansion:
@@ -191,8 +201,8 @@ Formats outside the raw stego payload (manifests, chunk metadata, records) must 
     3: total (uint32),
     4: revision (uint32),
     5: created (ISO timestamp / numeric),
-    6: entries ([[index, checksum], ...]),
-    7: kdf ([algo, iterations, salt] or null),
+    6: entries ([[startIndex, count, checksum], ...] — one per carrier; ranges partition [0, total)),
+    7: kdf ([algo, passes, memorySize, parallelism, salt] or null),
     8: ec ([k, n, size] or null),
     9: shares ([[index, threshold, data], ...] or null),
     10: mac (HMAC-SHA256 base64 string or null)
@@ -206,28 +216,32 @@ Standalone encrypted vault export containers (`.ollie` / `exportEncrypted()`) se
 [
   "ollie-export",
   2,
-  ["PBKDF2-SHA256", 600000, "<salt-b64>", "<iv-b64>"],
+  ["ARGON2ID", 3, 65536, 1, "<salt-b64>", "<iv-b64>", "<commitment-b64>"],
   "<ciphertext-b64>"
 ]
 ```
 Schema indices:
 * `0: format` (`string`, strictly `"ollie-export"`)
-* `1: version` (`integer`, strictly `2` for tuple; legacy version `1` dictionary supported backward-compatibly)
-* `2: kdf` (`[algo, iterations, salt, iv]` tuple)
+* `1: version` (`integer`, `2` is current; tuple forms of version `1` are also accepted)
+* `2: kdf` (`[algo, passes, memorySize, parallelism, salt, iv, commitment]` tuple; Argon2id parameters MUST meet the floors `passes >= 3`, `memorySize >= 65536`, `parallelism >= 1`)
 * `3: ciphertext` (`string`, base64-encoded AES-256-GCM ciphertext + 16-byte tag)
+
+The KEK is derived with Argon2id (`tagLength = 32`) under the stored salt. The
+commitment tag is `HKDF-Expand(KEK, "ollie/v4.1/commitment", 32)` and is
+verified in fixed time before decryption. AAD is the ASCII string
+`"ollie-export/v<version>"`.
 
 All unpackers (`unpackExportEnvelope`) fail closed on length mismatch, missing indices, or corrupted ciphertext.
 
 ---
 
-## 6. Layer 5 — Multi-Carrier Threshold & Cauchy MDS Invariant
+## 6. Layer 5 — Multi-Carrier Threshold & Cauchy MDS Coding
 
 When splitting a vault across $n$ photo carriers with threshold $k$:
-1. The vault document is erasure-coded using **Cauchy MDS Reed-Solomon Parity Coding** over $\text{GF}(256)$.
-2. **Cauchy MDS Quorum Invariant:** In proportional parity allocation, block counts $c_i$ for carriers sorted in ascending capacity order MUST satisfy:
-   $$\sum_{i=1}^k c_{(i)} \ge K_{\text{MDS}}$$
-   Any subset of $k$ carriers (including the $k$ smallest carriers) is guaranteed to supply at least $K_{\text{MDS}}$ chunks for complete vault reconstruction.
-3. Carrier usable capacities are clamped to `DEFAULT_MAX_CARRIER_BYTES = 65536` (64 KB) with `maxSharePerCarrier = 0.4`.
+1. The vault document is sealed once under a fresh random DEK (AES-256-GCM, CSS envelope) and the DEK is Shamir-shared over $\text{GF}(256)$ into $k$-of-$n$ shares.
+2. The sealed envelope is split into $k$ source stripes and Cauchy MDS erasure-coded over $\text{GF}(256)$ into $n$ total stripes ($k$ data + $n - k$ parity). Any $k$ distinct stripes reconstruct the envelope (MDS property); the planner guarantees $k \cdot \text{stripeSize} \ge \text{payloadSize}$ and every carrier's $\text{count} \times \text{stripeSize} \le \text{usableCapacity}$ (capacity minus margin).
+3. `planErasureAllocation` distributes stripes proportionally to usable capacity in the default mode (targeting ~1.2–1.5x redundancy, `maxSharePerCarrier = 0.4`, carrier usable capacity clamped to `DEFAULT_MAX_CARRIER_BYTES = 65536`). An explicit threshold selects spread-first, one stripe per carrier. The total is bounded by $k + n \le 255$ (GF(256) Cauchy ceiling).
+4. Each carrier stores its packed stripe buffer plus its matching Shamir share(s); the signed manifest records one `[startIndex, count, checksum]` range per carrier.
 
 ---
 

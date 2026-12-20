@@ -19,7 +19,6 @@ Ollie/
 ├── app/                          # Browser UI (ES modules, no framework)
 │   ├── vault.html                # Vault page (entry HTML)
 │   ├── test.html                 # Browser test runner (mirrors Node suite)
-│   ├── vault.js                  # Vault page bootstrap
 │   └── components/
 │       ├── assets/               # SVG icons
 │       └── vault/
@@ -35,7 +34,9 @@ Ollie/
 ├── scripts/
 │   ├── cli.mjs                   # Headless vault save/load/verify
 │   ├── dev-server.js             # Local dev server
-│   └── generate-golden-vectors.mjs # Regenerates conformance vectors
+│   ├── generate-golden-vectors.mjs # Regenerates conformance vectors
+│   ├── create-sample-vault.mjs   # Regenerates test/fixtures/sample vault
+│   └── build-corpus.mjs          # Builds the CC0/public-domain round-trip corpus
 ├── src/
 │   ├── algebraic/                # Pure math transforms (no I/O)
 │   │   ├── colorspace/           # rgb-to-ycbcr
@@ -51,7 +52,7 @@ Ollie/
 │   │   ├── capacity-scanner.js  carrier-pool.js  carrier.worker.js  file-scanner.js
 │   │   └── qr-encoder.js     qr-decoder.js
 │   ├── information-theory/
-│   │   ├── cryptography/         # kdf-chain (Argon2id + HKDF), kdf.worker.js, pbkdf2, aes-gcm, hmac, totp, crypto-provider
+│   │   ├── cryptography/         # kdf-chain (Argon2id + HKDF), kdf.worker.js, aes-gcm, hmac, totp, crypto-provider
 │   │   ├── error-correction/     # galois-field, reed-solomon-codec, rs-interleaver
 │   │   ├── secret-sharing/       # gf-shamir (k-of-n), css-envelope, cauchy-ec
 │   │   └── steganography/        # stego-engine, opaque-container, stc-matrix, juniward,
@@ -75,7 +76,7 @@ Strict downward dependencies only — no upward imports anywhere in the codebase
 ```mermaid
 flowchart TB
     subgraph ENTRY["Entry Points"]
-        VAULTPAGE["app/vault.js<br/>vault page bootstrap"]
+        VAULTPAGE["app/vault.html → components/vault/vault-ui.js<br/>vault page bootstrap"]
         CLI["scripts/cli.mjs<br/>headless save/load/verify"]
     end
 
@@ -208,7 +209,6 @@ flowchart LR
         env["css-envelope.js"]
         cauchy["cauchy-ec.js"]
         kdf["kdf-chain.js"]
-        pbkdf["pbkdf2.js"]
         aes["aes-gcm.js"]
         hmack["hmac.js"]
         totpmod["totp.js"]
@@ -240,7 +240,6 @@ flowchart LR
     vui --> csvimp
     vui --> totpmod
     vui --> qrdec
-    vui --> pbkdf
     vui --> aw
 
     mm --> esc
@@ -252,7 +251,6 @@ flowchart LR
     pv --> securerec
     pv --> bem
     pv --> bex
-    pv --> pbkdf
     pv --> aes
     pv --> totpmod
     pv --> b32
@@ -299,7 +297,6 @@ flowchart LR
     kdf --> cprov
 
     cman --> hmack
-    cman --> pbkdf
     env --> shamir
     env --> aes
     shamir --> cauchy
@@ -360,18 +357,17 @@ sequenceDiagram
     autonumber
     participant UI as VaultUI / Modal
     participant V as PasswordVault (v_N)
-    participant KDF as KeyDerivation (PBKDF2 / Argon2id)
-    participant GCM as Encryption (AES-GCM)
+    participant KDF as deriveVaultKek (Argon2id t=3, m=64MB, p=1)
+    participant GCM as Encryption (AES-256-GCM + commitment)
     participant VN as PasswordVault (v_N+1)
 
     UI->>UI: ModalManager.showChangePasswordModal()
-    UI->>UI: Hardware Benchmark (calibrates target work factor)
-    UI->>V: changeMasterPassword(newPassword, { iterations >= 600k })
-    V->>V: unwrap rawSessionKey (AES-256) under current password KEK
+    UI->>V: changeMasterPassword(newPassword)
+    V->>V: unwrap rawSessionKey under current password KEK
     V->>KDF: generate fresh CSPRNG salt
-    V->>KDF: deriveKey(newPassword, newSalt, { iterations })
-    V->>GCM: encrypt(rawSessionKey, newKek)
-    Note over V: Construct updated metadata.kdf block<br/>Update lastRotated timestamp and revision counter
+    V->>KDF: deriveVaultKek(newPassword, newSalt) [fixed Argon2id floors]
+    V->>GCM: encrypt(rawSessionKey, newKek) + commitment tag
+    Note over V: Construct updated metadata.kdf block<br/>(algo, passes, memorySize, parallelism, salt)<br/>Update lastRotated timestamp and revision counter
     V-->>VN: return [new PasswordVault, null]
     Note over VN: All entries remain untouched without expensive re-encryption
     VN-->>UI: Vault updated & unlocked under new credential
@@ -390,7 +386,7 @@ flowchart TB
     RUNNER --> PARALLEL
     PARALLEL --> WORKER
 
-    subgraph SPECTRUM["Test Spectrum (155 Suites, 1,082 Tests)"]
+    subgraph SPECTRUM["Test Spectrum (166 Files, 1,177 Tests)"]
         subgraph UNIT["1. Unit Tests"]
             ALGT["algebraic/*"]
             AUTT["automata/*"]
@@ -400,7 +396,7 @@ flowchart TB
         end
 
         subgraph INTEG["2. Integration Tests"]
-            ROUND["roundtrip · steganography-roundtrip"]
+            ROUND["roundtrip · steganography-roundtrip · corpus-roundtrip (CC0 corpus)"]
             VE2E["vault-e2e · vault-e2e-crud · vault-e2e-carriers · vault-spread-save"]
             VUIFLOW["vault-ui-redesign · vault-ui-polish · vault-capacity-ui · vault-totp-display · vault-tierb-flow"]
         end

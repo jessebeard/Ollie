@@ -46,9 +46,10 @@ No upward imports exist anywhere in the codebase.
 
 These are non-negotiable (see `constitution.md`):
 
-1. **Symmetric-only cryptography.** AES-256-GCM, PBKDF2-HMAC-SHA-256,
-   HMAC-SHA256, SHA-256. No asymmetric primitives (RSA, ECC, Ed25519) —
+1. **Symmetric-only cryptography.** AES-256-GCM, Argon2id, HMAC-SHA256,
+   SHA-256, HKDF-Expand. No asymmetric primitives (RSA, ECC, Ed25519) —
    they are quantum-vulnerable and violate the post-quantum design mandate.
+   PBKDF2 was removed in F-25; Argon2id is the only password KDF.
 
 2. **Fail closed.** Invalid input, corruption, or tampering produces an
    explicit error tuple, never partial output or zero-filled buffers.
