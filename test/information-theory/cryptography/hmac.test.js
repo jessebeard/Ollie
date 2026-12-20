@@ -62,4 +62,28 @@ describe('HMAC-SHA256 primitive', () => {
         const [ok] = await verifyBytes(key, bytes('data'), new Uint8Array(3));
         expect(ok).toBe(false);
     });
+
+});
+
+describe('F-08: fixed-time MAC verification', () => {
+    it('verifyBytes accepts a valid MAC and rejects every single-bit flip', async () => {
+        const [key] = await importHmacKey(bytes('f08-key'));
+        const [mac] = await signBytes(key, bytes('manifest payload'));
+        const [ok] = await verifyBytes(key, bytes('manifest payload'), mac);
+        expect(ok).toBe(true);
+        for (let i = 0; i < mac.length; i++) {
+            const flipped = new Uint8Array(mac);
+            flipped[i] ^= 0x01;
+            const [bad] = await verifyBytes(key, bytes('manifest payload'), flipped);
+            expect(bad).toBe(false);
+        }
+    });
+    it('verifyBytes rejects truncated and extended MACs', async () => {
+        const [key] = await importHmacKey(bytes('f08-key'));
+        const [mac] = await signBytes(key, bytes('data'));
+        const [short] = await verifyBytes(key, bytes('data'), mac.subarray(0, mac.length - 1));
+        expect(short).toBe(false);
+        const [long] = await verifyBytes(key, bytes('data'), new Uint8Array([...mac, 0]));
+        expect(long).toBe(false);
+    });
 });

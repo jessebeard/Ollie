@@ -2,11 +2,11 @@
  * HMAC-SHA256 message authentication via WebCrypto.
  *
  * Used to authenticate carrier manifests: the MAC key is derived from the
- * master password (separate PBKDF2 salt), so tampering with any manifest-
+ * master password (separate Argon2id salt), so tampering with any manifest-
  * covered field is detectable before decryption is attempted.
  */
 
-import { getCrypto } from './crypto-provider.js';
+import { getCrypto, constantTimeEqual } from './crypto-provider.js';
 
 const HMAC_IMPORT_FAILED = 'hmac: key material must be a non-empty Uint8Array';
 
@@ -79,7 +79,7 @@ export async function verifyBytes(key, data, mac) {
         return [false, null];
     }
 
-    const [cryptoObj, cryptoErr] = getCrypto();
+    const [, cryptoErr] = getCrypto();
     if (cryptoErr || !key) {
         return [false, null];
     }
@@ -87,15 +87,7 @@ export async function verifyBytes(key, data, mac) {
     const [expected, err] = await signBytes(key, data);
     if (err) return [null, err];
 
-    // Length gate first: subtle.verify throws on mismatched lengths.
-    if (expected.length !== mac.length) {
-        return [false, null];
-    }
-
-    try {
-        const valid = await cryptoObj.subtle.verify('HMAC', key, /** @type {BufferSource} */ (mac), /** @type {BufferSource} */ (data));
-        return [valid === true, null];
-    } catch {
-        return [false, null];
-    }
+    // Fixed-time comparison of the computed expected MAC (no platform
+    // dependence on subtle.verify's timing behavior).
+    return [constantTimeEqual(expected, mac), null];
 }
