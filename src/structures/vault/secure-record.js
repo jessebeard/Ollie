@@ -99,19 +99,28 @@ export class SecureEntry {
 
     /**
      * Asynchronously decrypts the SecureEntry and returns the full plaintext representation.
-     * @param {CryptoKey} key
+     * @param {Uint8Array} key - Raw 32-byte session key
      * @returns {Promise<[Object|null, Error|null]>}
      */
     async decrypt(key) {
         try {
-            const { ciphertext, iv } = this._encrypted;
+            const { ciphertext, iv, commitment } = this._encrypted;
             const bindingData = utf8ToBytes(this.id);
 
-            const [decryptedBytes, decErr] = await Encryption.decrypt(ciphertext, key, iv, { additionalData: bindingData });
+            const [decryptedBytes, decErr] = await Encryption.decrypt(ciphertext, key, iv, { additionalData: bindingData, commitment });
             if (decErr) return [null, decErr];
 
             const jsonStr = new TextDecoder().decode(decryptedBytes);
             const sensitiveFields = JSON.parse(jsonStr);
+            // Shape gate: create() always writes all four fields with string/
+            // array types; anything else means corruption or a foreign payload.
+            if (!sensitiveFields || typeof sensitiveFields !== 'object' ||
+                typeof sensitiveFields.password !== 'string' ||
+                typeof sensitiveFields.notes !== 'string' ||
+                typeof sensitiveFields.totp !== 'string' ||
+                !Array.isArray(sensitiveFields.customFields)) {
+                return [null, new Error('Invalid vault entry: decrypted sensitive fields have unexpected shape')];
+            }
 
             const plaintextEntry = {
                 id: this.id,
