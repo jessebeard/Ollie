@@ -3,23 +3,23 @@
   "metadata": {
     "version": "3.0",
     "revision": 100,
-    "created": "2026-12-20T19:26:08.167Z",
-    "modified": "2026-12-20T19:26:08.317Z",
+    "created": "2026-12-20T20:01:55.628Z",
+    "modified": "2026-12-20T20:01:55.773Z",
     "kdf": {
       "algo": "ARGON2ID",
       "passes": 3,
       "memorySize": 65536,
       "parallelism": 1,
-      "salt": "qpF0Lz5M+b7rZyExse9N/Q==",
-      "wrapIV": "5clcJhJLoAzpEvKM",
-      "wrappedSessionKey": "7PvqdNSEGBi9Q2UQ1BGbdKdC6SfA9QJv5NJSddSGqAq/QiwHV/t2e8/go9O7AckW",
-      "wrapCommitment": "RL3R89EEGMB801siPswwVeHFyd0lO7Gc4usqLNG7H8Y=",
-      "lastRotated": "2026-12-20T19:26:08.303Z"
+      "salt": "EVFnZn+c3jfiqR9GGR/16w==",
+      "wrapIV": "zIjnsbFEEeNlISkQ",
+      "wrappedSessionKey": "VPEYRgjWABGDtmS/BevhXWLTG3EToHWjCSMB7/4FOw9OcQ9Iix+7S/e3gJ+wLw8T",
+      "wrapCommitment": "NoVSSDEEe3ZlGuo+lVisAJPt3DOc85+n2j/Skp45VBA=",
+      "lastRotated": "2026-12-20T20:01:55.760Z"
     }
   },
   "entries": [
     {
-      "id": "32212577-4ba4-4f2a-845d-048498f747ff",
+      "id": "9214b039-cdd9-4fb4-87b7-887b461c0818",
       "title": "AWS Root Production",
       "url": "https://console.aws.amazon.com",
       "username": "admin-awsrootproduction@ollie-vault.io",
@@ -28,15 +28,15 @@
         "infra",
         "critical"
       ],
-      "created": "2026-12-20T19:26:08.303Z",
-      "modified": "2026-12-20T19:26:08.303Z",
+      "created": "2026-12-20T20:01:55.760Z",
+      "modified": "2026-12-20T20:01:55.760Z",
       "password": "hM*w1gL&v0fK^uZeJ%tY",
       "notes": "### Security & Operational Policy — AWS Root Production\n- **Account Classification:** Tier-1 Critical Production Infrastructure.\n- **Rotation Schedule:** Semi-annually rotated under Argon2id (t=3, m=64 MiB, p=1) standards.\n- **MFA Enforcement:** Strict Hardware FIDO2 + TOTP fallback.\n- **Emergency Break-Glass:** Retrieve hardware token from Safe #3, Slot B-1.\n- **Recovery Token:** `RECOVERY-TOKEN-1-9941-F8B2`\n- **Access Constraints:** CIDR whitelists `192.168.100.0/24` and `10.240.0.0/16`.\n- **On-Call:** `security-oncall@matrix-ops.internal` / Signal `#infra-emergencies`.",
-      "totp": "otpauth://totp/AWS%20Root%20Production?secret=QMFNMMUMV4HSTGDF32WL33DHKJYS2NNJ&issuer=Ollie",
+      "totp": "otpauth://totp/AWS%20Root%20Production?secret=ZE7GCKCRWRYJCCU7YDWV56BP374SKJR3&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "49cf16f9-6bc1-4286-a747-4cb58a967c8f",
+      "id": "78890193-f130-4d17-a381-2490c1073721",
       "title": "Google Cloud Platform",
       "url": "https://console.cloud.google.com",
       "username": "admin-googlecloudplatform@ollie-vault.io",
@@ -45,15 +45,15 @@
         "prod",
         "infra"
       ],
-      "created": "2026-12-20T19:26:08.303Z",
-      "modified": "2026-12-20T19:26:08.303Z",
+      "created": "2026-12-20T20:01:55.760Z",
+      "modified": "2026-12-20T20:01:55.760Z",
       "password": "y3iN(x2hM*w1gL&v0fK^",
       "notes": "Managed service login for Google Cloud Platform.",
-      "totp": "otpauth://totp/Google%20Cloud%20Platform?secret=QAI2LNQKY3UACGMLGA6PGY5UVDPNNQC6&issuer=Ollie",
+      "totp": "otpauth://totp/Google%20Cloud%20Platform?secret=JBC5ZCF4N7NBO2CUDA2F6MAP5AV6MN52&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "2cc6d405-d471-46e9-a970-fb88d7e6aaba",
+      "id": "9960aa72-cb74-43c2-9126-542ee90b82a0",
       "title": "Azure Enterprise Portal",
       "url": "https://portal.azure.com",
       "username": "admin-azureenterpriseportal@ollie-vault.io",
@@ -62,15 +62,15 @@
         "infra",
         "corp"
       ],
-      "created": "2026-12-20T19:26:08.304Z",
-      "modified": "2026-12-20T19:26:08.304Z",
+      "created": "2026-12-20T20:01:55.760Z",
+      "modified": "2026-12-20T20:01:55.760Z",
       "password": "P_z4jO)y3iN(x2hM*w1g",
       "notes": "Standard corporate credentials for Azure Enterprise Portal. Rotated quarterly.",
-      "totp": "otpauth://totp/Azure%20Enterprise%20Portal?secret=A6RVNO5WJTAE57URD7XWD6N5JXHVHP25&issuer=Ollie",
+      "totp": "otpauth://totp/Azure%20Enterprise%20Portal?secret=MQILSYW3SY2MEKNZEWTU22NAZYYYHSGI&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "2b7253f0-0ba1-494b-b6bf-555b25750aa6",
+      "id": "95e2c974-c39a-4204-b6b5-f8079153d614",
       "title": "Cloudflare Edge Admin",
       "url": "https://dash.cloudflare.com",
       "username": "admin-cloudflareedgeadmin@ollie-vault.io",
@@ -80,15 +80,15 @@
         "security",
         "critical"
       ],
-      "created": "2026-12-20T19:26:08.304Z",
-      "modified": "2026-12-20T19:26:08.304Z",
+      "created": "2026-12-20T20:01:55.761Z",
+      "modified": "2026-12-20T20:01:55.761Z",
       "password": "6lQ+A5kP_z4jO)y3iN(x",
       "notes": "Developer service account for CI/CD and automated toolchain integration. Single-sign-on enabled with TOTP backup.",
-      "totp": "otpauth://totp/Cloudflare%20Edge%20Admin?secret=WAWBI7KGLAHQJE447S4YAQDQXOUHSXWZ&issuer=Ollie",
+      "totp": "otpauth://totp/Cloudflare%20Edge%20Admin?secret=MM34QNCFLUZZID2SCDVOKHFY3RJWXB3C&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "16934a2a-1e8d-4f26-94a5-32b9abd48a38",
+      "id": "838f83be-5063-4e90-9055-d0b3560fb678",
       "title": "Fastly CDN Delivery",
       "url": "https://manage.fastly.com",
       "username": "admin-fastlycdndelivery@ollie-vault.io",
@@ -97,15 +97,15 @@
         "cdn",
         "networking"
       ],
-      "created": "2026-12-20T19:26:08.304Z",
-      "modified": "2026-12-20T19:26:08.304Z",
+      "created": "2026-12-20T20:01:55.761Z",
+      "modified": "2026-12-20T20:01:55.761Z",
       "password": "}C7mR{B6lQ+A5kP_z4jO",
       "notes": "Standard corporate credentials for Fastly CDN Delivery. Rotated quarterly.",
-      "totp": "otpauth://totp/Fastly%20CDN%20Delivery?secret=VCLBYGV66G7S4NZMBKB2DU62CMZ3YLTA&issuer=Ollie",
+      "totp": "otpauth://totp/Fastly%20CDN%20Delivery?secret=UMPX2ZATNFVJP6PVHHPEAI3ONWUWRJAQ&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "78e3b5a4-4685-493a-a392-c965e59c0584",
+      "id": "d38a851e-6101-4de7-a47a-8de05037acdc",
       "title": "Hetzner Cloud Console",
       "url": "https://console.hetzner.cloud",
       "username": "admin-hetznercloudconsole@ollie-vault.io",
@@ -114,15 +114,15 @@
         "hosting",
         "servers"
       ],
-      "created": "2026-12-20T19:26:08.304Z",
-      "modified": "2026-12-20T19:26:08.304Z",
+      "created": "2026-12-20T20:01:55.761Z",
+      "modified": "2026-12-20T20:01:55.761Z",
       "password": "oT[D8nS}C7mR{B6lQ+A5",
       "notes": "**Production Credentials Policy — Hetzner Cloud Console**\n- Primary account for production environment deployment pipelines.\n- Multi-factor authentication enforced for all web dashboard sessions.\n- Recovery code stored in encrypted cold backup: `REC-7685-SEC`.\n- Scheduled rotation: 90 days.",
-      "totp": "otpauth://totp/Hetzner%20Cloud%20Console?secret=WYJL6RGQIM3MNFYI2HEGSKTKHE5AKFK7&issuer=Ollie",
+      "totp": "otpauth://totp/Hetzner%20Cloud%20Console?secret=JELKII25OGJ36LVQPBLDKNSEGEJTIVEE&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "70652f1c-32d4-42e3-96cd-78aef86cd8c7",
+      "id": "c558d048-9de3-4b86-94d1-23af30bb2565",
       "title": "DigitalOcean Team",
       "url": "https://cloud.digitalocean.com",
       "username": "admin-digitaloceanteam@ollie-vault.io",
@@ -130,15 +130,15 @@
         "infra",
         "vps"
       ],
-      "created": "2026-12-20T19:26:08.304Z",
-      "modified": "2026-12-20T19:26:08.304Z",
+      "created": "2026-12-20T20:01:55.761Z",
+      "modified": "2026-12-20T20:01:55.761Z",
       "password": "F!pU]E9oT[D8nS}C7mR{",
       "notes": "Developer service account for CI/CD and automated toolchain integration. Single-sign-on enabled with TOTP backup.",
-      "totp": "otpauth://totp/DigitalOcean%20Team?secret=Y4WRRQM64CD6ZT27HEDUM75XPUMIDV4L&issuer=Ollie",
+      "totp": "otpauth://totp/DigitalOcean%20Team?secret=6R4IXTFEK2JWVCKFP6SYPIAJ4QDAUXFE&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "5660aff4-7af8-4574-9755-b50463fbb808",
+      "id": "8c017bec-a76e-422d-8183-e54df6a13dbc",
       "title": "Linode Cloud Manager",
       "url": "https://cloud.linode.com",
       "username": "admin-linodecloudmanager@ollie-vault.io",
@@ -146,15 +146,15 @@
         "infra",
         "vps"
       ],
-      "created": "2026-12-20T19:26:08.305Z",
-      "modified": "2026-12-20T19:26:08.305Z",
+      "created": "2026-12-20T20:01:55.761Z",
+      "modified": "2026-12-20T20:01:55.761Z",
       "password": "WbG@qVaF!pU]E9oT[D8n",
       "notes": "Managed service login for Linode Cloud Manager.",
-      "totp": "otpauth://totp/Linode%20Cloud%20Manager?secret=U2MSXYPVRHAKPH6CWFQYYT52EEHFPCWU&issuer=Ollie",
+      "totp": "otpauth://totp/Linode%20Cloud%20Manager?secret=LQOORTIP4HS7NG6WH3LQUDYADR5GO64U&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "35f4d808-e102-4cd5-8e5d-8ba613790b84",
+      "id": "c5c7483e-7b84-4e14-b32f-b0ee77ae52cf",
       "title": "Vercel Enterprise",
       "url": "https://vercel.com",
       "username": "admin-vercelenterprise@ollie-vault.io",
@@ -163,15 +163,15 @@
         "frontend",
         "prod"
       ],
-      "created": "2026-12-20T19:26:08.305Z",
-      "modified": "2026-12-20T19:26:08.305Z",
+      "created": "2026-12-20T20:01:55.761Z",
+      "modified": "2026-12-20T20:01:55.761Z",
       "password": "$sXcH#rWbG@qVaF!pU]E",
       "notes": "Standard corporate credentials for Vercel Enterprise. Rotated quarterly.",
-      "totp": "otpauth://totp/Vercel%20Enterprise?secret=WIBGNO27LD5SNGNP6C46ORJADTR5LJ7O&issuer=Ollie",
+      "totp": "otpauth://totp/Vercel%20Enterprise?secret=JAGOWWY6F4XDPSIFV33X4ZHV4F7VTCUG&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "9e96f1d8-372c-4bd9-a97f-fb194f0249a4",
+      "id": "90c5d762-e95e-4726-8e49-a41a6939f4f4",
       "title": "Supabase DB Cluster",
       "url": "https://supabase.com",
       "username": "admin-supabasedbcluster@ollie-vault.io",
@@ -181,15 +181,15 @@
         "postgres",
         "critical"
       ],
-      "created": "2026-12-20T19:26:08.305Z",
-      "modified": "2026-12-20T19:26:08.305Z",
+      "created": "2026-12-20T20:01:55.762Z",
+      "modified": "2026-12-20T20:01:55.762Z",
       "password": "eJ%tYdI$sXcH#rWbG@qV",
       "notes": "Developer service account for CI/CD and automated toolchain integration. Single-sign-on enabled with TOTP backup.",
-      "totp": "otpauth://totp/Supabase%20DB%20Cluster?secret=J26UOLOF6QLYCYU2XMGWHTZIVBPG7G4Z&issuer=Ollie",
+      "totp": "otpauth://totp/Supabase%20DB%20Cluster?secret=DOWXPITNCSSY5ZRY6PK3WWWO4SFLLLRY&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "e410dc1a-1950-4ce9-b5a2-5eaa48a9ac6a",
+      "id": "598009d0-dd74-4c5e-bd32-e6e97d9292f6",
       "title": "Render Production Services",
       "url": "https://dashboard.render.com",
       "username": "admin-renderproductionservices@ollie-vault.io",
@@ -197,15 +197,15 @@
         "cloud",
         "hosting"
       ],
-      "created": "2026-12-20T19:26:08.305Z",
-      "modified": "2026-12-20T19:26:08.305Z",
+      "created": "2026-12-20T20:01:55.762Z",
+      "modified": "2026-12-20T20:01:55.762Z",
       "password": "v0fK^uZeJ%tYdI$sXcH#",
       "notes": "### Security & Operational Policy — Render Production Services\n- **Account Classification:** Tier-1 Critical Production Infrastructure.\n- **Rotation Schedule:** Semi-annually rotated under Argon2id (t=3, m=64 MiB, p=1) standards.\n- **MFA Enforcement:** Strict Hardware FIDO2 + TOTP fallback.\n- **Emergency Break-Glass:** Retrieve hardware token from Safe #3, Slot B-11.\n- **Recovery Token:** `RECOVERY-TOKEN-11-9941-F8B2`\n- **Access Constraints:** CIDR whitelists `192.168.100.0/24` and `10.240.0.0/16`.\n- **On-Call:** `security-oncall@matrix-ops.internal` / Signal `#infra-emergencies`.",
-      "totp": "otpauth://totp/Render%20Production%20Services?secret=C4ZZSU7J3U2VTV6TZTPOWLTZD5OA4OSF&issuer=Ollie",
+      "totp": "otpauth://totp/Render%20Production%20Services?secret=6QJKAEAEA4ISBPEJXEY2QMIJFDZXESSV&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "d37eb8a1-0ac7-492b-abf0-c6cd909b550a",
+      "id": "01f5f171-c1e7-4e06-ba97-ae8c808fd0ce",
       "title": "Fly.io Application Edge",
       "url": "https://fly.io/dashboard",
       "username": "admin-flyioapplicationedge@ollie-vault.io",
@@ -214,15 +214,15 @@
         "edge",
         "containers"
       ],
-      "created": "2026-12-20T19:26:08.305Z",
-      "modified": "2026-12-20T19:26:08.305Z",
+      "created": "2026-12-20T20:01:55.762Z",
+      "modified": "2026-12-20T20:01:55.762Z",
       "password": "M*w1gL&v0fK^uZeJ%tYd",
       "notes": "Managed service login for Fly.io Application Edge.",
-      "totp": "otpauth://totp/Fly.io%20Application%20Edge?secret=Z7R7TZC43K2M6RDNYVQSSDCFF7BBHK3I&issuer=Ollie",
+      "totp": "otpauth://totp/Fly.io%20Application%20Edge?secret=SWJFXRLB2NKR5LPJVCGTAFEZ6T54BYOD&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "19a1e1d3-dd55-4452-8a13-093762a59eca",
+      "id": "cf35402d-0d86-4fe1-95de-d4fb6cfc068b",
       "title": "Railway Cloud Deploy",
       "url": "https://railway.app",
       "username": "admin-railwayclouddeploy@ollie-vault.io",
@@ -230,15 +230,15 @@
         "dev",
         "paas"
       ],
-      "created": "2026-12-20T19:26:08.306Z",
-      "modified": "2026-12-20T19:26:08.306Z",
+      "created": "2026-12-20T20:01:55.762Z",
+      "modified": "2026-12-20T20:01:55.762Z",
       "password": "3iN(x2hM*w1gL&v0fK^u",
       "notes": "Developer service account for CI/CD and automated toolchain integration. Single-sign-on enabled with TOTP backup.",
-      "totp": "otpauth://totp/Railway%20Cloud%20Deploy?secret=4DDE6JBG7NUYUXOXXSWZ2KAE4VGCIIHA&issuer=Ollie",
+      "totp": "otpauth://totp/Railway%20Cloud%20Deploy?secret=4YMWXJPY6YK2ANCLNYVM2JK7WVOS674E&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "05495636-beba-4091-8071-08161dc8a802",
+      "id": "045378e6-0d43-4210-b31b-b47f13caa0f4",
       "title": "Neon Serverless Postgres",
       "url": "https://console.neon.tech",
       "username": "admin-neonserverlesspostgres@ollie-vault.io",
@@ -246,15 +246,15 @@
         "database",
         "postgres"
       ],
-      "created": "2026-12-20T19:26:08.306Z",
-      "modified": "2026-12-20T19:26:08.306Z",
+      "created": "2026-12-20T20:01:55.762Z",
+      "modified": "2026-12-20T20:01:55.762Z",
       "password": "_z4jO)y3iN(x2hM*w1gL",
       "notes": "Managed service login for Neon Serverless Postgres.",
-      "totp": "otpauth://totp/Neon%20Serverless%20Postgres?secret=DSKTCFWIQRYHQ6IH5SDC5HATZMXZLWPH&issuer=Ollie",
+      "totp": "otpauth://totp/Neon%20Serverless%20Postgres?secret=SBZOQO7JVXKOYO7KTTPZXZXSQJ4A5NLV&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "c03dec43-0e00-4e56-a009-c484bf98a6ef",
+      "id": "86a41d2c-e02e-4558-af81-fcc8ca090faf",
       "title": "PlanetScale MySQL Cluster",
       "url": "https://app.planetscale.com",
       "username": "admin-planetscalemysqlcluster@ollie-vault.io",
@@ -262,15 +262,15 @@
         "database",
         "mysql"
       ],
-      "created": "2026-12-20T19:26:08.306Z",
-      "modified": "2026-12-20T19:26:08.306Z",
+      "created": "2026-12-20T20:01:55.762Z",
+      "modified": "2026-12-20T20:01:55.762Z",
       "password": "lQ+A5kP_z4jO)y3iN(x2",
       "notes": "Standard corporate credentials for PlanetScale MySQL Cluster. Rotated quarterly.",
-      "totp": "otpauth://totp/PlanetScale%20MySQL%20Cluster?secret=OYPZFHKBO6Y7T5BD7EL4ADSRQONTYVQ4&issuer=Ollie",
+      "totp": "otpauth://totp/PlanetScale%20MySQL%20Cluster?secret=GH2B6ZEB6I7QHLQGOG5NP3V2ORKIENOD&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "9280b62f-ca1d-48e3-bf8d-749e3c693b61",
+      "id": "4acb379b-8204-4ed8-99d7-bbdef8adaf28",
       "title": "GitHub Enterprise",
       "url": "https://github.com",
       "username": "admin-githubenterprise@ollie-vault.io",
@@ -279,15 +279,15 @@
         "vcs",
         "critical"
       ],
-      "created": "2026-12-20T19:26:08.306Z",
-      "modified": "2026-12-20T19:26:08.306Z",
+      "created": "2026-12-20T20:01:55.762Z",
+      "modified": "2026-12-20T20:01:55.762Z",
       "password": "C7mR{B6lQ+A5kP_z4jO)",
       "notes": "**Production Credentials Policy — GitHub Enterprise**\n- Primary account for production environment deployment pipelines.\n- Multi-factor authentication enforced for all web dashboard sessions.\n- Recovery code stored in encrypted cold backup: `REC-21055-SEC`.\n- Scheduled rotation: 90 days.",
-      "totp": "otpauth://totp/GitHub%20Enterprise?secret=AMFF32L6NH4LWLEQFQLNZSLSE2X2IPRP&issuer=Ollie",
+      "totp": "otpauth://totp/GitHub%20Enterprise?secret=ZRBNK6GTWRVTNNE22DBDERB43JVPGZW5&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "01afb837-2d45-4ec9-b86a-66f9bd545109",
+      "id": "c8ccbe7a-d44d-4ffd-8393-db3923e43bd5",
       "title": "GitLab Self-Hosted",
       "url": "https://gitlab.internal.net",
       "username": "admin-gitlabselfhosted@ollie-vault.io",
@@ -296,15 +296,15 @@
         "vcs",
         "ci"
       ],
-      "created": "2026-12-20T19:26:08.307Z",
-      "modified": "2026-12-20T19:26:08.307Z",
+      "created": "2026-12-20T20:01:55.762Z",
+      "modified": "2026-12-20T20:01:55.762Z",
       "password": "T[D8nS}C7mR{B6lQ+A5k",
       "notes": "Standard corporate credentials for GitLab Self-Hosted. Rotated quarterly.",
-      "totp": "otpauth://totp/GitLab%20Self-Hosted?secret=J4FI3BJTPBE2ABWRQHCRAESQYSQZVLJI&issuer=Ollie",
+      "totp": "otpauth://totp/GitLab%20Self-Hosted?secret=5DSV3V5LC5TOLGF2XOZC52BWQYD2C7SR&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "c89a6418-f177-4577-8668-c6915e455c70",
+      "id": "28a442c2-f946-4733-9855-e090e90ee55c",
       "title": "Bitbucket Cloud Operations",
       "url": "https://bitbucket.org",
       "username": "admin-bitbucketcloudoperations@ollie-vault.io",
@@ -312,15 +312,15 @@
         "dev",
         "vcs"
       ],
-      "created": "2026-12-20T19:26:08.307Z",
-      "modified": "2026-12-20T19:26:08.307Z",
+      "created": "2026-12-20T20:01:55.763Z",
+      "modified": "2026-12-20T20:01:55.763Z",
       "password": "!pU]E9oT[D8nS}C7mR{B",
       "notes": "Managed service login for Bitbucket Cloud Operations.",
-      "totp": "otpauth://totp/Bitbucket%20Cloud%20Operations?secret=72PKUDH7BEPPYNZACUZTZD3UUCIBYWIC&issuer=Ollie",
+      "totp": "otpauth://totp/Bitbucket%20Cloud%20Operations?secret=PER57F63AT7HHP62SOYX44YD6FCWKD22&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "22bbada9-e858-477e-bd87-771196f8cafb",
+      "id": "f741cb81-9b3e-4eed-bef2-b9e5564898ce",
       "title": "HashiCorp Cloud HCP",
       "url": "https://portal.cloud.hashicorp.com",
       "username": "admin-hashicorpcloudhcp@ollie-vault.io",
@@ -330,15 +330,15 @@
         "terraform",
         "critical"
       ],
-      "created": "2026-12-20T19:26:08.307Z",
-      "modified": "2026-12-20T19:26:08.307Z",
+      "created": "2026-12-20T20:01:55.763Z",
+      "modified": "2026-12-20T20:01:55.763Z",
       "password": "bG@qVaF!pU]E9oT[D8nS",
       "notes": "Developer service account for CI/CD and automated toolchain integration. Single-sign-on enabled with TOTP backup.",
-      "totp": "otpauth://totp/HashiCorp%20Cloud%20HCP?secret=FW54NVNRESMCWPWSLX6MHWQID4KUEGLT&issuer=Ollie",
+      "totp": "otpauth://totp/HashiCorp%20Cloud%20HCP?secret=VAV7OB5OXXUZYVIRMGY6LSTXU53FNKS2&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "067886b9-e112-4dda-af76-b679e166c3c3",
+      "id": "6eaa9c60-292c-46a3-acb2-9dfe2e593ef5",
       "title": "Docker Hub Registry",
       "url": "https://hub.docker.com",
       "username": "admin-dockerhubregistry@ollie-vault.io",
@@ -346,15 +346,15 @@
         "dev",
         "containers"
       ],
-      "created": "2026-12-20T19:26:08.307Z",
-      "modified": "2026-12-20T19:26:08.307Z",
+      "created": "2026-12-20T20:01:55.763Z",
+      "modified": "2026-12-20T20:01:55.763Z",
       "password": "sXcH#rWbG@qVaF!pU]E9",
       "notes": "Managed service login for Docker Hub Registry.",
-      "totp": "otpauth://totp/Docker%20Hub%20Registry?secret=OR3FFFBVJK5PFMR5KO5U4YXGFOFUAJIB&issuer=Ollie",
+      "totp": "otpauth://totp/Docker%20Hub%20Registry?secret=NKRLPBV3NSKTCHOQTNSOBBEZTAQCSYNA&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "fe5c104d-ac73-4e7d-b599-124cb71c989c",
+      "id": "bb0dc96a-6f11-48c4-88cb-182f7aba9817",
       "title": "Quay.io Container Registry",
       "url": "https://quay.io",
       "username": "admin-quayiocontainerregistry@ollie-vault.io",
@@ -363,15 +363,15 @@
         "containers",
         "security"
       ],
-      "created": "2026-12-20T19:26:08.307Z",
-      "modified": "2026-12-20T19:26:08.307Z",
+      "created": "2026-12-20T20:01:55.763Z",
+      "modified": "2026-12-20T20:01:55.763Z",
       "password": "J%tYdI$sXcH#rWbG@qVa",
       "notes": "### Security & Operational Policy — Quay.io Container Registry\n- **Account Classification:** Tier-1 Critical Production Infrastructure.\n- **Rotation Schedule:** Semi-annually rotated under Argon2id (t=3, m=64 MiB, p=1) standards.\n- **MFA Enforcement:** Strict Hardware FIDO2 + TOTP fallback.\n- **Emergency Break-Glass:** Retrieve hardware token from Safe #3, Slot B-9.\n- **Recovery Token:** `RECOVERY-TOKEN-21-9941-F8B2`\n- **Access Constraints:** CIDR whitelists `192.168.100.0/24` and `10.240.0.0/16`.\n- **On-Call:** `security-oncall@matrix-ops.internal` / Signal `#infra-emergencies`.",
-      "totp": "otpauth://totp/Quay.io%20Container%20Registry?secret=OBVXPRCJR6DNO7Y4V4PNTFHMHO4R76GE&issuer=Ollie",
+      "totp": "otpauth://totp/Quay.io%20Container%20Registry?secret=QMGJEV5TFMXGISTZ46HB3RGI62KTKQTO&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "189e7210-5d15-4e45-b887-482715629b74",
+      "id": "c8415fda-8688-42f5-bc22-c11af3eda284",
       "title": "OpenAI Platform API",
       "url": "https://platform.openai.com",
       "username": "admin-openaiplatformapi@ollie-vault.io",
@@ -380,15 +380,15 @@
         "dev",
         "api"
       ],
-      "created": "2026-12-20T19:26:08.307Z",
-      "modified": "2026-12-20T19:26:08.307Z",
+      "created": "2026-12-20T20:01:55.763Z",
+      "modified": "2026-12-20T20:01:55.763Z",
       "password": "0fK^uZeJ%tYdI$sXcH#r",
       "notes": "Developer service account for CI/CD and automated toolchain integration. Single-sign-on enabled with TOTP backup.",
-      "totp": "otpauth://totp/OpenAI%20Platform%20API?secret=IIRP4CRAF3BA7MOMVIQANZ7L5S73GBVG&issuer=Ollie",
+      "totp": "otpauth://totp/OpenAI%20Platform%20API?secret=RNWYFIQ7AB7A5ELLBIZXGU4N4BGBQ5PR&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "ea4d2b30-fab0-4e7c-82f6-194ae89b64d1",
+      "id": "a4bbcd11-35a2-41a7-b172-6ef307423bf3",
       "title": "Anthropic Claude Console",
       "url": "https://console.anthropic.com",
       "username": "admin-anthropicclaudeconsole@ollie-vault.io",
@@ -397,15 +397,15 @@
         "dev",
         "api"
       ],
-      "created": "2026-12-20T19:26:08.307Z",
-      "modified": "2026-12-20T19:26:08.307Z",
+      "created": "2026-12-20T20:01:55.763Z",
+      "modified": "2026-12-20T20:01:55.763Z",
       "password": "*w1gL&v0fK^uZeJ%tYdI",
       "notes": "Standard corporate credentials for Anthropic Claude Console. Rotated quarterly.",
-      "totp": "otpauth://totp/Anthropic%20Claude%20Console?secret=6LCVSXMG4X7HVXMMM2FHJDPEHYISX5MV&issuer=Ollie",
+      "totp": "otpauth://totp/Anthropic%20Claude%20Console?secret=TMLP24CHDQX4AVB7QDDIUA5NLPUW6QS5&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "03df8e75-bb6c-4e16-8b96-8e3c24d4a8f7",
+      "id": "8c2a7836-ac46-4978-b81f-ca06bcdc25fc",
       "title": "Midjourney Studio",
       "url": "https://midjourney.com",
       "username": "admin-midjourneystudio@ollie-vault.io",
@@ -413,15 +413,15 @@
         "ai",
         "graphics"
       ],
-      "created": "2026-12-20T19:26:08.307Z",
-      "modified": "2026-12-20T19:26:08.307Z",
+      "created": "2026-12-20T20:01:55.764Z",
+      "modified": "2026-12-20T20:01:55.764Z",
       "password": "iN(x2hM*w1gL&v0fK^uZ",
       "notes": "Managed service login for Midjourney Studio.",
-      "totp": "otpauth://totp/Midjourney%20Studio?secret=CYHWSWTSPBF53THATUJTJWHWL3GHVHYY&issuer=Ollie",
+      "totp": "otpauth://totp/Midjourney%20Studio?secret=GDHYGI6K2WO7NKHXOBWJXHLOKEZNW3SO&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "2ec32ab0-af6d-4c9f-9c5c-9e0b32af6e53",
+      "id": "6a6341c0-c8bf-448c-8668-f10eace04bd5",
       "title": "Hugging Face Enterprise Hub",
       "url": "https://huggingface.co",
       "username": "admin-huggingfaceenterprisehub@ollie-vault.io",
@@ -430,15 +430,15 @@
         "ml",
         "models"
       ],
-      "created": "2026-12-20T19:26:08.308Z",
-      "modified": "2026-12-20T19:26:08.308Z",
+      "created": "2026-12-20T20:01:55.764Z",
+      "modified": "2026-12-20T20:01:55.764Z",
       "password": "z4jO)y3iN(x2hM*w1gL&",
       "notes": "Developer service account for CI/CD and automated toolchain integration. Single-sign-on enabled with TOTP backup.",
-      "totp": "otpauth://totp/Hugging%20Face%20Enterprise%20Hub?secret=Z2TSKEWAZF2YWVE4I2R6O7FG2VO65VCB&issuer=Ollie",
+      "totp": "otpauth://totp/Hugging%20Face%20Enterprise%20Hub?secret=FSKFRDG2UFLVZPPZBDZUERYTDG4D3FMD&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "9ab6a24c-05dc-436d-98d4-4759898da52d",
+      "id": "0d8e0ce2-b81d-4b33-a69d-b3ca65af30e5",
       "title": "Weights & Biases ML Ops",
       "url": "https://wandb.ai",
       "username": "admin-weightsbiasesmlops@ollie-vault.io",
@@ -446,15 +446,15 @@
         "ai",
         "mlops"
       ],
-      "created": "2026-12-20T19:26:08.308Z",
-      "modified": "2026-12-20T19:26:08.308Z",
+      "created": "2026-12-20T20:01:55.764Z",
+      "modified": "2026-12-20T20:01:55.764Z",
       "password": "Q+A5kP_z4jO)y3iN(x2h",
       "notes": "**Production Credentials Policy — Weights & Biases ML Ops**\n- Primary account for production environment deployment pipelines.\n- Multi-factor authentication enforced for all web dashboard sessions.\n- Recovery code stored in encrypted cold backup: `REC-34425-SEC`.\n- Scheduled rotation: 90 days.",
-      "totp": "otpauth://totp/Weights%20%26%20Biases%20ML%20Ops?secret=XVXQ4JW2KER6USWPGT433XRSRMZO5U7O&issuer=Ollie",
+      "totp": "otpauth://totp/Weights%20%26%20Biases%20ML%20Ops?secret=JCVGNTLZJMIX6BCHMADKMMKNNU7U4ZBB&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "72b36a73-4ce5-419f-ad9a-7f5abfed4c9c",
+      "id": "97cc05e3-3667-49ec-b376-330238708847",
       "title": "Replicate Inference Engine",
       "url": "https://replicate.com",
       "username": "admin-replicateinferenceengine@ollie-vault.io",
@@ -462,15 +462,15 @@
         "ai",
         "api"
       ],
-      "created": "2026-12-20T19:26:08.308Z",
-      "modified": "2026-12-20T19:26:08.308Z",
+      "created": "2026-12-20T20:01:55.764Z",
+      "modified": "2026-12-20T20:01:55.764Z",
       "password": "7mR{B6lQ+A5kP_z4jO)y",
       "notes": "Standard corporate credentials for Replicate Inference Engine. Rotated quarterly.",
-      "totp": "otpauth://totp/Replicate%20Inference%20Engine?secret=OSK3MARMR2U4UN62CTFAO3Y2EJTBKTEK&issuer=Ollie",
+      "totp": "otpauth://totp/Replicate%20Inference%20Engine?secret=MAMMY37BS5ARWSD6S3TZXE3HHG7KISLB&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "be3a1f35-3c0d-42a1-b09d-5f035265207b",
+      "id": "4ee48290-d64e-4ff4-be46-3b6f3270ccbc",
       "title": "Pinecone Vector DB",
       "url": "https://app.pinecone.io",
       "username": "admin-pineconevectordb@ollie-vault.io",
@@ -479,15 +479,15 @@
         "vector",
         "database"
       ],
-      "created": "2026-12-20T19:26:08.308Z",
-      "modified": "2026-12-20T19:26:08.308Z",
+      "created": "2026-12-20T20:01:55.764Z",
+      "modified": "2026-12-20T20:01:55.764Z",
       "password": "[D8nS}C7mR{B6lQ+A5kP",
       "notes": "Developer service account for CI/CD and automated toolchain integration. Single-sign-on enabled with TOTP backup.",
-      "totp": "otpauth://totp/Pinecone%20Vector%20DB?secret=UDDUBDNF7ON6M7CNSA5NQK374S5AQKV4&issuer=Ollie",
+      "totp": "otpauth://totp/Pinecone%20Vector%20DB?secret=3CVCZFEDGCGSH72Y3GWXIVF6SI5KZPEB&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "8d0bf306-a14d-4be8-a755-766cae33f570",
+      "id": "896c1368-6628-4f80-b2d6-8aedf8d18d3e",
       "title": "Linear Issue Tracker",
       "url": "https://linear.app",
       "username": "admin-linearissuetracker@ollie-vault.io",
@@ -495,15 +495,15 @@
         "pm",
         "dev"
       ],
-      "created": "2026-12-20T19:26:08.308Z",
-      "modified": "2026-12-20T19:26:08.308Z",
+      "created": "2026-12-20T20:01:55.765Z",
+      "modified": "2026-12-20T20:01:55.765Z",
       "password": "pU]E9oT[D8nS}C7mR{B6",
       "notes": "Standard corporate credentials for Linear Issue Tracker. Rotated quarterly.",
-      "totp": "otpauth://totp/Linear%20Issue%20Tracker?secret=IJBJ5FUHUF7KND2CR2KXKBHS2CHB7CNZ&issuer=Ollie",
+      "totp": "otpauth://totp/Linear%20Issue%20Tracker?secret=X3PFWIG6BWT2QI5J46DQAP3DSVKENVLX&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "16af25f2-4e1d-46b8-b666-9dfd16043a3c",
+      "id": "e2626faf-fee0-4e6c-a01f-ac0484613c97",
       "title": "Atlassian Jira & Confluence",
       "url": "https://id.atlassian.com",
       "username": "admin-atlassianjiraconfluence@ollie-vault.io",
@@ -511,15 +511,15 @@
         "corp",
         "pm"
       ],
-      "created": "2026-12-20T19:26:08.308Z",
-      "modified": "2026-12-20T19:26:08.308Z",
+      "created": "2026-12-20T20:01:55.765Z",
+      "modified": "2026-12-20T20:01:55.765Z",
       "password": "G@qVaF!pU]E9oT[D8nS}",
       "notes": "Managed service login for Atlassian Jira & Confluence.",
-      "totp": "otpauth://totp/Atlassian%20Jira%20%26%20Confluence?secret=OKPJZMQD3OLR2CXL4QCSEC4X2J6FZHRI&issuer=Ollie",
+      "totp": "otpauth://totp/Atlassian%20Jira%20%26%20Confluence?secret=Q5SQ6NHGRRF6KVSVPZNMB2AMBYULDPWS&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "efe20fae-1293-4ec5-8845-ab45744efe47",
+      "id": "f40b08db-3091-4b55-a895-93e9f2e595d9",
       "title": "Datadog Observability",
       "url": "https://app.datadoghq.com",
       "username": "admin-datadogobservability@ollie-vault.io",
@@ -528,15 +528,15 @@
         "infra",
         "critical"
       ],
-      "created": "2026-12-20T19:26:08.308Z",
-      "modified": "2026-12-20T19:26:08.308Z",
+      "created": "2026-12-20T20:01:55.765Z",
+      "modified": "2026-12-20T20:01:55.765Z",
       "password": "XcH#rWbG@qVaF!pU]E9o",
       "notes": "### Security & Operational Policy — Datadog Observability\n- **Account Classification:** Tier-1 Critical Production Infrastructure.\n- **Rotation Schedule:** Semi-annually rotated under Argon2id (t=3, m=64 MiB, p=1) standards.\n- **MFA Enforcement:** Strict Hardware FIDO2 + TOTP fallback.\n- **Emergency Break-Glass:** Retrieve hardware token from Safe #3, Slot B-7.\n- **Recovery Token:** `RECOVERY-TOKEN-31-9941-F8B2`\n- **Access Constraints:** CIDR whitelists `192.168.100.0/24` and `10.240.0.0/16`.\n- **On-Call:** `security-oncall@matrix-ops.internal` / Signal `#infra-emergencies`.",
-      "totp": "otpauth://totp/Datadog%20Observability?secret=XM3YPMPNAFUJOE2A6A3HB4KAOQVQ2P27&issuer=Ollie",
+      "totp": "otpauth://totp/Datadog%20Observability?secret=GXKFM4ES666GGBQR6PZQYVG7JF6RYZJC&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "b344f097-72a7-4eb7-b832-e98bfbd0a452",
+      "id": "9b254723-e9f3-4b71-91b2-ab7b39b223fc",
       "title": "Sentry Error Tracking",
       "url": "https://sentry.io",
       "username": "admin-sentryerrortracking@ollie-vault.io",
@@ -544,15 +544,15 @@
         "monitoring",
         "dev"
       ],
-      "created": "2026-12-20T19:26:08.308Z",
-      "modified": "2026-12-20T19:26:08.308Z",
+      "created": "2026-12-20T20:01:55.765Z",
+      "modified": "2026-12-20T20:01:55.765Z",
       "password": "%tYdI$sXcH#rWbG@qVaF",
       "notes": "Managed service login for Sentry Error Tracking.",
-      "totp": "otpauth://totp/Sentry%20Error%20Tracking?secret=ZYWD46Y53RSFD6DW3XNEPUNEM4LM6A2M&issuer=Ollie",
+      "totp": "otpauth://totp/Sentry%20Error%20Tracking?secret=Q4XYSMVKVUA5AOGCR73WBYB7VVQ2WUVS&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "58844d38-870d-47b7-b6be-07ea51c18c90",
+      "id": "ce9d2362-5a4c-433f-b8be-148aedea6c66",
       "title": "New Relic APM Suite",
       "url": "https://one.newrelic.com",
       "username": "admin-newrelicapmsuite@ollie-vault.io",
@@ -560,15 +560,15 @@
         "monitoring",
         "apm"
       ],
-      "created": "2026-12-20T19:26:08.308Z",
-      "modified": "2026-12-20T19:26:08.308Z",
+      "created": "2026-12-20T20:01:55.765Z",
+      "modified": "2026-12-20T20:01:55.765Z",
       "password": "fK^uZeJ%tYdI$sXcH#rW",
       "notes": "Standard corporate credentials for New Relic APM Suite. Rotated quarterly.",
-      "totp": "otpauth://totp/New%20Relic%20APM%20Suite?secret=PENFR3GMT2ZFDRBVTITXBH25BFD3443U&issuer=Ollie",
+      "totp": "otpauth://totp/New%20Relic%20APM%20Suite?secret=FEU46RPU6WEQTHB5PMD4KXEW3BK4DQQS&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "ea91d389-0841-4b91-946e-37d391634ee1",
+      "id": "0d85f685-f1a1-4481-a4bd-19dba0aac386",
       "title": "Grafana Cloud Admin",
       "url": "https://grafana.net",
       "username": "admin-grafanacloudadmin@ollie-vault.io",
@@ -576,15 +576,15 @@
         "monitoring",
         "metrics"
       ],
-      "created": "2026-12-20T19:26:08.309Z",
-      "modified": "2026-12-20T19:26:08.309Z",
+      "created": "2026-12-20T20:01:55.765Z",
+      "modified": "2026-12-20T20:01:55.765Z",
       "password": "w1gL&v0fK^uZeJ%tYdI$",
       "notes": "Developer service account for CI/CD and automated toolchain integration. Single-sign-on enabled with TOTP backup.",
-      "totp": "otpauth://totp/Grafana%20Cloud%20Admin?secret=5VFTTUZEL33K2JQYG2O5JLYO7CLE3VLF&issuer=Ollie",
+      "totp": "otpauth://totp/Grafana%20Cloud%20Admin?secret=N6BEZFKDJ7PQYSONTAJRBCOEWU36O5NC&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "30a73c89-c155-44ff-a9f4-2aed6b4162b5",
+      "id": "6eaeac3f-d1b5-431c-9fa6-caa3fd3e5697",
       "title": "Better Uptime Status & Alerting",
       "url": "https://betteruptime.com",
       "username": "admin-betteruptimestatusalerting@ollie-vault.io",
@@ -592,15 +592,15 @@
         "monitoring",
         "status"
       ],
-      "created": "2026-12-20T19:26:08.309Z",
-      "modified": "2026-12-20T19:26:08.309Z",
+      "created": "2026-12-20T20:01:55.765Z",
+      "modified": "2026-12-20T20:01:55.765Z",
       "password": "N(x2hM*w1gL&v0fK^uZe",
       "notes": "Standard corporate credentials for Better Uptime Status & Alerting. Rotated quarterly.",
-      "totp": "otpauth://totp/Better%20Uptime%20Status%20%26%20Alerting?secret=ATVGJW4PIWIIXU6RTB334W5DU2RYL24X&issuer=Ollie",
+      "totp": "otpauth://totp/Better%20Uptime%20Status%20%26%20Alerting?secret=RD5OUGGU2KKCD62TANDJV6P5YXSV66O7&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "ac28b446-9370-45ad-9cb3-6981554e63b9",
+      "id": "e0392fb5-c6c4-46c0-afd9-f3c28af4bbe8",
       "title": "PagerDuty Incident On-Call",
       "url": "https://pagerduty.com",
       "username": "admin-pagerdutyincidentoncall@ollie-vault.io",
@@ -609,15 +609,15 @@
         "oncall",
         "critical"
       ],
-      "created": "2026-12-20T19:26:08.309Z",
-      "modified": "2026-12-20T19:26:08.309Z",
+      "created": "2026-12-20T20:01:55.765Z",
+      "modified": "2026-12-20T20:01:55.765Z",
       "password": "4jO)y3iN(x2hM*w1gL&v",
       "notes": "**Production Credentials Policy — PagerDuty Incident On-Call**\n- Primary account for production environment deployment pipelines.\n- Multi-factor authentication enforced for all web dashboard sessions.\n- Recovery code stored in encrypted cold backup: `REC-47795-SEC`.\n- Scheduled rotation: 90 days.",
-      "totp": "otpauth://totp/PagerDuty%20Incident%20On-Call?secret=SN5HZ4TOBSDFYABKSONC526DFLA4JR3P&issuer=Ollie",
+      "totp": "otpauth://totp/PagerDuty%20Incident%20On-Call?secret=QOAJFXF2UASKF647V6YL67FTVZMEYGTQ&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "7d5bf5ac-6a49-41a0-a2a1-e64380329c55",
+      "id": "ce113369-4a50-465f-84d2-5b083a1cd05f",
       "title": "Opsgenie Incident Command",
       "url": "https://app.opsgenie.com",
       "username": "admin-opsgenieincidentcommand@ollie-vault.io",
@@ -625,15 +625,15 @@
         "operations",
         "oncall"
       ],
-      "created": "2026-12-20T19:26:08.309Z",
-      "modified": "2026-12-20T19:26:08.309Z",
+      "created": "2026-12-20T20:01:55.765Z",
+      "modified": "2026-12-20T20:01:55.765Z",
       "password": "+A5kP_z4jO)y3iN(x2hM",
       "notes": "Developer service account for CI/CD and automated toolchain integration. Single-sign-on enabled with TOTP backup.",
-      "totp": "otpauth://totp/Opsgenie%20Incident%20Command?secret=RTO5YYG5TCIRZ6D7VLJNMLFD4ODNCJPN&issuer=Ollie",
+      "totp": "otpauth://totp/Opsgenie%20Incident%20Command?secret=TRM5SDZH3ACX5R5GDNG5NR63IY24TSWC&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "a139d3f9-1801-458f-ac0b-08e049fc4ff0",
+      "id": "882b8593-3e21-4bcc-8b9e-8b1455e64657",
       "title": "Splunk Enterprise Cloud",
       "url": "https://splunkcloud.com",
       "username": "admin-splunkenterprisecloud@ollie-vault.io",
@@ -642,15 +642,15 @@
         "siem",
         "logs"
       ],
-      "created": "2026-12-20T19:26:08.309Z",
-      "modified": "2026-12-20T19:26:08.309Z",
+      "created": "2026-12-20T20:01:55.766Z",
+      "modified": "2026-12-20T20:01:55.766Z",
       "password": "mR{B6lQ+A5kP_z4jO)y3",
       "notes": "Managed service login for Splunk Enterprise Cloud.",
-      "totp": "otpauth://totp/Splunk%20Enterprise%20Cloud?secret=4BM3VKSUO4KKRWSFE4LJG7CAWNS6GXN2&issuer=Ollie",
+      "totp": "otpauth://totp/Splunk%20Enterprise%20Cloud?secret=CQ7NSTY7SNSAUPMTT45CTB3B2D434TU4&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "6e07db13-285a-4e5c-a483-e8f4c279d1dc",
+      "id": "3d5cea96-dcc1-4ce5-9236-41fc840388bd",
       "title": "Honeycomb Distributed Tracing",
       "url": "https://ui.honeycomb.io",
       "username": "admin-honeycombdistributedtracing@ollie-vault.io",
@@ -658,15 +658,15 @@
         "monitoring",
         "tracing"
       ],
-      "created": "2026-12-20T19:26:08.309Z",
-      "modified": "2026-12-20T19:26:08.309Z",
+      "created": "2026-12-20T20:01:55.766Z",
+      "modified": "2026-12-20T20:01:55.766Z",
       "password": "D8nS}C7mR{B6lQ+A5kP_",
       "notes": "Standard corporate credentials for Honeycomb Distributed Tracing. Rotated quarterly.",
-      "totp": "otpauth://totp/Honeycomb%20Distributed%20Tracing?secret=7HZEGTH4EHDV7CGJEP3EDLC2EG3NZV43&issuer=Ollie",
+      "totp": "otpauth://totp/Honeycomb%20Distributed%20Tracing?secret=YBOHXCEV2EMLL7EOX5X4WRS3USRCANHH&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "9f39bb81-599b-416b-b010-9ad3a6a563ec",
+      "id": "ba463acb-9fc8-4f0a-bf74-dd5c4bcf14b4",
       "title": "Dynatrace Full-Stack Monitoring",
       "url": "https://dynatrace.com",
       "username": "admin-dynatracefullstackmonitoring@ollie-vault.io",
@@ -674,15 +674,15 @@
         "monitoring",
         "enterprise"
       ],
-      "created": "2026-12-20T19:26:08.309Z",
-      "modified": "2026-12-20T19:26:08.309Z",
+      "created": "2026-12-20T20:01:55.766Z",
+      "modified": "2026-12-20T20:01:55.766Z",
       "password": "U]E9oT[D8nS}C7mR{B6l",
       "notes": "Developer service account for CI/CD and automated toolchain integration. Single-sign-on enabled with TOTP backup.",
-      "totp": "otpauth://totp/Dynatrace%20Full-Stack%20Monitoring?secret=7DKGVIYGPBVEE2DYXAYA63UIEVTS6E3A&issuer=Ollie",
+      "totp": "otpauth://totp/Dynatrace%20Full-Stack%20Monitoring?secret=2OUNLLUEMLMPGEAP2XQTL2XAEYKMLMCT&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "0fdf841d-6b1c-4cc3-9e56-ff7df12a1153",
+      "id": "a927f50d-f6f7-466f-874e-d50a64d08cc9",
       "title": "1Password Master Team",
       "url": "https://my.1password.com",
       "username": "admin-1passwordmasterteam@ollie-vault.io",
@@ -692,15 +692,15 @@
         "corp",
         "critical"
       ],
-      "created": "2026-12-20T19:26:08.309Z",
-      "modified": "2026-12-20T19:26:08.309Z",
+      "created": "2026-12-20T20:01:55.766Z",
+      "modified": "2026-12-20T20:01:55.766Z",
       "password": "@qVaF!pU]E9oT[D8nS}C",
       "notes": "### Security & Operational Policy — 1Password Master Team\n- **Account Classification:** Tier-1 Critical Production Infrastructure.\n- **Rotation Schedule:** Semi-annually rotated under Argon2id (t=3, m=64 MiB, p=1) standards.\n- **MFA Enforcement:** Strict Hardware FIDO2 + TOTP fallback.\n- **Emergency Break-Glass:** Retrieve hardware token from Safe #3, Slot B-5.\n- **Recovery Token:** `RECOVERY-TOKEN-41-9941-F8B2`\n- **Access Constraints:** CIDR whitelists `192.168.100.0/24` and `10.240.0.0/16`.\n- **On-Call:** `security-oncall@matrix-ops.internal` / Signal `#infra-emergencies`.",
-      "totp": "otpauth://totp/1Password%20Master%20Team?secret=BH5KBBEBTZKZGHFXI6ZYNDTDR6S4GR24&issuer=Ollie",
+      "totp": "otpauth://totp/1Password%20Master%20Team?secret=VXKTFEKHMHUNLPLL5OKHS5NY7UNEBUOV&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "57b1f464-ebe9-45e9-b5d5-3a46b277aa45",
+      "id": "7aa13589-734f-424d-b66e-883f6b0bedd8",
       "title": "Bitwarden Enterprise Vault",
       "url": "https://vault.bitwarden.com",
       "username": "admin-bitwardenenterprisevault@ollie-vault.io",
@@ -708,15 +708,15 @@
         "security",
         "vault"
       ],
-      "created": "2026-12-20T19:26:08.309Z",
-      "modified": "2026-12-20T19:26:08.309Z",
+      "created": "2026-12-20T20:01:55.766Z",
+      "modified": "2026-12-20T20:01:55.766Z",
       "password": "cH#rWbG@qVaF!pU]E9oT",
       "notes": "Managed service login for Bitwarden Enterprise Vault.",
-      "totp": "otpauth://totp/Bitwarden%20Enterprise%20Vault?secret=O6YBEP4BX2XFN6M4KJMJ2NO52GVHKYWA&issuer=Ollie",
+      "totp": "otpauth://totp/Bitwarden%20Enterprise%20Vault?secret=UQLGFZODXJEFFTX2BIDO6RLFGUXQHXUB&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "1b6155fd-90b9-4d4d-8c24-81536e781c88",
+      "id": "06a385fe-bc18-44c2-85b6-076a6c7addf7",
       "title": "Okta Workforce Identity",
       "url": "https://matrix-ops.okta.com",
       "username": "admin-oktaworkforceidentity@ollie-vault.io",
@@ -726,15 +726,15 @@
         "security",
         "critical"
       ],
-      "created": "2026-12-20T19:26:08.310Z",
-      "modified": "2026-12-20T19:26:08.310Z",
+      "created": "2026-12-20T20:01:55.766Z",
+      "modified": "2026-12-20T20:01:55.766Z",
       "password": "tYdI$sXcH#rWbG@qVaF!",
       "notes": "Developer service account for CI/CD and automated toolchain integration. Single-sign-on enabled with TOTP backup.",
-      "totp": "otpauth://totp/Okta%20Workforce%20Identity?secret=W7JHFU4OZWJAAFXYAUSKXA2JWKRQWB5H&issuer=Ollie",
+      "totp": "otpauth://totp/Okta%20Workforce%20Identity?secret=AKNBA6HI6EVY343PANVWXPMT2GY5WAYU&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "9fef22ea-b53c-4f9a-9fdc-8edbfad18af6",
+      "id": "1cc324d8-ea3d-480e-b485-a5c1a7d4f7e5",
       "title": "Auth0 Production Tenant",
       "url": "https://manage.auth0.com",
       "username": "admin-auth0productiontenant@ollie-vault.io",
@@ -743,15 +743,15 @@
         "auth",
         "dev"
       ],
-      "created": "2026-12-20T19:26:08.310Z",
-      "modified": "2026-12-20T19:26:08.310Z",
+      "created": "2026-12-20T20:01:55.766Z",
+      "modified": "2026-12-20T20:01:55.766Z",
       "password": "K^uZeJ%tYdI$sXcH#rWb",
       "notes": "Managed service login for Auth0 Production Tenant.",
-      "totp": "otpauth://totp/Auth0%20Production%20Tenant?secret=Z53F67YBED6DEEDYKHHNAH3XSOCRHIBB&issuer=Ollie",
+      "totp": "otpauth://totp/Auth0%20Production%20Tenant?secret=3J63DABRZ6S25KRIEOZIAOHP5K3BZX7E&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "bf734aa8-4d8e-4ff6-bffa-03354c9413a2",
+      "id": "595e078b-3745-4ca5-8ca0-37f171d68940",
       "title": "Tailscale Zero-Trust Mesh",
       "url": "https://login.tailscale.com",
       "username": "admin-tailscalezerotrustmesh@ollie-vault.io",
@@ -761,15 +761,15 @@
         "security",
         "critical"
       ],
-      "created": "2026-12-20T19:26:08.310Z",
-      "modified": "2026-12-20T19:26:08.310Z",
+      "created": "2026-12-20T20:01:55.766Z",
+      "modified": "2026-12-20T20:01:55.766Z",
       "password": "1gL&v0fK^uZeJ%tYdI$s",
       "notes": "Standard corporate credentials for Tailscale Zero-Trust Mesh. Rotated quarterly.",
-      "totp": "otpauth://totp/Tailscale%20Zero-Trust%20Mesh?secret=52Y3ZXVLZN2QEQC2UM4IEBW3XYEQ7FW6&issuer=Ollie",
+      "totp": "otpauth://totp/Tailscale%20Zero-Trust%20Mesh?secret=7BBL44F6WSDPWQBD6ML2JU3RX2HLWRES&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "c7db120c-69d7-43f2-92e4-9e7ca69b2950",
+      "id": "379b1f8f-fb68-448a-9803-97e1be92ab4a",
       "title": "Slack Enterprise Grid",
       "url": "https://slack.com",
       "username": "admin-slackenterprisegrid@ollie-vault.io",
@@ -777,15 +777,15 @@
         "comms",
         "corp"
       ],
-      "created": "2026-12-20T19:26:08.310Z",
-      "modified": "2026-12-20T19:26:08.310Z",
+      "created": "2026-12-20T20:01:55.766Z",
+      "modified": "2026-12-20T20:01:55.766Z",
       "password": "(x2hM*w1gL&v0fK^uZeJ",
       "notes": "**Production Credentials Policy — Slack Enterprise Grid**\n- Primary account for production environment deployment pipelines.\n- Multi-factor authentication enforced for all web dashboard sessions.\n- Recovery code stored in encrypted cold backup: `REC-61165-SEC`.\n- Scheduled rotation: 90 days.",
-      "totp": "otpauth://totp/Slack%20Enterprise%20Grid?secret=WKJUVQSYGWOGTQQA4IOKXERFHFG7CXHE&issuer=Ollie",
+      "totp": "otpauth://totp/Slack%20Enterprise%20Grid?secret=SMMRPFY3QAUEXJU4XDAHU3KSF4WFN3UV&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "7eae72f2-6065-4589-b739-9916cc28ee9f",
+      "id": "3d124a7b-850c-44b2-8ab9-5a030090b952",
       "title": "Discord Developer Portal",
       "url": "https://discord.com/developers",
       "username": "admin-discorddeveloperportal@ollie-vault.io",
@@ -794,15 +794,15 @@
         "bots",
         "community"
       ],
-      "created": "2026-12-20T19:26:08.310Z",
-      "modified": "2026-12-20T19:26:08.310Z",
+      "created": "2026-12-20T20:01:55.766Z",
+      "modified": "2026-12-20T20:01:55.766Z",
       "password": "jO)y3iN(x2hM*w1gL&v0",
       "notes": "Standard corporate credentials for Discord Developer Portal. Rotated quarterly.",
-      "totp": "otpauth://totp/Discord%20Developer%20Portal?secret=VHVTMWEI73KUFOZQNFRJYPF2DP3U3D36&issuer=Ollie",
+      "totp": "otpauth://totp/Discord%20Developer%20Portal?secret=DPRZANLXC4S6IBXCVDKAHBPT4XOR65OS&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "4d2fa148-ec5d-47f0-9783-374ed1e1b80b",
+      "id": "ca08a182-006a-4054-b682-9d1eae2188d4",
       "title": "Zoom Enterprise Video",
       "url": "https://zoom.us",
       "username": "admin-zoomenterprisevideo@ollie-vault.io",
@@ -810,15 +810,15 @@
         "comms",
         "meetings"
       ],
-      "created": "2026-12-20T19:26:08.310Z",
-      "modified": "2026-12-20T19:26:08.310Z",
+      "created": "2026-12-20T20:01:55.767Z",
+      "modified": "2026-12-20T20:01:55.767Z",
       "password": "A5kP_z4jO)y3iN(x2hM*",
       "notes": "Managed service login for Zoom Enterprise Video.",
-      "totp": "otpauth://totp/Zoom%20Enterprise%20Video?secret=DBALWEUOQ3QED76WRH6QQ7O7WUEVCLA6&issuer=Ollie",
+      "totp": "otpauth://totp/Zoom%20Enterprise%20Video?secret=MYZLSPLEYZA7ZHH52Y3XMX43KFRO6IL6&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "7fd38db6-d465-482a-8d9d-03ae5dbd4554",
+      "id": "172f42f0-6a48-4789-8b4c-c1a86507009d",
       "title": "Google Workspace Admin",
       "url": "https://admin.google.com",
       "username": "admin-googleworkspaceadmin@ollie-vault.io",
@@ -827,15 +827,15 @@
         "email",
         "critical"
       ],
-      "created": "2026-12-20T19:26:08.310Z",
-      "modified": "2026-12-20T19:26:08.310Z",
+      "created": "2026-12-20T20:01:55.767Z",
+      "modified": "2026-12-20T20:01:55.767Z",
       "password": "R{B6lQ+A5kP_z4jO)y3i",
       "notes": "Developer service account for CI/CD and automated toolchain integration. Single-sign-on enabled with TOTP backup.",
-      "totp": "otpauth://totp/Google%20Workspace%20Admin?secret=MVTMYHBHWTPPKEVNGSDEXCX6S25UZ4A6&issuer=Ollie",
+      "totp": "otpauth://totp/Google%20Workspace%20Admin?secret=SGUN5CX22UCESATK3E4TIKCNI4W52XZS&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "375f4086-8f81-4d83-8fe3-93d8ecd285c0",
+      "id": "225de594-2e51-4c4d-aafb-8be1fe164d70",
       "title": "Microsoft 365 Admin Center",
       "url": "https://admin.microsoft.com",
       "username": "admin-microsoft365admincenter@ollie-vault.io",
@@ -844,15 +844,15 @@
         "email",
         "infra"
       ],
-      "created": "2026-12-20T19:26:08.310Z",
-      "modified": "2026-12-20T19:26:08.310Z",
+      "created": "2026-12-20T20:01:55.767Z",
+      "modified": "2026-12-20T20:01:55.767Z",
       "password": "8nS}C7mR{B6lQ+A5kP_z",
       "notes": "Managed service login for Microsoft 365 Admin Center.",
-      "totp": "otpauth://totp/Microsoft%20365%20Admin%20Center?secret=DQC6H7YUNP63TKCMPMVBER3EGWG3URAD&issuer=Ollie",
+      "totp": "otpauth://totp/Microsoft%20365%20Admin%20Center?secret=WILGG2N7AO5NIDMU4JE7GKEDUDTRJJ7G&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "e704ac7f-e11e-48ad-86e8-5f2ffab8e351",
+      "id": "d0746995-3d6e-4955-bc0f-eadf588435f0",
       "title": "Loom Video Sharing",
       "url": "https://loom.com",
       "username": "admin-loomvideosharing@ollie-vault.io",
@@ -860,15 +860,15 @@
         "comms",
         "video"
       ],
-      "created": "2026-12-20T19:26:08.311Z",
-      "modified": "2026-12-20T19:26:08.311Z",
+      "created": "2026-12-20T20:01:55.767Z",
+      "modified": "2026-12-20T20:01:55.767Z",
       "password": "]E9oT[D8nS}C7mR{B6lQ",
       "notes": "### Security & Operational Policy — Loom Video Sharing\n- **Account Classification:** Tier-1 Critical Production Infrastructure.\n- **Rotation Schedule:** Semi-annually rotated under Argon2id (t=3, m=64 MiB, p=1) standards.\n- **MFA Enforcement:** Strict Hardware FIDO2 + TOTP fallback.\n- **Emergency Break-Glass:** Retrieve hardware token from Safe #3, Slot B-3.\n- **Recovery Token:** `RECOVERY-TOKEN-51-9941-F8B2`\n- **Access Constraints:** CIDR whitelists `192.168.100.0/24` and `10.240.0.0/16`.\n- **On-Call:** `security-oncall@matrix-ops.internal` / Signal `#infra-emergencies`.",
-      "totp": "otpauth://totp/Loom%20Video%20Sharing?secret=IJSBM4LH2DYMPEXNH47KWVQYXXNSUWUF&issuer=Ollie",
+      "totp": "otpauth://totp/Loom%20Video%20Sharing?secret=XDMXBLVJMCUMQX4LXWZEQ6KL5527BVRK&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "e9f709dd-7053-41c6-bd14-db3e6cd7f71f",
+      "id": "634ca264-7402-490e-be89-52b332ecb483",
       "title": "Miro Team Collaboration",
       "url": "https://miro.com",
       "username": "admin-miroteamcollaboration@ollie-vault.io",
@@ -876,15 +876,15 @@
         "design",
         "whiteboard"
       ],
-      "created": "2026-12-20T19:26:08.311Z",
-      "modified": "2026-12-20T19:26:08.311Z",
+      "created": "2026-12-20T20:01:55.767Z",
+      "modified": "2026-12-20T20:01:55.767Z",
       "password": "qVaF!pU]E9oT[D8nS}C7",
       "notes": "Developer service account for CI/CD and automated toolchain integration. Single-sign-on enabled with TOTP backup.",
-      "totp": "otpauth://totp/Miro%20Team%20Collaboration?secret=MSCKXG555YIKJIN3LZWC6VSEJ4UZ2QBU&issuer=Ollie",
+      "totp": "otpauth://totp/Miro%20Team%20Collaboration?secret=D5PEFJTKQHZJQNVB4NYXLFQXC4HS7UAO&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "69da49cb-1d9a-4f7e-8399-7788d9509c81",
+      "id": "10da949e-a7a5-4895-8ecc-b10a44d1b20c",
       "title": "Basecamp Project HQ",
       "url": "https://basecamp.com",
       "username": "admin-basecampprojecthq@ollie-vault.io",
@@ -892,15 +892,15 @@
         "pm",
         "operations"
       ],
-      "created": "2026-12-20T19:26:08.311Z",
-      "modified": "2026-12-20T19:26:08.311Z",
+      "created": "2026-12-20T20:01:55.767Z",
+      "modified": "2026-12-20T20:01:55.767Z",
       "password": "H#rWbG@qVaF!pU]E9oT[",
       "notes": "Standard corporate credentials for Basecamp Project HQ. Rotated quarterly.",
-      "totp": "otpauth://totp/Basecamp%20Project%20HQ?secret=WY73LXWGRRH2R77ZSK3QMW7ERO2AA5VH&issuer=Ollie",
+      "totp": "otpauth://totp/Basecamp%20Project%20HQ?secret=IDEONH5PLHSSB6DUSW2ESE7WK67JJWOZ&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "d4aac084-7776-40ca-819d-f1ee253bfcdf",
+      "id": "fbd11821-35cc-47ca-9eea-8106edaf0d47",
       "title": "Asana Portfolio Management",
       "url": "https://app.asana.com",
       "username": "admin-asanaportfoliomanagement@ollie-vault.io",
@@ -908,15 +908,15 @@
         "pm",
         "operations"
       ],
-      "created": "2026-12-20T19:26:08.311Z",
-      "modified": "2026-12-20T19:26:08.311Z",
+      "created": "2026-12-20T20:01:55.767Z",
+      "modified": "2026-12-20T20:01:55.767Z",
       "password": "YdI$sXcH#rWbG@qVaF!p",
       "notes": "Managed service login for Asana Portfolio Management.",
-      "totp": "otpauth://totp/Asana%20Portfolio%20Management?secret=CQMQS5Y3TPIWGPRUYATBASBCWCOYK5QT&issuer=Ollie",
+      "totp": "otpauth://totp/Asana%20Portfolio%20Management?secret=UC4NWOI4RH5FWHDAOZ7GT5RWXSR7QWKH&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "db1059d0-7b24-4e0e-98c2-f0aac430947a",
+      "id": "3e5f9fa0-7600-49c3-a9d3-a580e30dd2d7",
       "title": "Notion Workspace Admin",
       "url": "https://notion.so",
       "username": "admin-notionworkspaceadmin@ollie-vault.io",
@@ -924,15 +924,15 @@
         "wiki",
         "knowledge"
       ],
-      "created": "2026-12-20T19:26:08.311Z",
-      "modified": "2026-12-20T19:26:08.311Z",
+      "created": "2026-12-20T20:01:55.767Z",
+      "modified": "2026-12-20T20:01:55.767Z",
       "password": "^uZeJ%tYdI$sXcH#rWbG",
       "notes": "Developer service account for CI/CD and automated toolchain integration. Single-sign-on enabled with TOTP backup.",
-      "totp": "otpauth://totp/Notion%20Workspace%20Admin?secret=EFGPHW6JVQZMMZLNHOJAWG2LJPWSVFO4&issuer=Ollie",
+      "totp": "otpauth://totp/Notion%20Workspace%20Admin?secret=4IA5FKW2VAQW75S555FSF44BFOFUCJRB&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "145dbb62-25ef-49ce-8849-805b52591e73",
+      "id": "23eeb7e5-eb42-4244-8d5a-69802249bc33",
       "title": "Figma Organization Hub",
       "url": "https://figma.com",
       "username": "admin-figmaorganizationhub@ollie-vault.io",
@@ -940,15 +940,15 @@
         "design",
         "product"
       ],
-      "created": "2026-12-20T19:26:08.311Z",
-      "modified": "2026-12-20T19:26:08.311Z",
+      "created": "2026-12-20T20:01:55.767Z",
+      "modified": "2026-12-20T20:01:55.767Z",
       "password": "gL&v0fK^uZeJ%tYdI$sX",
       "notes": "**Production Credentials Policy — Figma Organization Hub**\n- Primary account for production environment deployment pipelines.\n- Multi-factor authentication enforced for all web dashboard sessions.\n- Recovery code stored in encrypted cold backup: `REC-74535-SEC`.\n- Scheduled rotation: 90 days.",
-      "totp": "otpauth://totp/Figma%20Organization%20Hub?secret=7BL72YELJLHO6764V5YIJIV6D4FW3YBM&issuer=Ollie",
+      "totp": "otpauth://totp/Figma%20Organization%20Hub?secret=SCQARYGSEQRRDR4LNBPR5OLKTT6XNKH2&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "81a9818f-5d83-4a2b-bd0a-18cd61fe7bcf",
+      "id": "f56f5fe9-2881-45fd-b812-d488a97d2c80",
       "title": "Postman API Hub",
       "url": "https://go.postman.co",
       "username": "admin-postmanapihub@ollie-vault.io",
@@ -957,15 +957,15 @@
         "api",
         "testing"
       ],
-      "created": "2026-12-20T19:26:08.311Z",
-      "modified": "2026-12-20T19:26:08.311Z",
+      "created": "2026-12-20T20:01:55.768Z",
+      "modified": "2026-12-20T20:01:55.768Z",
       "password": "x2hM*w1gL&v0fK^uZeJ%",
       "notes": "Standard corporate credentials for Postman API Hub. Rotated quarterly.",
-      "totp": "otpauth://totp/Postman%20API%20Hub?secret=LYBGYOXXEBQEX2NCUTTF5LKQFHDT5JQ5&issuer=Ollie",
+      "totp": "otpauth://totp/Postman%20API%20Hub?secret=NAXT4T4WWDZZMT7XYRHNKLSCTRYKUHJ6&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "844c53f9-67c2-4889-857e-efe1eeead651",
+      "id": "98862daa-ad8a-4bdd-afe9-fe46e307524a",
       "title": "Insomnia Cloud Workspaces",
       "url": "https://insomnia.rest",
       "username": "admin-insomniacloudworkspaces@ollie-vault.io",
@@ -973,15 +973,15 @@
         "dev",
         "api"
       ],
-      "created": "2026-12-20T19:26:08.311Z",
-      "modified": "2026-12-20T19:26:08.311Z",
+      "created": "2026-12-20T20:01:55.768Z",
+      "modified": "2026-12-20T20:01:55.768Z",
       "password": "O)y3iN(x2hM*w1gL&v0f",
       "notes": "Developer service account for CI/CD and automated toolchain integration. Single-sign-on enabled with TOTP backup.",
-      "totp": "otpauth://totp/Insomnia%20Cloud%20Workspaces?secret=TSAH36SU2WIWO6WPVURFZNZQKLX3CHK6&issuer=Ollie",
+      "totp": "otpauth://totp/Insomnia%20Cloud%20Workspaces?secret=I5B6DLCEJXDNPM4FM4ONKMUGY4MM2ZGO&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "1334b43b-883d-4f0a-9a6e-7e0a57c4b9fa",
+      "id": "034613f0-3326-466e-9d31-f08609a4997e",
       "title": "Sourcegraph Code Intelligence",
       "url": "https://sourcegraph.com",
       "username": "admin-sourcegraphcodeintelligence@ollie-vault.io",
@@ -989,15 +989,15 @@
         "dev",
         "code-search"
       ],
-      "created": "2026-12-20T19:26:08.311Z",
-      "modified": "2026-12-20T19:26:08.311Z",
+      "created": "2026-12-20T20:01:55.768Z",
+      "modified": "2026-12-20T20:01:55.768Z",
       "password": "5kP_z4jO)y3iN(x2hM*w",
       "notes": "Standard corporate credentials for Sourcegraph Code Intelligence. Rotated quarterly.",
-      "totp": "otpauth://totp/Sourcegraph%20Code%20Intelligence?secret=GBBUF6RWXHI3J6NFKPEOYE5ZALYEI3LF&issuer=Ollie",
+      "totp": "otpauth://totp/Sourcegraph%20Code%20Intelligence?secret=RI63Y25LGYCOGJ2L6UQGXEHJAG3MIKEV&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "464444db-f895-4bb3-9878-a1326023a037",
+      "id": "3af576d5-756e-4f42-99bf-352d67a5df1e",
       "title": "Zendesk Support Enterprise",
       "url": "https://zendesk.com",
       "username": "admin-zendesksupportenterprise@ollie-vault.io",
@@ -1005,15 +1005,15 @@
         "support",
         "corp"
       ],
-      "created": "2026-12-20T19:26:08.311Z",
-      "modified": "2026-12-20T19:26:08.311Z",
+      "created": "2026-12-20T20:01:55.768Z",
+      "modified": "2026-12-20T20:01:55.768Z",
       "password": "{B6lQ+A5kP_z4jO)y3iN",
       "notes": "Managed service login for Zendesk Support Enterprise.",
-      "totp": "otpauth://totp/Zendesk%20Support%20Enterprise?secret=ON4GSLNGIIUT2NUAS3F4KVTLZZYKHSVX&issuer=Ollie",
+      "totp": "otpauth://totp/Zendesk%20Support%20Enterprise?secret=WCKMRIIY7TSN2DWI5C6FSCQRG36M732D&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "af92890d-e2ea-40a5-bfe6-0f458fbe33a1",
+      "id": "1379404d-a904-458c-9852-ae5fa23168a8",
       "title": "Stripe Production Dashboard",
       "url": "https://dashboard.stripe.com",
       "username": "admin-stripeproductiondashboard@ollie-vault.io",
@@ -1022,15 +1022,15 @@
         "billing",
         "critical"
       ],
-      "created": "2026-12-20T19:26:08.312Z",
-      "modified": "2026-12-20T19:26:08.312Z",
+      "created": "2026-12-20T20:01:55.768Z",
+      "modified": "2026-12-20T20:01:55.768Z",
       "password": "nS}C7mR{B6lQ+A5kP_z4",
       "notes": "### Security & Operational Policy — Stripe Production Dashboard\n- **Account Classification:** Tier-1 Critical Production Infrastructure.\n- **Rotation Schedule:** Semi-annually rotated under Argon2id (t=3, m=64 MiB, p=1) standards.\n- **MFA Enforcement:** Strict Hardware FIDO2 + TOTP fallback.\n- **Emergency Break-Glass:** Retrieve hardware token from Safe #3, Slot B-1.\n- **Recovery Token:** `RECOVERY-TOKEN-61-9941-F8B2`\n- **Access Constraints:** CIDR whitelists `192.168.100.0/24` and `10.240.0.0/16`.\n- **On-Call:** `security-oncall@matrix-ops.internal` / Signal `#infra-emergencies`.",
-      "totp": "otpauth://totp/Stripe%20Production%20Dashboard?secret=SVVZQSN324LSM2EUCUX4B5GK7RJQZOWJ&issuer=Ollie",
+      "totp": "otpauth://totp/Stripe%20Production%20Dashboard?secret=QFGGYG2CT3HZNRQATZBCLKJSC4J2GFSK&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "46769f20-16a0-4fc3-8ecf-e60320b37fef",
+      "id": "a2141bac-99b4-4543-963d-b8033e15d811",
       "title": "PayPal Merchant Gateway",
       "url": "https://paypal.com",
       "username": "admin-paypalmerchantgateway@ollie-vault.io",
@@ -1038,15 +1038,15 @@
         "finance",
         "payments"
       ],
-      "created": "2026-12-20T19:26:08.312Z",
-      "modified": "2026-12-20T19:26:08.312Z",
+      "created": "2026-12-20T20:01:55.768Z",
+      "modified": "2026-12-20T20:01:55.768Z",
       "password": "E9oT[D8nS}C7mR{B6lQ+",
       "notes": "Managed service login for PayPal Merchant Gateway.",
-      "totp": "otpauth://totp/PayPal%20Merchant%20Gateway?secret=UVNMLBXMJ47GSNUXY4PERVYMPG7PDPVO&issuer=Ollie",
+      "totp": "otpauth://totp/PayPal%20Merchant%20Gateway?secret=ZOGF6S6WL4677X472LVMF6NS6MA4Q6S7&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "9376e318-ee44-415c-b846-a43e6a15ca70",
+      "id": "31d0e055-f9e1-4e3e-b7a3-5f9ebf95eaf0",
       "title": "Square Developer Portal",
       "url": "https://developer.squareup.com",
       "username": "admin-squaredeveloperportal@ollie-vault.io",
@@ -1055,15 +1055,15 @@
         "pos",
         "payments"
       ],
-      "created": "2026-12-20T19:26:08.312Z",
-      "modified": "2026-12-20T19:26:08.312Z",
+      "created": "2026-12-20T20:01:55.768Z",
+      "modified": "2026-12-20T20:01:55.768Z",
       "password": "VaF!pU]E9oT[D8nS}C7m",
       "notes": "Standard corporate credentials for Square Developer Portal. Rotated quarterly.",
-      "totp": "otpauth://totp/Square%20Developer%20Portal?secret=ZEB5MF3PVH3NIKIBOQWUIXYQ6EEVTCQP&issuer=Ollie",
+      "totp": "otpauth://totp/Square%20Developer%20Portal?secret=HV4KGBMRSJNFPCDYOISYZXP5UWN3ONFQ&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "08412db8-3f9c-4a1f-b230-83a3e8259dae",
+      "id": "76916322-8c65-489e-b095-292450197e24",
       "title": "Wise Business Multi-Currency",
       "url": "https://wise.com",
       "username": "admin-wisebusinessmulticurrency@ollie-vault.io",
@@ -1072,15 +1072,15 @@
         "banking",
         "fx"
       ],
-      "created": "2026-12-20T19:26:08.312Z",
-      "modified": "2026-12-20T19:26:08.312Z",
+      "created": "2026-12-20T20:01:55.769Z",
+      "modified": "2026-12-20T20:01:55.769Z",
       "password": "#rWbG@qVaF!pU]E9oT[D",
       "notes": "Developer service account for CI/CD and automated toolchain integration. Single-sign-on enabled with TOTP backup.",
-      "totp": "otpauth://totp/Wise%20Business%20Multi-Currency?secret=DJLN4EI6R6MZBMOPVUVBF7NDRPB5TKVE&issuer=Ollie",
+      "totp": "otpauth://totp/Wise%20Business%20Multi-Currency?secret=UOR7TNJHHAN74TAY65LOR2MPM57FCTG5&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "d9da620d-21e2-48e6-b018-0e384d8e34df",
+      "id": "388db418-6712-4ba1-8351-6ce4e37fd376",
       "title": "Mercury Corporate Banking",
       "url": "https://mercury.com",
       "username": "admin-mercurycorporatebanking@ollie-vault.io",
@@ -1089,15 +1089,15 @@
         "banking",
         "critical"
       ],
-      "created": "2026-12-20T19:26:08.312Z",
-      "modified": "2026-12-20T19:26:08.312Z",
+      "created": "2026-12-20T20:01:55.769Z",
+      "modified": "2026-12-20T20:01:55.769Z",
       "password": "dI$sXcH#rWbG@qVaF!pU",
       "notes": "Standard corporate credentials for Mercury Corporate Banking. Rotated quarterly.",
-      "totp": "otpauth://totp/Mercury%20Corporate%20Banking?secret=CQWQIQ37HXVWXASFMXYXPQTHUNUGQBEK&issuer=Ollie",
+      "totp": "otpauth://totp/Mercury%20Corporate%20Banking?secret=XZDFL4OTYLQIJS6XOK2UEHAC2AKNRGY7&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "0ecc9970-067b-4bd0-b34a-48427513877d",
+      "id": "84f0b1ad-36fe-49bd-b7df-fc4d6b339680",
       "title": "Brex Financial Operations",
       "url": "https://brex.com",
       "username": "admin-brexfinancialoperations@ollie-vault.io",
@@ -1105,15 +1105,15 @@
         "finance",
         "cards"
       ],
-      "created": "2026-12-20T19:26:08.312Z",
-      "modified": "2026-12-20T19:26:08.312Z",
+      "created": "2026-12-20T20:01:55.769Z",
+      "modified": "2026-12-20T20:01:55.769Z",
       "password": "uZeJ%tYdI$sXcH#rWbG@",
       "notes": "**Production Credentials Policy — Brex Financial Operations**\n- Primary account for production environment deployment pipelines.\n- Multi-factor authentication enforced for all web dashboard sessions.\n- Recovery code stored in encrypted cold backup: `REC-87905-SEC`.\n- Scheduled rotation: 90 days.",
-      "totp": "otpauth://totp/Brex%20Financial%20Operations?secret=MDB46V3MEWNMZFGVODW6LB25NI4L6CZ7&issuer=Ollie",
+      "totp": "otpauth://totp/Brex%20Financial%20Operations?secret=76QSNKLZYQ3JL7YODG6CZCGWBOA6D7VP&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "3b231c17-67a4-4a40-b437-674c39d25bf5",
+      "id": "03ed5dcd-06fc-463f-bbc2-ea62ad8ab17f",
       "title": "Ramp Spend Management",
       "url": "https://ramp.com",
       "username": "admin-rampspendmanagement@ollie-vault.io",
@@ -1121,15 +1121,15 @@
         "finance",
         "corporate"
       ],
-      "created": "2026-12-20T19:26:08.312Z",
-      "modified": "2026-12-20T19:26:08.312Z",
+      "created": "2026-12-20T20:01:55.769Z",
+      "modified": "2026-12-20T20:01:55.769Z",
       "password": "L&v0fK^uZeJ%tYdI$sXc",
       "notes": "Developer service account for CI/CD and automated toolchain integration. Single-sign-on enabled with TOTP backup.",
-      "totp": "otpauth://totp/Ramp%20Spend%20Management?secret=MAWOCGUMGA5UNFJSXPY4YMGMNZGBZZCD&issuer=Ollie",
+      "totp": "otpauth://totp/Ramp%20Spend%20Management?secret=YXODA2HAYBYUX7PYSHWLM4W4LJNR653W&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "1364808d-dd37-4cb1-9715-6a5417bf3f13",
+      "id": "f782c362-eaa1-47b4-8ad8-783291b969c9",
       "title": "Plaid Developer Console",
       "url": "https://dashboard.plaid.com",
       "username": "admin-plaiddeveloperconsole@ollie-vault.io",
@@ -1138,15 +1138,15 @@
         "banking",
         "api"
       ],
-      "created": "2026-12-20T19:26:08.312Z",
-      "modified": "2026-12-20T19:26:08.312Z",
+      "created": "2026-12-20T20:01:55.769Z",
+      "modified": "2026-12-20T20:01:55.769Z",
       "password": "2hM*w1gL&v0fK^uZeJ%t",
       "notes": "Managed service login for Plaid Developer Console.",
-      "totp": "otpauth://totp/Plaid%20Developer%20Console?secret=TRMLFMBESTOY24JULXR3NE5YVSRLPLDA&issuer=Ollie",
+      "totp": "otpauth://totp/Plaid%20Developer%20Console?secret=33LGBNYP3V5TM3KZICPZVL6DWLJIGJYD&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "6645bf49-77d8-42a4-9503-cb49215a363e",
+      "id": "ad30cbb0-38b3-48b3-ad58-73c69a3fa6f2",
       "title": "QuickBooks Online Finance",
       "url": "https://qbo.intuit.com",
       "username": "admin-quickbooksonlinefinance@ollie-vault.io",
@@ -1154,15 +1154,15 @@
         "finance",
         "accounting"
       ],
-      "created": "2026-12-20T19:26:08.312Z",
-      "modified": "2026-12-20T19:26:08.312Z",
+      "created": "2026-12-20T20:01:55.769Z",
+      "modified": "2026-12-20T20:01:55.769Z",
       "password": ")y3iN(x2hM*w1gL&v0fK",
       "notes": "Standard corporate credentials for QuickBooks Online Finance. Rotated quarterly.",
-      "totp": "otpauth://totp/QuickBooks%20Online%20Finance?secret=CDC3IQGKIMVGZF726PUQT427WDAY2DCH&issuer=Ollie",
+      "totp": "otpauth://totp/QuickBooks%20Online%20Finance?secret=YBGSPSRAN7IXI6LSJF4E4XG6WDXIJFP6&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "9e9b6bcb-ae1e-47b2-b1f8-c9470d06a026",
+      "id": "61775c64-5df0-41c7-bc30-4f85984a1684",
       "title": "Xero Accounting Hub",
       "url": "https://login.xero.com",
       "username": "admin-xeroaccountinghub@ollie-vault.io",
@@ -1170,15 +1170,15 @@
         "finance",
         "accounting"
       ],
-      "created": "2026-12-20T19:26:08.313Z",
-      "modified": "2026-12-20T19:26:08.313Z",
+      "created": "2026-12-20T20:01:55.769Z",
+      "modified": "2026-12-20T20:01:55.769Z",
       "password": "kP_z4jO)y3iN(x2hM*w1",
       "notes": "Developer service account for CI/CD and automated toolchain integration. Single-sign-on enabled with TOTP backup.",
-      "totp": "otpauth://totp/Xero%20Accounting%20Hub?secret=F2QJQTEIIK3JSMFMELXPZO6QGMDTFKBJ&issuer=Ollie",
+      "totp": "otpauth://totp/Xero%20Accounting%20Hub?secret=2XSHFATJN2UJVZ7TYOKHSWXQMNHP7I3N&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "180a2a30-c19f-4075-be7e-418ad03c6aed",
+      "id": "edc14001-962d-4e3b-8f0a-d8c9af4051ea",
       "title": "Carta Cap Table Management",
       "url": "https://carta.com",
       "username": "admin-cartacaptablemanagement@ollie-vault.io",
@@ -1187,15 +1187,15 @@
         "equity",
         "legal"
       ],
-      "created": "2026-12-20T19:26:08.313Z",
-      "modified": "2026-12-20T19:26:08.313Z",
+      "created": "2026-12-20T20:01:55.769Z",
+      "modified": "2026-12-20T20:01:55.769Z",
       "password": "B6lQ+A5kP_z4jO)y3iN(",
       "notes": "### Security & Operational Policy — Carta Cap Table Management\n- **Account Classification:** Tier-1 Critical Production Infrastructure.\n- **Rotation Schedule:** Semi-annually rotated under Argon2id (t=3, m=64 MiB, p=1) standards.\n- **MFA Enforcement:** Strict Hardware FIDO2 + TOTP fallback.\n- **Emergency Break-Glass:** Retrieve hardware token from Safe #3, Slot B-11.\n- **Recovery Token:** `RECOVERY-TOKEN-71-9941-F8B2`\n- **Access Constraints:** CIDR whitelists `192.168.100.0/24` and `10.240.0.0/16`.\n- **On-Call:** `security-oncall@matrix-ops.internal` / Signal `#infra-emergencies`.",
-      "totp": "otpauth://totp/Carta%20Cap%20Table%20Management?secret=6DYI6ESDR7PYZOCDPJQLSSDZBL4XHNAT&issuer=Ollie",
+      "totp": "otpauth://totp/Carta%20Cap%20Table%20Management?secret=WHLZDRWDRH77CUFBRDOWG4TTTJIRNHVI&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "bc4d976e-46e1-4d97-a575-348873023dea",
+      "id": "7c4a68fe-23a8-49ad-b052-f8db4a38fe7a",
       "title": "Bill.com Payment Operations",
       "url": "https://app.bill.com",
       "username": "admin-billcompaymentoperations@ollie-vault.io",
@@ -1204,15 +1204,15 @@
         "ap",
         "ar"
       ],
-      "created": "2026-12-20T19:26:08.313Z",
-      "modified": "2026-12-20T19:26:08.313Z",
+      "created": "2026-12-20T20:01:55.769Z",
+      "modified": "2026-12-20T20:01:55.769Z",
       "password": "S}C7mR{B6lQ+A5kP_z4j",
       "notes": "Managed service login for Bill.com Payment Operations.",
-      "totp": "otpauth://totp/Bill.com%20Payment%20Operations?secret=VJFCAERUKBYK6NOU3Q7BSGVOEYQZV7XC&issuer=Ollie",
+      "totp": "otpauth://totp/Bill.com%20Payment%20Operations?secret=Q423MARRIRVHKHECYDJ62H5CGQTTNT4H&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "4da92f48-c33e-4fda-897e-3b90452d55af",
+      "id": "f7c7afde-3115-49ef-a20e-d48cb48f43f1",
       "title": "Chargebee Subscription Billing",
       "url": "https://app.chargebee.com",
       "username": "admin-chargebeesubscriptionbilling@ollie-vault.io",
@@ -1220,15 +1220,15 @@
         "finance",
         "billing"
       ],
-      "created": "2026-12-20T19:26:08.313Z",
-      "modified": "2026-12-20T19:26:08.313Z",
+      "created": "2026-12-20T20:01:55.770Z",
+      "modified": "2026-12-20T20:01:55.770Z",
       "password": "9oT[D8nS}C7mR{B6lQ+A",
       "notes": "Developer service account for CI/CD and automated toolchain integration. Single-sign-on enabled with TOTP backup.",
-      "totp": "otpauth://totp/Chargebee%20Subscription%20Billing?secret=CTBZNU3L4N3C3NZMEZTTMIEBVMNGTHHT&issuer=Ollie",
+      "totp": "otpauth://totp/Chargebee%20Subscription%20Billing?secret=6IDPUUY367YAMUSFRAVZUJJIKN2A63VG&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "5167e095-7dfa-40ed-9250-766edf3fb5b6",
+      "id": "22a30f0a-5501-4dbb-900d-3d823c308da3",
       "title": "Adyen Global Payments",
       "url": "https://ca-live.adyen.com",
       "username": "admin-adyenglobalpayments@ollie-vault.io",
@@ -1236,15 +1236,15 @@
         "finance",
         "gateway"
       ],
-      "created": "2026-12-20T19:26:08.313Z",
-      "modified": "2026-12-20T19:26:08.313Z",
+      "created": "2026-12-20T20:01:55.770Z",
+      "modified": "2026-12-20T20:01:55.770Z",
       "password": "aF!pU]E9oT[D8nS}C7mR",
       "notes": "Managed service login for Adyen Global Payments.",
-      "totp": "otpauth://totp/Adyen%20Global%20Payments?secret=3A2UAEPOE6ENJ2N5DEVODRSDU2YG55KF&issuer=Ollie",
+      "totp": "otpauth://totp/Adyen%20Global%20Payments?secret=UTNS3ZH66TYL5OWP5KSHB6SPND6OFT6P&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "491157fc-d649-47ca-894b-5827d12fa463",
+      "id": "071250bc-7fe5-4c5d-b978-10b4937b241f",
       "title": "Gusto Payroll Administration",
       "url": "https://app.gusto.com",
       "username": "admin-gustopayrolladministration@ollie-vault.io",
@@ -1253,15 +1253,15 @@
         "payroll",
         "corp"
       ],
-      "created": "2026-12-20T19:26:08.313Z",
-      "modified": "2026-12-20T19:26:08.313Z",
+      "created": "2026-12-20T20:01:55.770Z",
+      "modified": "2026-12-20T20:01:55.770Z",
       "password": "rWbG@qVaF!pU]E9oT[D8",
       "notes": "Standard corporate credentials for Gusto Payroll Administration. Rotated quarterly.",
-      "totp": "otpauth://totp/Gusto%20Payroll%20Administration?secret=GKB635AAQDXS6EIZITEHE2PG6RPUNEGG&issuer=Ollie",
+      "totp": "otpauth://totp/Gusto%20Payroll%20Administration?secret=2MNOI2SD4NIMW6SCYOZTK72QVPSCZE7H&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "d3a41ab7-0ab7-4b12-89fa-16dba8adfd2d",
+      "id": "3706364a-2e38-4e1f-8439-0c1652904011",
       "title": "ProtonMail Secure Mailbox",
       "url": "https://mail.proton.me",
       "username": "admin-protonmailsecuremailbox@ollie-vault.io",
@@ -1270,15 +1270,15 @@
         "security",
         "privacy"
       ],
-      "created": "2026-12-20T19:26:08.313Z",
-      "modified": "2026-12-20T19:26:08.313Z",
+      "created": "2026-12-20T20:01:55.770Z",
+      "modified": "2026-12-20T20:01:55.770Z",
       "password": "I$sXcH#rWbG@qVaF!pU]",
       "notes": "**Production Credentials Policy — ProtonMail Secure Mailbox**\n- Primary account for production environment deployment pipelines.\n- Multi-factor authentication enforced for all web dashboard sessions.\n- Recovery code stored in encrypted cold backup: `REC-101275-SEC`.\n- Scheduled rotation: 90 days.",
-      "totp": "otpauth://totp/ProtonMail%20Secure%20Mailbox?secret=IQM37VXGK5UNTTOTLKNH22TPYNMEQBGD&issuer=Ollie",
+      "totp": "otpauth://totp/ProtonMail%20Secure%20Mailbox?secret=4QQ5OWMWISARGCOIGADJAEFWGWBPHB5G&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "897101a3-ebef-426e-946e-0c9272beccc9",
+      "id": "00a1998a-859c-4d85-980a-4a86ab711c49",
       "title": "Fastmail Team Email",
       "url": "https://app.fastmail.com",
       "username": "admin-fastmailteamemail@ollie-vault.io",
@@ -1286,15 +1286,15 @@
         "email",
         "corp"
       ],
-      "created": "2026-12-20T19:26:08.313Z",
-      "modified": "2026-12-20T19:26:08.313Z",
+      "created": "2026-12-20T20:01:55.770Z",
+      "modified": "2026-12-20T20:01:55.770Z",
       "password": "ZeJ%tYdI$sXcH#rWbG@q",
       "notes": "Standard corporate credentials for Fastmail Team Email. Rotated quarterly.",
-      "totp": "otpauth://totp/Fastmail%20Team%20Email?secret=6OJ3ZNXI7A67VPVI3QPXTDZQQAWEDMF7&issuer=Ollie",
+      "totp": "otpauth://totp/Fastmail%20Team%20Email?secret=74VCVFOY4GKD4ILGYTWFE5OSTICY3AS7&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "49da06aa-dcb7-459b-94f0-cba73e4f3c77",
+      "id": "b2af8030-4ffd-436a-9985-22aedbabeaf5",
       "title": "Twilio Communications API",
       "url": "https://console.twilio.com",
       "username": "admin-twiliocommunicationsapi@ollie-vault.io",
@@ -1303,15 +1303,15 @@
         "sms",
         "voice"
       ],
-      "created": "2026-12-20T19:26:08.314Z",
-      "modified": "2026-12-20T19:26:08.314Z",
+      "created": "2026-12-20T20:01:55.770Z",
+      "modified": "2026-12-20T20:01:55.770Z",
       "password": "&v0fK^uZeJ%tYdI$sXcH",
       "notes": "Managed service login for Twilio Communications API.",
-      "totp": "otpauth://totp/Twilio%20Communications%20API?secret=WHVY45Z4COQ24NQJQKJWABTYUST64JMI&issuer=Ollie",
+      "totp": "otpauth://totp/Twilio%20Communications%20API?secret=DFDRJ5L3LYS5ZXRAYYWORP4OBFGRRIV2&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "8b17d158-0d98-4ef8-a5d8-d84dd7de2cda",
+      "id": "60a4e4eb-ce8d-46cc-be1b-208928d59e58",
       "title": "SendGrid Production Delivery",
       "url": "https://app.sendgrid.com",
       "username": "admin-sendgridproductiondelivery@ollie-vault.io",
@@ -1320,15 +1320,15 @@
         "api",
         "prod"
       ],
-      "created": "2026-12-20T19:26:08.314Z",
-      "modified": "2026-12-20T19:26:08.314Z",
+      "created": "2026-12-20T20:01:55.770Z",
+      "modified": "2026-12-20T20:01:55.770Z",
       "password": "hM*w1gL&v0fK^uZeJ%tY",
       "notes": "Developer service account for CI/CD and automated toolchain integration. Single-sign-on enabled with TOTP backup.",
-      "totp": "otpauth://totp/SendGrid%20Production%20Delivery?secret=42X5NNTSYN3FKRP3W5PWGR2GHYWB53MY&issuer=Ollie",
+      "totp": "otpauth://totp/SendGrid%20Production%20Delivery?secret=SH6AKVCEYPLNPKQ3GJLT5IVRMZL4AXXE&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "98bfcd52-d61a-432e-a9bd-912b2e50487c",
+      "id": "c785cdf6-2a9a-4a68-b786-08f22d7d9536",
       "title": "Postmark Transactional Mail",
       "url": "https://account.postmarkapp.com",
       "username": "admin-postmarktransactionalmail@ollie-vault.io",
@@ -1336,15 +1336,15 @@
         "email",
         "api"
       ],
-      "created": "2026-12-20T19:26:08.314Z",
-      "modified": "2026-12-20T19:26:08.314Z",
+      "created": "2026-12-20T20:01:55.771Z",
+      "modified": "2026-12-20T20:01:55.771Z",
       "password": "y3iN(x2hM*w1gL&v0fK^",
       "notes": "Managed service login for Postmark Transactional Mail.",
-      "totp": "otpauth://totp/Postmark%20Transactional%20Mail?secret=M6VID4E6TZLVB4MAMKGINZXQ3DWDVZCH&issuer=Ollie",
+      "totp": "otpauth://totp/Postmark%20Transactional%20Mail?secret=I7VEU2ZCDNSKEIN65CXOTS5TN2F6XKID&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "5d67dfc8-6982-4479-8d2b-54ef566bd915",
+      "id": "68efc4ba-ece4-4d19-bde4-ce47ebae77c3",
       "title": "Mailchimp Campaigns Hub",
       "url": "https://mailchimp.com",
       "username": "admin-mailchimpcampaignshub@ollie-vault.io",
@@ -1352,15 +1352,15 @@
         "marketing",
         "newsletters"
       ],
-      "created": "2026-12-20T19:26:08.314Z",
-      "modified": "2026-12-20T19:26:08.314Z",
+      "created": "2026-12-20T20:01:55.771Z",
+      "modified": "2026-12-20T20:01:55.771Z",
       "password": "P_z4jO)y3iN(x2hM*w1g",
       "notes": "### Security & Operational Policy — Mailchimp Campaigns Hub\n- **Account Classification:** Tier-1 Critical Production Infrastructure.\n- **Rotation Schedule:** Semi-annually rotated under Argon2id (t=3, m=64 MiB, p=1) standards.\n- **MFA Enforcement:** Strict Hardware FIDO2 + TOTP fallback.\n- **Emergency Break-Glass:** Retrieve hardware token from Safe #3, Slot B-9.\n- **Recovery Token:** `RECOVERY-TOKEN-81-9941-F8B2`\n- **Access Constraints:** CIDR whitelists `192.168.100.0/24` and `10.240.0.0/16`.\n- **On-Call:** `security-oncall@matrix-ops.internal` / Signal `#infra-emergencies`.",
-      "totp": "otpauth://totp/Mailchimp%20Campaigns%20Hub?secret=QP2G5RWMGQVGFI2LZ2B72OLFC4CD3RC2&issuer=Ollie",
+      "totp": "otpauth://totp/Mailchimp%20Campaigns%20Hub?secret=DKKISVZORW4GE4JESTRI7DAEHA3HQR3T&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "8365b0d7-2bd4-4e1c-9116-2aeb68573bb0",
+      "id": "78cf8fed-6647-4676-8adc-f6bae853ae5d",
       "title": "HubSpot CRM & Marketing Suite",
       "url": "https://app.hubspot.com",
       "username": "admin-hubspotcrmmarketingsuite@ollie-vault.io",
@@ -1369,15 +1369,15 @@
         "sales",
         "crm"
       ],
-      "created": "2026-12-20T19:26:08.315Z",
-      "modified": "2026-12-20T19:26:08.315Z",
+      "created": "2026-12-20T20:01:55.771Z",
+      "modified": "2026-12-20T20:01:55.771Z",
       "password": "6lQ+A5kP_z4jO)y3iN(x",
       "notes": "Developer service account for CI/CD and automated toolchain integration. Single-sign-on enabled with TOTP backup.",
-      "totp": "otpauth://totp/HubSpot%20CRM%20%26%20Marketing%20Suite?secret=GASDYOZSFTFROPJBFOL5YJ44TFVYOT3H&issuer=Ollie",
+      "totp": "otpauth://totp/HubSpot%20CRM%20%26%20Marketing%20Suite?secret=DPC7V655U44UMOADBWKD4T2WSW2MJPAU&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "026e56ff-f294-449e-b7d0-31a0c835e005",
+      "id": "8e86154d-b88c-4998-963d-454991a40d58",
       "title": "Customer.io Messaging Platform",
       "url": "https://fly.customer.io",
       "username": "admin-customeriomessagingplatform@ollie-vault.io",
@@ -1385,15 +1385,15 @@
         "marketing",
         "automation"
       ],
-      "created": "2026-12-20T19:26:08.315Z",
-      "modified": "2026-12-20T19:26:08.315Z",
+      "created": "2026-12-20T20:01:55.771Z",
+      "modified": "2026-12-20T20:01:55.771Z",
       "password": "}C7mR{B6lQ+A5kP_z4jO",
       "notes": "Standard corporate credentials for Customer.io Messaging Platform. Rotated quarterly.",
-      "totp": "otpauth://totp/Customer.io%20Messaging%20Platform?secret=H6VK5SA62EAS3HKDI64RUEOW7GCHE5IZ&issuer=Ollie",
+      "totp": "otpauth://totp/Customer.io%20Messaging%20Platform?secret=FCC72GSA6WBWYEUGXQATFVNARM2FESUZ&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "c50019bb-8ced-4995-9c55-90bcd5c79c15",
+      "id": "220df5f0-52c6-4ca8-bda0-d59124fdb798",
       "title": "Braze Customer Engagement",
       "url": "https://dashboard.braze.com",
       "username": "admin-brazecustomerengagement@ollie-vault.io",
@@ -1401,15 +1401,15 @@
         "marketing",
         "push"
       ],
-      "created": "2026-12-20T19:26:08.315Z",
-      "modified": "2026-12-20T19:26:08.315Z",
+      "created": "2026-12-20T20:01:55.771Z",
+      "modified": "2026-12-20T20:01:55.771Z",
       "password": "oT[D8nS}C7mR{B6lQ+A5",
       "notes": "Managed service login for Braze Customer Engagement.",
-      "totp": "otpauth://totp/Braze%20Customer%20Engagement?secret=VMHJ6PKNRIM7I3DY4N2FELOYBSLK2W5E&issuer=Ollie",
+      "totp": "otpauth://totp/Braze%20Customer%20Engagement?secret=JSRFNLI5XHGWOZ3YSCSY47BNEAZWFYK2&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "05743968-4d49-4275-bba0-1a5f0c6b3bfa",
+      "id": "11d58f77-c4dd-4992-b71f-4498b3ba5bf5",
       "title": "Klaviyo Ecommerce Marketing",
       "url": "https://www.klaviyo.com",
       "username": "admin-klaviyoecommercemarketing@ollie-vault.io",
@@ -1417,15 +1417,15 @@
         "marketing",
         "ecommerce"
       ],
-      "created": "2026-12-20T19:26:08.315Z",
-      "modified": "2026-12-20T19:26:08.315Z",
+      "created": "2026-12-20T20:01:55.771Z",
+      "modified": "2026-12-20T20:01:55.771Z",
       "password": "F!pU]E9oT[D8nS}C7mR{",
       "notes": "Developer service account for CI/CD and automated toolchain integration. Single-sign-on enabled with TOTP backup.",
-      "totp": "otpauth://totp/Klaviyo%20Ecommerce%20Marketing?secret=2UKULFQ2EXTIXI5SIBCBZCKFX5FEOJPQ&issuer=Ollie",
+      "totp": "otpauth://totp/Klaviyo%20Ecommerce%20Marketing?secret=6UCNS6URL4CRWJYSEN7FB273JFCPG34A&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "cea06557-bfee-4dbe-9e56-f0d54aed64b1",
+      "id": "1bbda89d-dd43-4cc6-b873-15800594510f",
       "title": "Dropbox Business Storage",
       "url": "https://dropbox.com",
       "username": "admin-dropboxbusinessstorage@ollie-vault.io",
@@ -1434,15 +1434,15 @@
         "backup",
         "corp"
       ],
-      "created": "2026-12-20T19:26:08.315Z",
-      "modified": "2026-12-20T19:26:08.315Z",
+      "created": "2026-12-20T20:01:55.771Z",
+      "modified": "2026-12-20T20:01:55.771Z",
       "password": "WbG@qVaF!pU]E9oT[D8n",
       "notes": "**Production Credentials Policy — Dropbox Business Storage**\n- Primary account for production environment deployment pipelines.\n- Multi-factor authentication enforced for all web dashboard sessions.\n- Recovery code stored in encrypted cold backup: `REC-114645-SEC`.\n- Scheduled rotation: 90 days.",
-      "totp": "otpauth://totp/Dropbox%20Business%20Storage?secret=LASX3ION3MSZ2JC4BFU52Z7WRKPYUEDY&issuer=Ollie",
+      "totp": "otpauth://totp/Dropbox%20Business%20Storage?secret=AWAGFFEVUVDHP5BWGFC7PNXJAUIYUD7T&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "c6bf21a3-4266-46d0-9146-867e57a45673",
+      "id": "bdd876b5-a6d7-4748-9d1b-09876c0b59a8",
       "title": "Box Enterprise Content",
       "url": "https://account.box.com",
       "username": "admin-boxenterprisecontent@ollie-vault.io",
@@ -1450,15 +1450,15 @@
         "storage",
         "compliance"
       ],
-      "created": "2026-12-20T19:26:08.315Z",
-      "modified": "2026-12-20T19:26:08.315Z",
+      "created": "2026-12-20T20:01:55.771Z",
+      "modified": "2026-12-20T20:01:55.771Z",
       "password": "$sXcH#rWbG@qVaF!pU]E",
       "notes": "Standard corporate credentials for Box Enterprise Content. Rotated quarterly.",
-      "totp": "otpauth://totp/Box%20Enterprise%20Content?secret=CNI323EC2LDZI635JBW72LG6A6NL2PEO&issuer=Ollie",
+      "totp": "otpauth://totp/Box%20Enterprise%20Content?secret=VP5Z3GTNQ43V6PWL7AW74UEPL5MWVUEE&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "6ee2de24-00ed-4969-87e4-8399d8d7ebe7",
+      "id": "4db227e4-154c-462f-9ac6-9f794e1f2f38",
       "title": "Backblaze B2 Object Storage",
       "url": "https://secure.backblaze.com",
       "username": "admin-backblazeb2objectstorage@ollie-vault.io",
@@ -1467,15 +1467,15 @@
         "s3",
         "backup"
       ],
-      "created": "2026-12-20T19:26:08.315Z",
-      "modified": "2026-12-20T19:26:08.315Z",
+      "created": "2026-12-20T20:01:55.772Z",
+      "modified": "2026-12-20T20:01:55.772Z",
       "password": "eJ%tYdI$sXcH#rWbG@qV",
       "notes": "Developer service account for CI/CD and automated toolchain integration. Single-sign-on enabled with TOTP backup.",
-      "totp": "otpauth://totp/Backblaze%20B2%20Object%20Storage?secret=MLHP6MSXA3HLBJITW57OJKHQ6HUVQV6T&issuer=Ollie",
+      "totp": "otpauth://totp/Backblaze%20B2%20Object%20Storage?secret=V6GHTWASEUJS3M456VR2VQMIGVUYPO3H&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "c93f3611-a166-47fa-84c4-61f9e4563832",
+      "id": "88f7800d-1068-4d92-9391-dab365e2ac33",
       "title": "Wasabi Hot Cloud Storage",
       "url": "https://console.wasabisys.com",
       "username": "admin-wasabihotcloudstorage@ollie-vault.io",
@@ -1483,15 +1483,15 @@
         "storage",
         "s3"
       ],
-      "created": "2026-12-20T19:26:08.315Z",
-      "modified": "2026-12-20T19:26:08.315Z",
+      "created": "2026-12-20T20:01:55.772Z",
+      "modified": "2026-12-20T20:01:55.772Z",
       "password": "v0fK^uZeJ%tYdI$sXcH#",
       "notes": "Standard corporate credentials for Wasabi Hot Cloud Storage. Rotated quarterly.",
-      "totp": "otpauth://totp/Wasabi%20Hot%20Cloud%20Storage?secret=D247BZD4ZZWN6G67MOY7XXDL7TUQ76XL&issuer=Ollie",
+      "totp": "otpauth://totp/Wasabi%20Hot%20Cloud%20Storage?secret=HNCLJ74BRDOXUPYEE5R73ZOULTQGKPCH&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "82091b6e-8420-4f2c-9448-0e0c4a9d88f8",
+      "id": "24b537ce-f795-4723-873e-199843cba67e",
       "title": "Namecheap Domain Registrar",
       "url": "https://namecheap.com",
       "username": "admin-namecheapdomainregistrar@ollie-vault.io",
@@ -1499,15 +1499,15 @@
         "domains",
         "infra"
       ],
-      "created": "2026-12-20T19:26:08.315Z",
-      "modified": "2026-12-20T19:26:08.315Z",
+      "created": "2026-12-20T20:01:55.772Z",
+      "modified": "2026-12-20T20:01:55.772Z",
       "password": "M*w1gL&v0fK^uZeJ%tYd",
       "notes": "Managed service login for Namecheap Domain Registrar.",
-      "totp": "otpauth://totp/Namecheap%20Domain%20Registrar?secret=SNHHB5WQBZAEWYHMZTJNFAZ7CA6TGBPA&issuer=Ollie",
+      "totp": "otpauth://totp/Namecheap%20Domain%20Registrar?secret=T32DLYLYP7E722SCMJIU4C6YPS5FXEIG&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "0f29247e-42ff-4c58-992a-3b5fb6a41af7",
+      "id": "e120899f-9c82-4d9b-adc9-3da47b3b8b83",
       "title": "Porkbun DNS Management",
       "url": "https://porkbun.com",
       "username": "admin-porkbundnsmanagement@ollie-vault.io",
@@ -1515,15 +1515,15 @@
         "domains",
         "dns"
       ],
-      "created": "2026-12-20T19:26:08.316Z",
-      "modified": "2026-12-20T19:26:08.316Z",
+      "created": "2026-12-20T20:01:55.772Z",
+      "modified": "2026-12-20T20:01:55.772Z",
       "password": "3iN(x2hM*w1gL&v0fK^u",
       "notes": "### Security & Operational Policy — Porkbun DNS Management\n- **Account Classification:** Tier-1 Critical Production Infrastructure.\n- **Rotation Schedule:** Semi-annually rotated under Argon2id (t=3, m=64 MiB, p=1) standards.\n- **MFA Enforcement:** Strict Hardware FIDO2 + TOTP fallback.\n- **Emergency Break-Glass:** Retrieve hardware token from Safe #3, Slot B-7.\n- **Recovery Token:** `RECOVERY-TOKEN-91-9941-F8B2`\n- **Access Constraints:** CIDR whitelists `192.168.100.0/24` and `10.240.0.0/16`.\n- **On-Call:** `security-oncall@matrix-ops.internal` / Signal `#infra-emergencies`.",
-      "totp": "otpauth://totp/Porkbun%20DNS%20Management?secret=TZQHNXZM47VKTONZ2TTCZSXK37YCBQRU&issuer=Ollie",
+      "totp": "otpauth://totp/Porkbun%20DNS%20Management?secret=RJKM5A4BJN4RJSGKPW2K52AIXDDPHZAE&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "a0db4fa3-3397-47e4-ae3b-957a7f578b76",
+      "id": "a27187fd-1cb1-4a7d-91de-fe80818a4298",
       "title": "Hover Domain Services",
       "url": "https://hover.com",
       "username": "admin-hoverdomainservices@ollie-vault.io",
@@ -1531,15 +1531,15 @@
         "domains",
         "dns"
       ],
-      "created": "2026-12-20T19:26:08.316Z",
-      "modified": "2026-12-20T19:26:08.316Z",
+      "created": "2026-12-20T20:01:55.773Z",
+      "modified": "2026-12-20T20:01:55.773Z",
       "password": "_z4jO)y3iN(x2hM*w1gL",
       "notes": "Managed service login for Hover Domain Services.",
-      "totp": "otpauth://totp/Hover%20Domain%20Services?secret=GSDLIG2MJNEDEEAOWDB2532FLVRCRPWR&issuer=Ollie",
+      "totp": "otpauth://totp/Hover%20Domain%20Services?secret=FF3AAZQHTRKE5ZM6TPMEINOYVEKHQEAR&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "c1e4a333-7b57-49a9-a677-053cfd214276",
+      "id": "c8a315ea-ade9-4ee5-8a6a-25f37b4a29b7",
       "title": "Ubiquiti UniFi Site Manager",
       "url": "https://unifi.ui.com",
       "username": "admin-ubiquitiunifisitemanager@ollie-vault.io",
@@ -1548,15 +1548,15 @@
         "network",
         "iot"
       ],
-      "created": "2026-12-20T19:26:08.316Z",
-      "modified": "2026-12-20T19:26:08.316Z",
+      "created": "2026-12-20T20:01:55.773Z",
+      "modified": "2026-12-20T20:01:55.773Z",
       "password": "lQ+A5kP_z4jO)y3iN(x2",
       "notes": "Standard corporate credentials for Ubiquiti UniFi Site Manager. Rotated quarterly.",
-      "totp": "otpauth://totp/Ubiquiti%20UniFi%20Site%20Manager?secret=LGE4PIESTX5WVSSGWCUHZ5IXZICOKFTE&issuer=Ollie",
+      "totp": "otpauth://totp/Ubiquiti%20UniFi%20Site%20Manager?secret=NWR7XZMHKHDFWQ4N66CZQKZU7GO7B7HD&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "0266b409-87a5-43e9-a4eb-0dea1c88a40d",
+      "id": "6e332432-434b-46e4-b880-08964c57dce1",
       "title": "Apple Developer Program",
       "url": "https://developer.apple.com",
       "username": "admin-appledeveloperprogram@ollie-vault.io",
@@ -1565,15 +1565,15 @@
         "mobile",
         "apple"
       ],
-      "created": "2026-12-20T19:26:08.316Z",
-      "modified": "2026-12-20T19:26:08.316Z",
+      "created": "2026-12-20T20:01:55.773Z",
+      "modified": "2026-12-20T20:01:55.773Z",
       "password": "C7mR{B6lQ+A5kP_z4jO)",
       "notes": "Developer service account for CI/CD and automated toolchain integration. Single-sign-on enabled with TOTP backup.",
-      "totp": "otpauth://totp/Apple%20Developer%20Program?secret=KOY7T6WVGPCA5GMN647FWTSFERCRTUNC&issuer=Ollie",
+      "totp": "otpauth://totp/Apple%20Developer%20Program?secret=HNYJ36IRLNF2LTKHMTL4YGSAHM7QLYN7&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "2b05c1a0-c164-4a06-a56f-5aff37e7f8eb",
+      "id": "c48dbd90-4c0a-4340-835f-9d56b6c4ec3b",
       "title": "Google Play Console",
       "url": "https://play.google.com/console",
       "username": "admin-googleplayconsole@ollie-vault.io",
@@ -1582,15 +1582,15 @@
         "mobile",
         "android"
       ],
-      "created": "2026-12-20T19:26:08.316Z",
-      "modified": "2026-12-20T19:26:08.316Z",
+      "created": "2026-12-20T20:01:55.773Z",
+      "modified": "2026-12-20T20:01:55.773Z",
       "password": "T[D8nS}C7mR{B6lQ+A5k",
       "notes": "Standard corporate credentials for Google Play Console. Rotated quarterly.",
-      "totp": "otpauth://totp/Google%20Play%20Console?secret=RRXFDZGNWJM6OTIA6QG5K64PYBZQOKOO&issuer=Ollie",
+      "totp": "otpauth://totp/Google%20Play%20Console?secret=7IM2PGIIZEDC3B6DFLBLTXSDZFGRCARH&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "63d0bc60-0a23-4a88-b880-79df5dc34512",
+      "id": "c5c8dcb9-a6b7-4bd3-8610-81bee463cb69",
       "title": "Reddit Corporate Admin",
       "url": "https://reddit.com",
       "username": "admin-redditcorporateadmin@ollie-vault.io",
@@ -1598,15 +1598,15 @@
         "social",
         "community"
       ],
-      "created": "2026-12-20T19:26:08.316Z",
-      "modified": "2026-12-20T19:26:08.316Z",
+      "created": "2026-12-20T20:01:55.773Z",
+      "modified": "2026-12-20T20:01:55.773Z",
       "password": "!pU]E9oT[D8nS}C7mR{B",
       "notes": "**Production Credentials Policy — Reddit Corporate Admin**\n- Primary account for production environment deployment pipelines.\n- Multi-factor authentication enforced for all web dashboard sessions.\n- Recovery code stored in encrypted cold backup: `REC-128015-SEC`.\n- Scheduled rotation: 90 days.",
-      "totp": "otpauth://totp/Reddit%20Corporate%20Admin?secret=I4TQXDBHPZUPUKBDMQ7LBKIN4R63USZE&issuer=Ollie",
+      "totp": "otpauth://totp/Reddit%20Corporate%20Admin?secret=4VQLPH3TZ6YHLIWUKC5XEIZ7O3ZTTYBS&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "ad2ae408-64f3-4c37-be10-83e1a1ebe908",
+      "id": "cf41776c-f0e7-48e8-8de0-aea6cd0b25a0",
       "title": "X / Twitter Developer Portal",
       "url": "https://developer.x.com",
       "username": "admin-xtwitterdeveloperportal@ollie-vault.io",
@@ -1614,15 +1614,15 @@
         "social",
         "api"
       ],
-      "created": "2026-12-20T19:26:08.317Z",
-      "modified": "2026-12-20T19:26:08.317Z",
+      "created": "2026-12-20T20:01:55.773Z",
+      "modified": "2026-12-20T20:01:55.773Z",
       "password": "bG@qVaF!pU]E9oT[D8nS",
       "notes": "Developer service account for CI/CD and automated toolchain integration. Single-sign-on enabled with TOTP backup.",
-      "totp": "otpauth://totp/X%20%2F%20Twitter%20Developer%20Portal?secret=2BJDAEGY522LZ6J3743R3K4UYECUKOKS&issuer=Ollie",
+      "totp": "otpauth://totp/X%20%2F%20Twitter%20Developer%20Portal?secret=MAVJPYMPJQQMHS6AXVQ6RODWYL3IIFJ5&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "f13247d2-8e2c-4dab-8223-ee45db9d6d28",
+      "id": "d72e3400-774c-42f5-ba7d-34bd341d3e5d",
       "title": "LinkedIn Corporate Talent",
       "url": "https://linkedin.com",
       "username": "admin-linkedincorporatetalent@ollie-vault.io",
@@ -1630,15 +1630,15 @@
         "social",
         "recruiting"
       ],
-      "created": "2026-12-20T19:26:08.317Z",
-      "modified": "2026-12-20T19:26:08.317Z",
+      "created": "2026-12-20T20:01:55.773Z",
+      "modified": "2026-12-20T20:01:55.773Z",
       "password": "sXcH#rWbG@qVaF!pU]E9",
       "notes": "Managed service login for LinkedIn Corporate Talent.",
-      "totp": "otpauth://totp/LinkedIn%20Corporate%20Talent?secret=MBERIZBUOOR33Z2K74NHGJXB2223D2ZN&issuer=Ollie",
+      "totp": "otpauth://totp/LinkedIn%20Corporate%20Talent?secret=LLSP23FUIPZ5H7M6SIO5G7L7JMWHFUY6&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "af83d8ac-07b3-46bb-ab4b-374c0b215724",
+      "id": "a8d33762-7d87-41e3-a1fd-291bb6db999a",
       "title": "Spotify Studio Audio Network",
       "url": "https://spotify.com",
       "username": "admin-spotifystudioaudionetwork@ollie-vault.io",
@@ -1646,15 +1646,15 @@
         "media",
         "audio"
       ],
-      "created": "2026-12-20T19:26:08.317Z",
-      "modified": "2026-12-20T19:26:08.317Z",
+      "created": "2026-12-20T20:01:55.773Z",
+      "modified": "2026-12-20T20:01:55.773Z",
       "password": "J%tYdI$sXcH#rWbG@qVa",
       "notes": "Standard corporate credentials for Spotify Studio Audio Network. Rotated quarterly.",
-      "totp": "otpauth://totp/Spotify%20Studio%20Audio%20Network?secret=6NCLZIITJ56UQJSO3HEWU6HRWTV3KF2L&issuer=Ollie",
+      "totp": "otpauth://totp/Spotify%20Studio%20Audio%20Network?secret=ZHPLXEF3DJHELDCM3VZJDSSFQS46UTXA&issuer=Ollie",
       "customFields": []
     },
     {
-      "id": "d5751909-c7ea-45b5-8113-0a621147824f",
+      "id": "6892f9b6-fcfd-420c-995e-a1de14ed2f6c",
       "title": "Netflix Studio Production Hub",
       "url": "https://netflix.com",
       "username": "admin-netflixstudioproductionhub@ollie-vault.io",
@@ -1662,11 +1662,11 @@
         "media",
         "streaming"
       ],
-      "created": "2026-12-20T19:26:08.317Z",
-      "modified": "2026-12-20T19:26:08.317Z",
+      "created": "2026-12-20T20:01:55.773Z",
+      "modified": "2026-12-20T20:01:55.773Z",
       "password": "0fK^uZeJ%tYdI$sXcH#r",
       "notes": "Developer service account for CI/CD and automated toolchain integration. Single-sign-on enabled with TOTP backup.",
-      "totp": "otpauth://totp/Netflix%20Studio%20Production%20Hub?secret=E3R3JHSOUI6KYO5MPMYCGEQ7ITLDUPSQ&issuer=Ollie",
+      "totp": "otpauth://totp/Netflix%20Studio%20Production%20Hub?secret=EVP7XYJIDWVP2UTM6J4D4Q2RCFY47NB7&issuer=Ollie",
       "customFields": []
     }
   ]

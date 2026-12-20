@@ -4,6 +4,8 @@ import crypto from 'crypto';
 import { PasswordVault } from '../src/structures/vault/immutable-vault.js';
 import { encodeBase32 } from '../src/utils/base32.js';
 import { buildOtpauthUri } from '../src/information-theory/cryptography/totp.js';
+import { getCarrierPool } from '../src/codec/carrier-pool.js';
+import { getKdfPool } from '../src/information-theory/cryptography/kdf-chain.js';
 
 const SERVICES = [
     // 1-15: Cloud & Infrastructure
@@ -311,6 +313,10 @@ async function main() {
     console.log(`Sample note preview (first 120 chars):`);
     console.log(`  "${entry0.notes.slice(0, 120).replace(/\n/g, ' ')}..."`);
     console.log(`Entry 0 TOTP URI: ${entry0.totp}`);
+
+    // Shut down the shared worker pools so the process can exit; without
+    // this the worker_threads keep the event loop alive indefinitely.
+    await Promise.allSettled([getCarrierPool().terminate(), getKdfPool().terminate()]);
 }
 
 main().catch(err => {
