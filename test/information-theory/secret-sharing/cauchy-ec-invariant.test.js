@@ -99,4 +99,15 @@ describe('Format v4.1 Cauchy MDS Invariant (Any k-Subset Quorum)', () => {
         const [, err] = decodeErasure(overLong, { k: 2, n: 3, size: payload.length });
         expect(err instanceof Error).toBe(true);
     });
+
+    it('planErasureAllocation never under-provisions k x stripeSize vs payload (regression)', () => {
+        const capacities = [4738, 7630, 81573, 9767, 1129, 5043, 6422, 4196, 15808];
+        const [plan, err] = planErasureAllocation(capacities, { margin: 64, payloadSize: 84830, proportional: true });
+        expect(err).toBe(null);
+        expect(plan.k * plan.stripeSize).toBeGreaterThanOrEqual(84830);
+        expect(plan.counts.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(plan.k);
+        plan.counts.forEach((count, i) => {
+            expect(count * plan.stripeSize).toBeLessThanOrEqual(capacities[i] - 64);
+        });
+    });
 });

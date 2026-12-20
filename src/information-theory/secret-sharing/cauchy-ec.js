@@ -386,15 +386,25 @@ export function planErasureAllocation(capacities, options = {}) {
         }
     }
 
-    // If still totalBlocks < k, scale up to available capacity without maxBlocksCap
+    // If still totalBlocks < k, scale counts up to full usable capacity
+    // (dropping the 0.75 safety factor and maxBlocksCap) at the ORIGINAL
+    // stripeSize. Re-deriving stripeSize/k here previously under-provisioned
+    // k x stripeSize below the payload and over-allocated per carrier.
     if (totalBlocks < k) {
-        counts = usable.map((u) => Math.floor((u * 0.75) / stripeSize));
-        totalBlocks = counts.reduce((a, b) => a + b, 0);
+        for (let i = 0; i < counts.length && totalBlocks < k; i++) {
+            const canAdd = Math.min(Math.floor(usable[i] / stripeSize) - counts[i], k - totalBlocks);
+            if (canAdd > 0) {
+                counts[i] += canAdd;
+                totalBlocks += canAdd;
+            }
+        }
     }
 
     if (totalBlocks < k) {
         stripeSize = Math.max(64, Math.floor(totalUsable / Math.max(capacities.length, k)));
-        k = Math.max(1, Math.min(capacities.length, Math.ceil(effPayload / stripeSize)));
+        // k is a source-stripe count, not a carrier count: never cap it at
+        // capacities.length or k x stripeSize can fall below the payload.
+        k = Math.max(1, Math.ceil(effPayload / stripeSize));
         counts = usable.map((u) => Math.floor((u * 0.75) / stripeSize));
         totalBlocks = counts.reduce((a, b) => a + b, 0);
     }
