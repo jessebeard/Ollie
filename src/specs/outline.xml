@@ -65,7 +65,6 @@
                 <file name="hmac.js" description="HMAC-SHA256 signing/verification for carrier manifest authentication." />
                 <file name="kdf-chain.js" description="Unified Argon2id (t=3, m=64MB, p=1) + HKDF-Expand domain separation for AES key/IV, STC submatrix seed, and anti-SCA cost seed." />
                 <file name="kdf.worker.js" description="Argon2id KDF background worker thread entry point for off-main-thread key derivation." />
-                <file name="pbkdf2.js" description="PBKDF2-HMAC-SHA-256 key derivation with OWASP-aligned defaults (600k iterations)." />
                 <file name="totp.js" description="RFC 6238 TOTP: hotp/totp/verifyTotp with SHA-1/SHA-256/SHA-512, drift-window verification, otpauth:// URI parse/build, codeFromOtpauthUri (Base32-correct code generation) and normalizeTotpInput (bare-secret wrapping for entry authoring)." />
             </directory>
             <directory name="error-correction">
@@ -111,6 +110,7 @@
             <file name="base32.js" description="RFC 4648 Base32 encoding/decoding." />
             <file name="compression.js" description="Native zero-dependency CompressionStream / DecompressionStream deflate/inflate helper." />
             <file name="crc32.js" description="CRC32 checksum utility (IEEE reflected, poly 0xEDB88320)." />
+            <file name="sha256-sync.js" description="Synchronous pure-JS SHA-256 (FIPS 180-4) for sync paths (STC submatrix derivation)." />
             <file name="csv.js" description="RFC 4180 CSV parser with dialect switching." />
             <file name="encoding.js" description="UTF-8 and base64 encoding helpers." />
             <file name="escape-html.js" description="Canonical HTML escaping for safe interpolation." />

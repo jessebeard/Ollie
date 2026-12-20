@@ -96,6 +96,7 @@
             <file name="steganography-mr.test.js" description="Steganography MR smoke test wrapper." />
             <file name="stego-fuzz.mjs" description="Syndrome-Trellis Codes (STC) roundtrip and opaque container framing fuzz harness." />
             <file name="stego-fuzz.test.js" description="Stego fuzz smoke test wrapper." />
+            <file name="stego-payload-fuzz.test.js" description="Stego payload fuzz smoke test wrapper." />
             <file name="suites.mjs" description="Central registry for long-run fuzz driver (scripts/fuzz.mjs)." />
             <file name="utils-fuzz.mjs" description="Utilities fuzz harness: Base32, Base64/UTF-8, URL safety, escapeHtml, and CRC32." />
             <file name="utils-fuzz.test.js" description="Utilities fuzz smoke test wrapper." />
@@ -109,6 +110,7 @@
                 <file name="feistel-permutation.test.js" description="Keyed Cycle-Walking Feistel Permutation unit, bijectivity, reversibility, cycle-walking boundary safety, quantized entropy, Pearson chi-square, full key-width/input SAC, non-involution, and 32-bit unsigned boundary tests." />
                 <file name="hmac.test.js" description="HMAC-SHA256 signing/verification tests." />
                 <file name="kdf-chain.test.js" description="Unified Argon2id + HKDF-Expand key derivation chain tests." />
+                <file name="key-commitment.test.js" description="AES-GCM key commitment tags (HKDF-derived, fixed-time, verified before decrypt) on opaque, CSS, and Encryption paths." />
                 <file name="pbkdf2.test.js" description="PBKDF2 key derivation tests including deriveRawBits." />
                 <file name="pbkdf2-benchmark.test.js" description="Hardware benchmark calibration, strict >= 600,000 iteration floor, and metamorphic MR1/MR2 scaling tests." />
             </directory>
@@ -117,12 +119,20 @@
                 <file name="reed-solomon-codec.test.js" description="Core Reed-Solomon encoder/decoder tests." />
                 <file name="rs-interleaver.test.js" description="ECC profiles and symbol interleaving tests." />
             </directory>
+            <directory name="secret-sharing">
+                <file name="aad-binding.test.js" description="CSS envelope AAD binding of domain + threshold + total." />
+                <file name="cauchy-ec-invariant.test.js" description="Cauchy erasure invariants and exact stripe-length rejection." />
+            </directory>
             <directory name="steganography">
                 <file name="chunk-manager.test.js" description="Data chunking and reassembly tests." />
+                <file name="carrier-salt.test.js" description="Carrier salt derivation from DC coefficients and quantization tables." />
                 <file name="juniward.test.js" description="J-UNIWARD spatial Daubechies db8 wavelet distortion model and anti-SCA randomization unit tests." />
+                <file name="histogram-balance.test.js" description="Histogram balance of stego vs cover coefficients." />
                 <file name="opaque-container.test.js" description="Format v4 zero-length opaque framing, CSPRNG bucket padding, and unsealWithKeys candidate testing." />
+                <file name="opaque-container-expansion.test.js" description="Opaque container expansion beyond standard buckets." />
                 <file name="stc-matrix.test.js" description="Syndrome-Trellis Codes (STC) dual-trellis Viterbi encoder, bounded w&lt;=4 trellis, algebraic predecessor recovery, 2-bit packed decision matrix, and linear extractor unit tests." />
                 <file name="stego-engine.test.js" description="StegoEngine unified Format v4 embedding, extraction, MAX_STEGO_PAYLOAD_BYTES hard ceiling enforcement, and capacity calculation unit tests." />
+                <file name="stego-payload-v41.test.js" description="Format v4.1 binary stego payload framing, CRC-32 verification, fail-closed parsing." />
             </directory>
         </directory>
         <directory name="integration">
@@ -132,6 +142,8 @@
             </directory>
             <directory name="vault">
                 <file name="vault-capacity-ui.test.js" description="Vault capacity display UI tests." />
+                <file name="card-flow-automata.test.js" description="Card-flow automata UI state machine tests." />
+                <file name="pinned-grid.test.js" description="Pinned grid UI tests." />
                 <file name="vault-e2e.test.js" description="Complete end-to-end vault operations." />
                 <file name="vault-e2e-carriers.test.js" description="Vault operations with multiple carrier image formats." />
                 <file name="vault-e2e-crud.test.js" description="Vault CRUD operation tests." />
@@ -139,6 +151,7 @@
                 <file name="vault-e2e-ecc.test.js" description="Vault operations with ECC enabled." />
                 <file name="vault-e2e-empty.test.js" description="Empty vault edge cases." />
                 <file name="vault-e2e-multigen.test.js" description="Multi-generational vault updates (losslessness)." />
+                <file name="vault-ui-polish.test.js" description="Vault UI polish and rendering tests." />
                 <file name="vault-save-permission.test.js" description="Save flow acquires FileSystemHandle write permission under fresh user activation, before encrypt/embed." />
                 <file name="vault-spread-save.test.js" description="Threshold save spreads one stripe per carrier on real photos; full-set, threshold-subset, and sub-threshold load behavior." />
                 <file name="vault-csv-import-ui.test.js" description="Import routing: CSV delegates to vendor importer, JSON envelope path unchanged." />
@@ -159,6 +172,7 @@
             <file name="ecc.pbt.js" description="Dedicated ECC PBT suite: GF(256) group axioms and Reed-Solomon error correction bounds." />
             <file name="qr.pbt.js" description="Dedicated QR PBT suite: encodeQR dimension invariants, synthesize/decode roundtrip, and binarizer robustness." />
             <file name="secret-sharing.pbt.js" description="Dedicated secret sharing PBT suite: Cauchy MDS erasure recovery and threshold fail-closed enforcement." />
+            <file name="stego-payload-v41.pbt.js" description="Dedicated stego payload v4.1 PBT suite: framing roundtrips and malformed-input rejection." />
             <file name="steganography.pbt.js" description="Dedicated steganography PBT suite: STC trellis coding distortion bounds, opaque framing, capacity monotonicity, and MAX_STEGO_PAYLOAD_BYTES hard cap rejection." />
             <file name="utils.pbt.js" description="Dedicated utils PBT suite: Base32, Deflate/Inflate, Base64, CRC32 bit-flip sensitivity, and URL safety." />
             <file name="vault.pbt.js" description="Dedicated vault PBT suite: serialization roundtrip, monotonic revision bumps, and deterministic locking." />
@@ -167,11 +181,13 @@
             <file name="auto_detection_roundtrip.test.js" description="Automatic format detection and roundtrip." />
             <file name="capacity_validation.test.js" description="Image capacity calculation validation." />
             <file name="cli.test.js" description="CLI save/load/verify headless loop tests including --threshold; import-csv vendor-CSV-to-envelope conversion and flag surface; totp live-code generation pinned to RFC vectors via injectable now." />
+            <file name="dev-server.test.js" description="Dev-server path containment and loopback-only binding." />
         </directory>
         <directory name="security">
             <file name="bitreader-differential.test.js" description="BitReader differential properties across read strategies." />
             <file name="capacity-consistency.test.js" description="Scanner-vs-embedder capacity parity assertions for Format v4." />
             <file name="carrier-manifest.test.js" description="Carrier manifest structure, canonical serialization, verification, chunk binding." />
+            <file name="extension-threat-audit.test.js" description="Extension/browser threat-model audit assertions (CSP, storage, message boundaries)." />
             <file name="cauchy-ec.test.js" description="Cauchy erasure codec: MDS roundtrip, fail-closed, allocation planning, and No-SPOF bounded carrier allocation." />
             <file name="proportional-cauchy-ec.test.js" description="Proportional Cauchy parity erasure coding: granular multi-block proportional allocation, No-SPOF carrier block caps (&lt; k), k-subset roundtrips, PBT over heterogeneous capacities, metamorphic subset invariance, sub-threshold fail-closed." />
             <file name="chunk-integrity.test.js" description="Chunk integrity checksum enforcement." />
@@ -196,7 +212,6 @@
             <file name="totp-gate.test.js" description="PasswordVault Tier B TOTP gate: enable/verify/disable, drift window, export/import persistence, locked-vault refusal." />
             <file name="totp.test.js" description="RFC 6238 TOTP: Annex B vectors, drift-window verification, otpauth URI roundtrip, codeFromOtpauthUri URI-routed exact vectors, normalizeTotpInput authoring helper." />
             <file name="ui-legacy-xss.test.js" description="escapeHtml XSS prevention." />
-            <file name="ui-xss.test.js" description="Cross-site scripting protection in vault UI rendering." />
             <file name="url-safety.test.js" description="URL scheme whitelist enforcement." />
             <file name="vault-hardening.test.js" description="Vault hardening: import ID validation, lock guard, session-key wrapping." />
             <file name="xss.test.js" description="XSS prevention in prompts and views." />
@@ -215,6 +230,7 @@
         <directory name="utils">
             <directory name="concurrency">
                 <file name="tuple-serializer.test.js" description="Result tuple serialization and Error restoration tests." />
+                <file name="fixtures/test.worker.js" description="Worker fixture for WorkerPool tests." />
                 <file name="worker-pool.test.js" description="Universal WorkerPool lifecycle, queueing, timeout, and fallback tests." />
             </directory>
             <file name="atomic-writer.test.js" description="Atomic multi-file write rollback on partial failure." />
@@ -229,6 +245,8 @@
             <file name="encoding.test.js" description="Shared Base64 and UTF-8 codecs and error handling tests." />
             <file name="jpeg-fixtures.js" description="JPEG test fixture generator and loader utility." />
             <file name="marker-parser.test.js" description="MarkerParser utility unit tests." />
+            <file name="password-strength.test.js" description="Password strength scoring and CSPRNG password generation tests." />
+            <file name="sha256-sync.test.js" description="Synchronous pure-JS SHA-256 FIPS 180-4 vectors." />
             <file name="mock-env.js" description="DOM, localStorage, and window isolation stubs for test environments." />
             <file name="pbt.js" description="Property-based testing harness with seeded PRNG and shrinking." />
             <file name="test-files.js" description="Canonical manifest of all test files across the repository." />
@@ -240,7 +258,9 @@
         <directory name="vendor">
             <file name="argon2id.test.js" description="RFC 9106 test vectors and unit tests for vendored OpenPGP.js Argon2id WebAssembly engine." />
         </directory>
+        <file name="empirical-challenge.mjs" description="Manual SEC-01 empirical challenge script (not part of npm test)." />
         <file name="runner.js" description="Unified Node.js test runner entry point supporting parallel worker threads and sequential fallback." />
+        <file name="ui-xss.test.js" description="Cross-site scripting protection in vault UI rendering." />
         <file name="runner-parallel.js" description="Multithreaded test runner orchestrator with work-stealing priority scheduling and live reporting." />
     </structure>
 </project>
