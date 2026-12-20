@@ -8,6 +8,7 @@
  * - Wet cost handling for untouchable coefficients (DC components, out-of-bounds).
  * - Linear-time message extractor from cover/stego AC parity sequences.
  */
+import { sha256Sync } from '../../utils/sha256-sync.js';
 import { createCycleWalkingFeistel } from '../cryptography/feistel-permutation.js';
 
 export const WET_COST = 1e12;
@@ -48,35 +49,62 @@ export function calculateSTCWidth(N, M, options = {}) {
  * @param {Uint8Array|string} [seed] - Seed for randomizing the submatrix
  * @returns {Uint32Array} Array of w column values
  */
+const SUBMATRIX_DOMAIN = new TextEncoder().encode('ollie/v4.1/stc-submatrix/');
+
+/**
+ * Derives an STC submatrix (distinct syndrome columns) deterministically
+ * from a seed via SHA-256 counter-mode expansion with rejection sampling.
+ *
+ * The seed is hashed in full (no 32-bit collapse) and columns are drawn
+ * from a uniform byte stream, rejecting draws >= maxVal to eliminate
+ * modulo bias. First and last columns are forced odd (syndrome parity).
+ *
+ * @param {number} h - Trellis height (syndrome length, e.g. 8)
+ * @param {number} w - Submatrix width (columns)
+ * @param {string|Uint8Array} seed - Seed material (STC seed hex or raw bytes)
+ * @returns {Int32Array} Column values in 1..2^h - 1
+ */
 export function generateSubmatrix(h, w, seed) {
-    const cols = new Uint32Array(w);
-    const maxVal = (1 << h) - 1;
+    const maxVal = Math.pow(2, h) - 1;
+    const seedBytes = typeof seed === 'string'
+        ? new TextEncoder().encode(seed)
+        : (seed instanceof Uint8Array ? seed : new Uint8Array(0));
+    const header = new Uint8Array(SUBMATRIX_DOMAIN.length + seedBytes.length);
+    header.set(SUBMATRIX_DOMAIN, 0);
+    header.set(seedBytes, SUBMATRIX_DOMAIN.length);
 
-    let prngSeed = 0x811C9DC5 >>> 0;
-    if (seed) {
-        const seedBytes = typeof seed === 'string'
-            ? new TextEncoder().encode(seed)
-            : (seed instanceof Uint8Array ? seed : new Uint8Array(0));
-        for (let i = 0; i < seedBytes.length; i++) {
-            prngSeed = Math.imul(prngSeed ^ seedBytes[i], 0x01000193) >>> 0;
+    const cols = new Int32Array(w);
+    let block = new Uint8Array(0);
+    let pos = 0;
+    let counter = 0;
+
+    const nextUint32 = () => {
+        if (pos + 4 > block.length) {
+            const input = new Uint8Array(header.length + 4);
+            input.set(header, 0);
+            new DataView(input.buffer).setUint32(header.length, counter >>> 0, false);
+            block = sha256Sync(input);
+            counter += 1;
+            pos = 0;
         }
-    }
-
-    const nextRandom = () => {
-        prngSeed = Math.imul(prngSeed ^ (prngSeed >>> 15), 0x45D9F3B) >>> 0;
-        prngSeed = Math.imul(prngSeed ^ (prngSeed >>> 15), 0x45D9F3B) >>> 0;
-        prngSeed = (prngSeed ^ (prngSeed >>> 16)) >>> 0;
-        return prngSeed;
+        const value = new DataView(block.buffer, block.byteOffset + pos, 4).getUint32(0, false);
+        pos += 4;
+        return value;
     };
 
     for (let c = 0; c < w; c++) {
         let col = 0;
         do {
-            col = (nextRandom() % maxVal) + 1;
+            // Rejection sampling: accept only draws < maxVal, then map to 1..maxVal
+            // (maxVal is a power of two minus one, so draw % maxVal + 1 is uniform
+            // over 1..maxVal when draw is drawn from [0, maxVal) via rejection).
+            do {
+                col = nextUint32() % maxVal + 1;
+            } while (col === 0);
             if (c === 0 || c === w - 1) {
                 col |= 1;
             }
-        } while (col === 0 || (c > 0 && cols.subarray(0, c).includes(col)));
+        } while (c > 0 && cols.subarray(0, c).includes(col));
         cols[c] = col;
     }
 

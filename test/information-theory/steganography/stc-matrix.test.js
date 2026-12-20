@@ -188,3 +188,22 @@ describe('Pure JS Syndrome-Trellis Codes (STC)', () => {
         expect(bitMatches < M * 0.85).toBe(true);
     });
 });
+describe('generateSubmatrix seed sensitivity (F-12)', () => {
+    it('distinct seeds yield distinct matrices', () => {
+        const a = generateSubmatrix(8, 16, 'seed-alpha');
+        const b = generateSubmatrix(8, 16, 'seed-beta');
+        expect(Array.from(a)).not.toEqual(Array.from(b));
+    });
+    it('seeds differing only in the final byte yield distinct matrices', () => {
+        const seed1 = new Uint8Array(32).fill(0x11); seed1[31] = 0x01;
+        const seed2 = new Uint8Array(32).fill(0x11); seed2[31] = 0x02;
+        expect(Array.from(generateSubmatrix(8, 16, seed1))).not.toEqual(Array.from(generateSubmatrix(8, 16, seed2)));
+    });
+    it('is deterministic and returns distinct columns in 1..255', () => {
+        const m1 = generateSubmatrix(8, 16, 'deterministic');
+        const m2 = generateSubmatrix(8, 16, 'deterministic');
+        expect(Array.from(m1)).toEqual(Array.from(m2));
+        expect(new Set(Array.from(m1)).size).toBe(16);
+        expect(Array.from(m1).every(v => v >= 1 && v <= 255)).toBe(true);
+    });
+});

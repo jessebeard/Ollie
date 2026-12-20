@@ -31,6 +31,7 @@ export const TEST_FILES = [
     "test/algebraic/mappings/block-assembly.test.js",
     "test/codec/decoder/rst-markers.test.js",
     "test/utils/bit-reader.test.js",
+    "test/utils/sha256-sync.test.js",
     "test/automata/bit-streams/bit-core.test.js",
     "test/automata/bit-streams/bit-writer.test.js",
     "test/utils/marker-parser.test.js",
