@@ -83,10 +83,12 @@ export function packManifest(manifest) {
     if (typeof manifest !== 'object') return [null, new Error('manifest: expected an object')];
 
     const entriesTuple = Array.isArray(manifest.entries)
-        ? manifest.entries.map(e => Array.isArray(e) ? e : [e.index, e.checksum])
+        ? manifest.entries.map(e => Array.isArray(e) ? e : [e.startIndex, e.count, e.checksum])
         : [];
     const kdfTuple = manifest.kdf
-        ? (Array.isArray(manifest.kdf) ? manifest.kdf : [manifest.kdf.algo, manifest.kdf.iterations, manifest.kdf.salt])
+        ? (Array.isArray(manifest.kdf)
+            ? manifest.kdf
+            : [manifest.kdf.algo, manifest.kdf.passes, manifest.kdf.memorySize, manifest.kdf.parallelism, manifest.kdf.salt])
         : null;
     const ecTuple = manifest.ec
         ? (Array.isArray(manifest.ec) ? manifest.ec : [manifest.ec.k, manifest.ec.n, manifest.ec.size])
@@ -121,7 +123,7 @@ export function packManifest(manifest) {
  * Unpacks and strictly validates a positional manifest tuple into an internal record.
  * Fails closed on any unexpected length, type mismatch, or invariant deviation.
  *
- * @param {Array|Object} input - Positional manifest tuple (or legacy manifest object)
+ * @param {Array|Object} input - Positional manifest tuple (or manifest object)
  * @returns {[Object|null, Error|null]}
  */
 export function unpackManifest(input) {
@@ -162,10 +164,10 @@ export function unpackManifest(input) {
         entries = new Array(entriesRaw.length);
         for (let i = 0; i < entriesRaw.length; i++) {
             const e = entriesRaw[i];
-            if (Array.isArray(e) && e.length === 2) {
-                entries[i] = { index: e[0], checksum: e[1] };
+            if (Array.isArray(e) && e.length === 3) {
+                entries[i] = { startIndex: e[0], count: e[1], checksum: e[2] };
             } else if (e && typeof e === 'object') {
-                entries[i] = { index: e.index, checksum: e.checksum };
+                entries[i] = { startIndex: e.startIndex, count: e.count, checksum: e.checksum };
             } else {
                 return [null, new Error(`manifest: entry ${i} malformed`)];
             }
@@ -173,8 +175,8 @@ export function unpackManifest(input) {
     }
 
     let kdf = undefined;
-    if (Array.isArray(kdfRaw) && kdfRaw.length === 3) {
-        kdf = { algo: kdfRaw[0], iterations: kdfRaw[1], salt: kdfRaw[2] };
+    if (Array.isArray(kdfRaw) && kdfRaw.length === 5) {
+        kdf = { algo: kdfRaw[0], passes: kdfRaw[1], memorySize: kdfRaw[2], parallelism: kdfRaw[3], salt: kdfRaw[4] };
     } else if (kdfRaw && typeof kdfRaw === 'object' && !Array.isArray(kdfRaw)) {
         kdf = kdfRaw;
     }
@@ -289,12 +291,12 @@ export function canonicalManifestBytes(manifest) {
     }
 
     if (Array.isArray(manifest)) {
-        if (manifest.length !== MANIFEST_TUPLE_LENGTH && manifest.length !== MANIFEST_CORE_TUPLE_LENGTH && manifest.length !== 12 && manifest.length !== 11) {
+        if (manifest.length !== MANIFEST_TUPLE_LENGTH && manifest.length !== MANIFEST_CORE_TUPLE_LENGTH) {
             return [null, new Error(`manifest: invalid tuple length ${manifest.length}`)];
         }
         const coreTuple = manifest.length === MANIFEST_TUPLE_LENGTH
             ? manifest.slice(0, MANIFEST_CORE_TUPLE_LENGTH)
-            : (manifest.length === 12 ? manifest.slice(0, 11) : manifest);
+            : manifest;
         return [utf8ToBytes(JSON.stringify(coreTuple)), null];
     }
 
@@ -310,7 +312,7 @@ export function canonicalManifestBytes(manifest) {
         total: manifest.total,
         revision: manifest.revision,
         created: manifest.created,
-        entries: (manifest.entries || []).map(e => ({ index: e.index, checksum: e.checksum }))
+        entries: (manifest.entries || []).map(e => ({ startIndex: e.startIndex, count: e.count, checksum: e.checksum }))
     };
 
     if (manifest.ec !== undefined) {
@@ -338,7 +340,9 @@ export function canonicalManifestBytes(manifest) {
     if (manifest.kdf !== undefined) {
         core.kdf = {
             algo: manifest.kdf.algo,
-            iterations: manifest.kdf.iterations,
+            passes: manifest.kdf.passes,
+            memorySize: manifest.kdf.memorySize,
+            parallelism: manifest.kdf.parallelism,
             salt: manifest.kdf.salt
         };
     }
@@ -363,19 +367,33 @@ export function validateManifestStructure(m) {
     if (m.version !== MANIFEST_VERSION) return new Error('manifest: unsupported version');
     if (!isNonEmptyString(m.chunkSetId, 64)) return new Error('manifest: bad chunkSetId');
     if (!Number.isInteger(m.total) || m.total < 1 || m.total > 4096) return new Error('manifest: bad total');
-    if (!Array.isArray(m.entries) || m.entries.length !== m.total) {
-        return new Error('manifest: entries length must equal total');
+    if (!Array.isArray(m.entries) || m.entries.length < 1) {
+        return new Error('manifest: entries must be a non-empty array');
     }
+    // Entries are per-carrier ranges that must partition [0, total) exactly.
+    let expectedStart = 0;
     for (let i = 0; i < m.entries.length; i++) {
         const e = m.entries[i];
-        if (!e || !Number.isInteger(e.index) || e.index !== i) {
-            return new Error(`manifest: entry ${i} has non-ascending index`);
+        if (!e || !Number.isInteger(e.startIndex) || e.startIndex !== expectedStart ||
+            !Number.isInteger(e.count) || e.count < 1) {
+            return new Error(`manifest: entry ${i} does not continue the contiguous range at ${expectedStart}`);
         }
         if (!isUint32(e.checksum)) return new Error(`manifest: entry ${i} checksum out of range`);
+        expectedStart += e.count;
+    }
+    if (expectedStart !== m.total) {
+        return new Error(`manifest: entry ranges cover ${expectedStart} stripes, expected total ${m.total}`);
     }
     if (!Number.isInteger(m.revision) || m.revision < 0) return new Error('manifest: bad revision');
     if (!isNonEmptyString(m.created, 40)) return new Error('manifest: bad created');
 
+    if (m.ec !== undefined) {
+        const ec = m.ec;
+        if (!ec || typeof ec !== 'object' || !Number.isInteger(ec.k) || !Number.isInteger(ec.n) ||
+            ec.k < 1 || ec.n < ec.k || !Number.isInteger(ec.size) || ec.size < 0) {
+            return new Error('manifest: malformed ec block');
+        }
+    }
     if (m.shares !== undefined) {
         if (!Array.isArray(m.shares) || m.shares.length < 1) {
             return new Error('manifest: malformed shares array');
@@ -396,13 +414,8 @@ export function validateManifestStructure(m) {
         }
     }
 
-    if (!m.kdf || typeof m.kdf !== 'object' || m.kdf.algo !== 'PBKDF2-SHA256' ||
-        !Number.isInteger(m.kdf.iterations) ||
-        m.kdf.iterations < MIN_KDF_ITERATIONS ||
-        m.kdf.iterations > MAX_KDF_ITERATIONS ||
-        !isNonEmptyString(m.kdf.salt, 64)) {
-        return new Error('manifest: malformed kdf block');
-    }
+    const kdfErr = validateManifestKdf(m.kdf);
+    if (kdfErr) return kdfErr;
 
     if (!isNonEmptyString(m.mac, 128)) return new Error('manifest: missing mac');
 
@@ -414,14 +427,14 @@ export function validateManifestStructure(m) {
  *
  * @param {Object} spec
  * @param {string} spec.chunkSetId - UUID binding this manifest to one save
- * @param {Array<{index: number, checksum: number}>} spec.records - One per carrier
+ * @param {Array<{startIndex: number, count: number, checksum: number}>} spec.records - One per carrier range
  * @param {number} spec.revision - Vault document revision at save time
  * @param {string} [spec.password] - Master password (MAC key source)
  * @param {CryptoKey} [spec.macKey] - Optional pre-derived HMAC key (ephemeral, avoids re-deriving)
  * @param {string} [spec.created] - ISO timestamp override (tests)
  * @param {{index: number, threshold: number, data: string}} [spec.share] - CSS envelope (H2)
  * @param {Array<{index: number, threshold: number, data: string}>} [spec.shares] - Per-carrier CSS key shares (erasure sets)
- * @param {{algo: string, iterations: number, salt: string}} [spec.kdf] - Reuse one KDF block across a carrier set
+ * @param {{algo: string, passes: number, memorySize: number, parallelism: number, salt: string}} [spec.kdf] - Reuse one KDF block across a carrier set
  * @param {{k: number, n: number, size: number}} [spec.ec] - Erasure-coding parameters for threshold sets
  * @returns {Promise<[Object|null, Error|null]>}
  */
@@ -433,12 +446,17 @@ export async function createManifest(spec) {
         if (!Array.isArray(spec.records) || spec.records.length < 1) {
             return [null, new Error('manifest: at least one chunk record required')];
         }
-        const records = [...spec.records].sort((a, b) => a.index - b.index);
+        const records = [...spec.records].sort((a, b) => a.startIndex - b.startIndex);
+        let expectedStart = 0;
         for (let i = 0; i < records.length; i++) {
-            if (!records[i] || records[i].index !== i || !isUint32(records[i].checksum)) {
+            const r = records[i];
+            if (!r || !Number.isInteger(r.startIndex) || r.startIndex !== expectedStart ||
+                !Number.isInteger(r.count) || r.count < 1 || !isUint32(r.checksum)) {
                 return [null, new Error(`manifest: record ${i} malformed or non-contiguous`)];
             }
+            expectedStart += r.count;
         }
+        const total = expectedStart;
         if (!Number.isInteger(spec.revision) || spec.revision < 0) {
             return [null, new Error('manifest: revision must be a non-negative integer')];
         }
@@ -456,7 +474,7 @@ export async function createManifest(spec) {
             salt = b;
             saltErr = err;
         } else {
-            const [b, err] = await KeyDerivation.generateSalt();
+            const [b, err] = await generateSalt();
             salt = b;
             saltErr = err;
         }
@@ -569,14 +587,15 @@ export async function verifyManifest(manifestOrTuple, passwordOrKey, options = {
 /**
  * Binds extracted chunk records to a verified manifest.
  *
- * Strict mode (default): records must cover every manifest entry exactly.
+ * Strict mode (default): every manifest entry's stripe range must be fully
+ * present and its reassembled buffer must match the signed checksum.
  * Subset mode ({subset:true}): used by erasure-coded sets, where only some
- * of the n coded stripes are present; every provided record must match its
- * entry exactly and indices must be unique, but coverage is partial by
- * design.
+ * carriers are present; every fully-present carrier range is bound and
+ * incomplete ranges are skipped (they cannot be reassembled), but present
+ * stripes are still uniqueness-checked.
  *
- * @param {Array<{index: number, checksum: number}>} records
- * @param {Object} manifest
+ * @param {Array<{index: number, data: Uint8Array}>} records - Per-stripe records
+ * @param {Object} manifest - Verified manifest with per-carrier range entries
  * @param {{subset?: boolean}} [options]
  * @returns {[null, Error|null]} Tuple of [null, bindError]
  */

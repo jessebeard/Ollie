@@ -113,7 +113,7 @@ describe('threshold vault recovery (CSS integration)', () => {
         // One small photo + three large ones. The document is deliberately
         // larger than k x small-carrier capacity - the old replicate model
         // would reject this outright.
-        const small = await makeCarriers(1, 64);
+        const small = await makeCarriers(1, 96); // still too small for a stripe, but capacity > 0
         const large = await makeCarriers(3, 384);
         const carriers = [...small, ...large];
 

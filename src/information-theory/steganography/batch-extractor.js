@@ -223,8 +223,8 @@ export class BatchExtractor {
             for (const c of chunks) {
                 const existing = uniqueRecordsByIndex.get(c.index);
                 if (!existing) {
-                    uniqueRecordsByIndex.set(c.index, { index: c.index, checksum: c.checksum });
-                } else if (existing.checksum !== c.checksum) {
+                    uniqueRecordsByIndex.set(c.index, { index: c.index, data: c.data });
+                } else if (ChunkManager.calculateChecksum(existing.data) !== c.checksum) {
                     return [null, new Error(`Conflicting coded stripes detected for chunk index ${c.index}.`)];
                 }
             }

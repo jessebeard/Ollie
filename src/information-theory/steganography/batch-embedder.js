@@ -296,16 +296,21 @@ export class BatchEmbedder {
             if (!options.password) {
                 return [null, new Error('Manifest signing requires a password')];
             }
-            const records = carrierItems.map((item, idx) => ({
-                index: idx,
+            // Per-carrier range records: one signed checksum per packed
+            // carrier buffer, addressed by its global stripe range.
+            const records = carrierItems.map((item) => ({
+                startIndex: item.chunkMeta.startIndex,
+                count: item.chunkMeta.count,
                 checksum: ChunkManager.calculateChecksum(item.chunkData)
             }));
 
-            const [setSalt, setSaltErr] = await KeyDerivation.generateSalt();
+            const [setSalt, setSaltErr] = await generateSalt();
             if (setSaltErr) return [null, setSaltErr];
             const sharedKdf = {
-                algo: 'PBKDF2-SHA256',
-                iterations: KeyDerivation.ITERATIONS,
+                algo: 'ARGON2ID',
+                passes: 3,
+                memorySize: 65536,
+                parallelism: 1,
                 salt: bytesToBase64(setSalt)
             };
             const created = new Date().toISOString();

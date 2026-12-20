@@ -18,8 +18,16 @@ const PASSWORD = 'correct horse battery staple';
 
 function chunkRecords(n) {
     return Array.from({ length: n }, (_, i) => ({
-        index: i,
+        startIndex: i,
+        count: 1,
         checksum: crc32(new TextEncoder().encode(`chunk-${i}-payload`))
+    }));
+}
+
+function chunkDataRecords(n) {
+    return Array.from({ length: n }, (_, i) => ({
+        index: i,
+        data: new TextEncoder().encode(`chunk-${i}-payload`)
     }));
 }
 
@@ -51,12 +59,13 @@ describe('carrier manifest structure', () => {
         if (m.revision !== 7) throw new Error('revision lost');
         if (typeof m.created !== 'string') throw new Error('created missing');
         if (typeof m.mac !== 'string' || m.mac.length === 0) throw new Error('mac missing');
-        if (!m.kdf || m.kdf.algo !== 'PBKDF2-SHA256' ||
-            !Number.isInteger(m.kdf.iterations) || typeof m.kdf.salt !== 'string') {
+        if (!m.kdf || m.kdf.algo !== 'ARGON2ID' ||
+            !Number.isInteger(m.kdf.passes) || !Number.isInteger(m.kdf.memorySize) ||
+            !Number.isInteger(m.kdf.parallelism) || typeof m.kdf.salt !== 'string') {
             throw new Error('kdf block malformed');
         }
         for (let i = 0; i < 3; i++) {
-            if (m.entries[i].index !== i) throw new Error('entry order must be ascending');
+            if (m.entries[i].startIndex !== i || m.entries[i].count !== 1) throw new Error('entry ranges must be contiguous');
         }
     });
 });
@@ -106,7 +115,7 @@ describe('carrier manifest verification', () => {
             (m) => { m.revision = 8; },
             (m) => { m.created = '1999-01-01T00:00:00.000Z'; },
             (m) => { m.entries[1].checksum = (m.entries[1].checksum + 1) >>> 0; },
-            (m) => { m.kdf.iterations = m.kdf.iterations + 1; },
+            (m) => { m.kdf.passes = m.kdf.passes + 1; },
             (m) => { m.mac = m.mac.slice(0, -2) + (m.mac.endsWith('AA') ? 'BB' : 'AA'); }
         ];
 
@@ -132,7 +141,7 @@ describe('carrier manifest verification', () => {
         cases.push({ ...base, entries: [] });
         cases.push({
             ...base,
-            kdf: { ...base.kdf, iterations: 100 }   // below enforced floor
+            kdf: { ...base.kdf, passes: 1 }   // below enforced floor
         });
         cases.push({
             ...base,
@@ -161,24 +170,24 @@ describe('carrier manifest chunk binding', () => {
 
     it('accepts records that match the manifest exactly', async () => {
         const m = await buildSample();
-        const [bindErr] = bindChunkRecords(chunkRecords(3), m);
+        const [bindErr] = bindChunkRecords(chunkDataRecords(3), m);
         expect(bindErr).toBe(null);
     });
 
     it('rejects mismatched checksums, indices, and counts', async () => {
         const m = await buildSample();
 
-        const wrongChecksum = chunkRecords(3);
-        wrongChecksum[2] = { index: 2, checksum: (wrongChecksum[2].checksum + 1) >>> 0 };
-        const [, errChecksum] = bindChunkRecords(wrongChecksum, m);
+        const wrongData = chunkDataRecords(3);
+        wrongData[2] = { index: 2, data: new TextEncoder().encode('chunk-2-TAMPERED') };
+        const [, errChecksum] = bindChunkRecords(wrongData, m);
         if (!(errChecksum instanceof Error)) throw new Error('checksum divergence accepted');
 
-        const extraRecord = [...chunkRecords(3), { index: 3, checksum: 123 }];
+        const extraRecord = [...chunkDataRecords(3), { index: 3, data: new Uint8Array([1]) }];
         const [, errCount] = bindChunkRecords(extraRecord, m);
         if (!(errCount instanceof Error)) throw new Error('count mismatch accepted');
 
-        const swapped = chunkRecords(3);
-        swapped[0] = { index: 1, checksum: m.entries[0].checksum };
+        const swapped = chunkDataRecords(3);
+        swapped[0] = { index: 1, data: new TextEncoder().encode('chunk-0-payload') };
         const [, errIndex] = bindChunkRecords(swapped, m);
         if (!(errIndex instanceof Error)) throw new Error('index swap accepted');
     });
@@ -290,5 +299,109 @@ describe('carrier manifest chunk binding', () => {
             expect(res2).toBe(null);
             expect(err2 instanceof Error).toBe(true);
         });
+    });
+});
+
+describe('Manifest MAC key via Argon2id + HKDF (F-01 batch)', () => {
+    const argonKdf = (saltB64) => ({
+        algo: 'ARGON2ID', passes: 3, memorySize: 65536, parallelism: 1, salt: saltB64
+    });
+    it('createManifest signs with Argon2id-derived MAC key and verifies', async () => {
+        const { bytesToBase64 } = await import('../../src/utils/encoding.js');
+        const { generateSalt } = await import('../../src/information-theory/cryptography/crypto-provider.js');
+        const [salt] = await generateSalt();
+        const [manifest, err] = await createManifest({
+            chunkSetId: 'hkdf-manifest-test', records: [{ startIndex: 0, count: 1, checksum: 42 }], revision: 1,
+            password: 'pw', kdf: argonKdf(bytesToBase64(salt))
+        });
+        expect(err).toBe(null);
+        expect(manifest.kdf.algo).toBe('ARGON2ID');
+        const [ok, vErr] = await verifyManifest(manifest, 'pw');
+        expect(vErr).toBe(null);
+        expect(ok).toBe(true);
+    });
+    it('createManifest rejects below-floor Argon2id kdf parameters', async () => {
+        const { bytesToBase64 } = await import('../../src/utils/encoding.js');
+        const [, err] = await createManifest({
+            chunkSetId: 'hkdf-floor-test', records: [{ index: 0, checksum: 1 }], revision: 0,
+            password: 'pw', kdf: argonKdf(bytesToBase64(new Uint8Array(16).fill(1)))
+                && { algo: 'ARGON2ID', passes: 1, memorySize: 65536, parallelism: 1, salt: bytesToBase64(new Uint8Array(16).fill(1)) }
+        });
+        expect(err instanceof Error).toBe(true);
+    });
+    it('deriveMacKey rejects a legacy PBKDF2 kdf block', async () => {
+        const { deriveMacKey } = await import('../../src/information-theory/steganography/carrier-manifest.js');
+        const [, err] = await deriveMacKey('pw', { algo: 'PBKDF2-SHA256', iterations: 600000, salt: 'AAAAAAAAAAAAAAAAAAAAAA==' });
+        expect(err instanceof Error).toBe(true);
+    });
+});
+describe('F-11: per-carrier range chunk binding', () => {
+    const stripe = (i) => new TextEncoder().encode(`stripe-${i}-payload`);
+    const concat = (...parts) => {
+        const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+        let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
+        return out;
+    };
+    const rangeRecords = () => [
+        { startIndex: 0, count: 2, checksum: crc32(concat(stripe(0), stripe(1))) },
+        { startIndex: 2, count: 1, checksum: crc32(stripe(2)) }
+    ];
+    const stripeRecords = () => [0, 1, 2].map(i => ({ index: i, data: stripe(i) }));
+
+    it('createManifest builds total from range counts and packs 3-tuples', async () => {
+        const m = await buildSample({ records: rangeRecords() });
+        expect(m.total).toBe(3);
+        expect(m.entries).toHaveLength(2);
+        expect(m.entries[0]).toEqual({ startIndex: 0, count: 2, checksum: rangeRecords()[0].checksum });
+        const [packed] = packManifest(m);
+        expect(packed[6]).toEqual([
+            [0, 2, rangeRecords()[0].checksum],
+            [2, 1, rangeRecords()[1].checksum]
+        ]);
+        const [unpacked, err] = unpackManifest(packed);
+        expect(err).toBe(null);
+        expect(unpacked.entries).toEqual(m.entries);
+    });
+
+    it('bindChunkRecords verifies reassembled carrier buffers', async () => {
+        const m = await buildSample({ records: rangeRecords() });
+        const [, err] = bindChunkRecords(stripeRecords(), m);
+        expect(err).toBe(null);
+    });
+
+    it('bindChunkRecords rejects a tampered stripe inside a complete carrier', async () => {
+        const m = await buildSample({ records: rangeRecords() });
+        const records = stripeRecords();
+        records[1] = { index: 1, data: new TextEncoder().encode('stripe-1-TAMPERED') };
+        const [, err] = bindChunkRecords(records, m);
+        expect(err instanceof Error).toBe(true);
+    });
+
+    it('subset mode binds fully-present carriers and skips incomplete ones', async () => {
+        const m = await buildSample({ records: rangeRecords() });
+        const [, errPartial] = bindChunkRecords(stripeRecords().slice(0, 1), m, { subset: true });
+        expect(errPartial).toBe(null);
+        const [, errCarrier] = bindChunkRecords(stripeRecords().slice(0, 2), m, { subset: true });
+        expect(errCarrier).toBe(null);
+        const [, errBad] = bindChunkRecords([{ index: 0, data: stripe(0) }, { index: 1, data: new TextEncoder().encode('bad') }], m, { subset: true });
+        expect(errBad instanceof Error).toBe(true);
+    });
+
+    it('strict mode rejects incomplete stripe sets', async () => {
+        const m = await buildSample({ records: rangeRecords() });
+        const [, err] = bindChunkRecords(stripeRecords().slice(0, 2), m);
+        expect(err instanceof Error).toBe(true);
+    });
+
+    it('F-18: validateManifestStructure rejects malformed ec fields', async () => {
+        const base = await buildSample();
+        const badK = { ...base, ec: { k: 0, n: 3, size: 100 } };
+        expect(validateManifestStructure(badK) instanceof Error).toBe(true);
+        const badOrder = { ...base, ec: { k: 4, n: 3, size: 100 } };
+        expect(validateManifestStructure(badOrder) instanceof Error).toBe(true);
+        const badSize = { ...base, ec: { k: 2, n: 3, size: -1 } };
+        expect(validateManifestStructure(badSize) instanceof Error).toBe(true);
+        const good = { ...base, ec: { k: 2, n: 3, size: 100 } };
+        expect(validateManifestStructure(good)).toBe(null);
     });
 });
