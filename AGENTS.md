@@ -1,8 +1,31 @@
 # Ollie — Steganographic Password Vault (agent notes)
 
+> ⚠️ **PRE-RELEASE — NO USERS, NO LEGACY DATA.** Format changes are free;
+> never build legacy fallbacks, dual-verify paths, or read/write floor
+> splits without explicit approval. Sample vaults regenerate via
+> `scripts/create-sample-vault.mjs`.
+
 > Auto-loaded by pi (and other agents). Keep this compact; deep notes live in
 > `docs/notes/2026-11-23-architecture-map.md`.
 > Repo: `F:/Code/Olli/Ollie` — vanilla JS + JSDoc, no runtime deps (vendored Argon2id only).
+
+## Working mode: interactive, tests-first (non-negotiable)
+
+- **One finding at a time.** Before editing: present evidence (file:line),
+  2–3 fix options with tradeoffs, and flag every assumption. Wait for
+  explicit approval. A batch of file changes for ONE approved finding is OK;
+  a batch of findings is not.
+- **Tests first, every fix.** Write the failing test, show it red, then
+  implement, then show it green. Run the affected test files, then the
+  full suite before moving to the next finding.
+- **Grill every finding.** Run grill rounds (numbered questions,
+  recommendation first, whole frontier per round) until the frontier is
+  empty and the user confirms shared understanding — then act. Facts are
+  the agent's job: look them up, don't ask. Use `ask_question` (batched,
+  one call per round, recommendation marked `recommended: true`) for
+  enumerable decisions when available; prose ❓/➡️ rounds otherwise.
+- **No silent assumptions** about legacy data, metadata budget, performance,
+  or API defaults. If unsure, it's a question, not a decision.
 
 ## What it is
 Client-side encrypted password vault that embeds encrypted vault data into JPEG
