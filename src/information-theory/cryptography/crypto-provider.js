@@ -4,6 +4,42 @@
  */
 
 /**
+ * Fixed-time equality for byte arrays. XOR-accumulates over the longer
+ * length so comparison time does not depend on the first differing byte;
+ * length difference is folded into the accumulator (no early exit).
+ *
+ * @param {Uint8Array} a
+ * @param {Uint8Array} b
+ * @returns {boolean}
+ */
+export function constantTimeEqual(a, b) {
+    if (!(a instanceof Uint8Array) || !(b instanceof Uint8Array)) return false;
+    let diff = a.length ^ b.length;
+    const len = Math.max(a.length, b.length);
+    for (let i = 0; i < len; i++) {
+        diff |= (a[i] || 0) ^ (b[i] || 0);
+    }
+    return diff === 0;
+}
+
+/**
+ * Generates a fresh 16-byte CSPRNG salt.
+ *
+ * @returns {[Uint8Array|null, Error|null]} 16-byte salt tuple
+ */
+export function generateSalt() {
+    try {
+        const [cryptoObj, cryptoErr] = getCrypto();
+        if (cryptoErr) return [null, cryptoErr];
+        const salt = new Uint8Array(16);
+        cryptoObj.getRandomValues(salt);
+        return [salt, null];
+    } catch (e) {
+        return [null, e instanceof Error ? e : new Error(String(e))];
+    }
+}
+
+/**
  * Returns the environment's crypto primitives.
  *
  * @returns {[{subtle: SubtleCrypto, getRandomValues: Function}|null, Error|null]} Tuple of provider or error

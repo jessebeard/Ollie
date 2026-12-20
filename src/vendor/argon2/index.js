@@ -42,29 +42,46 @@ export async function loadArgon2id() {
  */
 export async function deriveArgon2id(options = {}) {
     const rawHasher = await loadArgon2id();
-    const password = typeof options.password === 'string'
-        ? new TextEncoder().encode(options.password)
-        : (options.password instanceof Uint8Array ? options.password : new Uint8Array(0));
+    // Track buffers created locally (from strings) so they can be zeroed
+    // after hashing. Caller-owned Uint8Array buffers are never mutated.
+    const localBuffers = [];
+    const toBytes = (value) => {
+        if (typeof value === 'string') {
+            const encoded = new TextEncoder().encode(value);
+            localBuffers.push(encoded);
+            return encoded;
+        }
+        return value instanceof Uint8Array ? value : new Uint8Array(0);
+    };
+    const password = toBytes(options.password);
+    const salt = toBytes(options.salt);
 
-    const salt = options.salt instanceof Uint8Array
-        ? options.salt
-        : (typeof options.salt === 'string' ? new TextEncoder().encode(options.salt) : new Uint8Array(0));
+    // Format v4.1 parameter floors (spec container-wire-format.md §4).
+    // Work parameters are clamped upward so no weak key ever emerges;
+    // empty password / short salt cannot be clamped and fail closed.
+    // Higher-level entry points (kdf-chain) reject below-floor requests
+    // with tuple errors before reaching here.
+    const passes = Math.max(Number.isInteger(options.passes) ? options.passes : 3, 3);
+    const memorySize = Math.max(Number.isInteger(options.memorySize) ? options.memorySize : 65536, 65536);
+    const parallelism = Math.max(Number.isInteger(options.parallelism) ? options.parallelism : 1, 1);
+    const tagLength = Math.max(Number.isInteger(options.tagLength) ? options.tagLength : 32, 32);
+    if (password.length === 0) throw new Error('argon2id: password must be non-empty');
+    if (salt.length < 8) throw new Error('argon2id: salt must be at least 8 bytes');
 
-    const passes = Number.isInteger(options.passes) ? options.passes : 3;
-    const memorySize = Number.isInteger(options.memorySize) ? options.memorySize : 65536;
-    const parallelism = Number.isInteger(options.parallelism) ? options.parallelism : 1;
-    const tagLength = Number.isInteger(options.tagLength) ? options.tagLength : 32;
-
-    return rawHasher({
-        password,
-        salt,
-        passes,
-        memorySize,
-        parallelism,
-        tagLength,
-        ad: options.ad,
-        secret: options.secret
-    });
+    try {
+        return await rawHasher({
+            password,
+            salt,
+            passes,
+            memorySize,
+            parallelism,
+            tagLength,
+            ad: options.ad,
+            secret: options.secret
+        });
+    } finally {
+        for (const buf of localBuffers) buf.fill(0);
+    }
 }
 
 export default deriveArgon2id;

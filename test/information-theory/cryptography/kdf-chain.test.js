@@ -3,7 +3,6 @@ import { Arbitrary, assertProperty } from '../../utils/pbt.js';
 import {
     hkdfExpand,
     hkdfExtract,
-    deriveStegoKeys,
     deriveCarrierMasterKey,
     deriveEnvelopeKeysV41,
     deriveStegoKeysV41
@@ -52,9 +51,9 @@ describe('Format v4 KDF Chain & HKDF-Expand', () => {
 
     it('deriveStegoKeys derives complete subkey suite from password and salt', async () => {
         const password = 'vault-master-password-123';
-        const salt = new Uint8Array(16).fill(7);
+        const _salt = new Uint8Array(16).fill(7); void _salt;
 
-        const [keys, err] = await deriveStegoKeys(password, salt, { memorySize: 64, passes: 1 });
+        const [keys, err] = await deriveStegoKeysV41(password, new Uint8Array(32).fill(7), new Uint8Array(16).fill(9));
         expect(err).toBe(null);
         expect(keys.masterKey.length).toBe(32);
         expect(keys.aesKey.length).toBe(32);
@@ -72,8 +71,8 @@ describe('Format v4 KDF Chain & HKDF-Expand', () => {
         const salt1 = new Uint8Array(16).fill(1);
         const salt2 = new Uint8Array(16).fill(2);
 
-        const [keys1, err1] = await deriveStegoKeys(password, salt1, { memorySize: 64, passes: 1 });
-        const [keys2, err2] = await deriveStegoKeys(password, salt2, { memorySize: 64, passes: 1 });
+        const [keys1, err1] = await deriveStegoKeysV41(password, salt1, new Uint8Array(16).fill(1));
+        const [keys2, err2] = await deriveStegoKeysV41(password, salt2, new Uint8Array(16).fill(2));
 
         expect(err1).toBe(null);
         expect(err2).toBe(null);
@@ -86,8 +85,8 @@ describe('Format v4 KDF Chain & HKDF-Expand', () => {
         const password = 'determinism-check';
         const salt = new Uint8Array(16).fill(42);
 
-        const [runA] = await deriveStegoKeys(password, salt, { memorySize: 64, passes: 1 });
-        const [runB] = await deriveStegoKeys(password, salt, { memorySize: 64, passes: 1 });
+        const [runA] = await deriveStegoKeysV41(password, salt, new Uint8Array(16).fill(3));
+        const [runB] = await deriveStegoKeysV41(password, salt, new Uint8Array(16).fill(3));
 
         expect(Array.from(runA.masterKey)).toEqual(Array.from(runB.masterKey));
         expect(Array.from(runA.aesKey)).toEqual(Array.from(runB.aesKey));
@@ -97,11 +96,11 @@ describe('Format v4 KDF Chain & HKDF-Expand', () => {
     });
 
     it('fails safely when invalid inputs are provided', async () => {
-        const [keys1, err1] = await deriveStegoKeys('', new Uint8Array(16));
+        const [keys1, err1] = await deriveStegoKeysV41('', new Uint8Array(32));
         expect(keys1).toBe(null);
         expect(err1 instanceof Error).toBe(true);
 
-        const [keys2, err2] = await deriveStegoKeys('password', new Uint8Array(4)); // too short salt
+        const [keys2, err2] = await deriveStegoKeysV41('password', new Uint8Array(4)); // too short carrierSalt
         expect(keys2).toBe(null);
         expect(err2 instanceof Error).toBe(true);
     });
@@ -131,11 +130,11 @@ describe('Format v4 KDF Chain & HKDF-Expand', () => {
         const envelopeSalt2 = new Uint8Array(16).fill(0x02);
 
         // Derive keys for embedding 1
-        const [keys1, err1] = await deriveStegoKeysV41(password, carrierSalt, envelopeSalt1, { memorySize: 64, passes: 1 });
+        const [keys1, err1] = await deriveStegoKeysV41(password, carrierSalt, envelopeSalt1);
         expect(err1).toBe(null);
 
         // Derive keys for embedding 2 on SAME image (same carrierSalt, fresh envelopeSalt)
-        const [keys2, err2] = await deriveStegoKeysV41(password, carrierSalt, envelopeSalt2, { memorySize: 64, passes: 1 });
+        const [keys2, err2] = await deriveStegoKeysV41(password, carrierSalt, envelopeSalt2);
         expect(err2).toBe(null);
 
         // MasterKey and Stego Seeds MUST be invariant for the same image and password
@@ -153,7 +152,7 @@ describe('Format v4 KDF Chain & HKDF-Expand', () => {
         const password = 'carrier-only-password';
         const carrierSalt = new Uint8Array(32).fill(0xBB);
 
-        const [carrierKeys, err] = await deriveCarrierMasterKey(password, carrierSalt, { memorySize: 64, passes: 1 });
+        const [carrierKeys, err] = await deriveCarrierMasterKey(password, carrierSalt);
         expect(err).toBe(null);
         expect(carrierKeys.masterKey.length).toBe(32);
         expect(carrierKeys.stcSeed.length).toBe(32);
@@ -166,5 +165,63 @@ describe('Format v4 KDF Chain & HKDF-Expand', () => {
         expect(envKeys.aesKey.length).toBe(32);
         expect(envKeys.aesIV.length).toBe(12);
         expect(envKeys.prkEnv.length).toBe(32);
+    });
+});
+
+describe('Argon2id parameter floors (F-01)', () => {
+    it('deriveStegoKeys rejects below-floor passes', async () => {
+        const [, err] = await deriveStegoKeysV41('pw', new Uint8Array(32).fill(1), new Uint8Array(16).fill(1), { passes: 1 });
+        expect(err instanceof Error).toBe(true);
+    });
+    it('deriveStegoKeys rejects below-floor memorySize', async () => {
+        const [, err] = await deriveStegoKeysV41('pw', new Uint8Array(32).fill(1), new Uint8Array(16).fill(1), { memorySize: 1024 });
+        expect(err instanceof Error).toBe(true);
+    });
+    it('deriveStegoKeys rejects parallelism 0', async () => {
+        const [, err] = await deriveStegoKeysV41('pw', new Uint8Array(32).fill(1), new Uint8Array(16).fill(1), { parallelism: 0 });
+        expect(err instanceof Error).toBe(true);
+    });
+    it('deriveCarrierMasterKey rejects below-floor memorySize', async () => {
+        const [, err] = await deriveCarrierMasterKey('pw', new Uint8Array(32).fill(1), { memorySize: 64 });
+        expect(err instanceof Error).toBe(true);
+    });
+    it('deriveStegoKeys accepts floor parameters', async () => {
+        const [keys, err] = await deriveStegoKeysV41('pw', new Uint8Array(32).fill(1), new Uint8Array(16).fill(1), { passes: 3, memorySize: 65536, parallelism: 1 });
+        expect(err).toBe(null);
+        expect(keys.masterKey.length).toBe(32);
+    });
+});
+
+describe('Legacy v4 KDF removal (legacy purge)', () => {
+    it('deriveStegoKeys (ollie/v4 label family) is removed', async () => {
+        const mod = await import('../../../src/information-theory/cryptography/kdf-chain.js');
+        expect(mod.deriveStegoKeys).toBe(undefined);
+    });
+});
+describe('F-04: HKDF info fail-closed + envelope thresholds', () => {
+    const prk = new Uint8Array(32).fill(0x42);
+    it('hkdfExpand rejects non-string, non-byte info instead of coercing to empty', async () => {
+        for (const bad of [42, null, {}, [], true]) {
+            const [out, err] = await hkdfExpand(prk, bad, 32);
+            expect(out).toBe(null);
+            expect(err instanceof Error).toBe(true);
+        }
+    });
+    it('hkdfExpand accepts string and Uint8Array info, rejects short PRK', async () => {
+        const [, errStr] = await hkdfExpand(prk, 'label', 32);
+        expect(errStr).toBe(null);
+        const [, errBytes] = await hkdfExpand(prk, new TextEncoder().encode('label'), 32);
+        expect(errBytes).toBe(null);
+        const [, errShort] = await hkdfExpand(new Uint8Array(15), 'label', 32);
+        expect(errShort instanceof Error).toBe(true);
+    });
+    it('deriveEnvelopeKeysV41 requires 32-byte masterKey and 16-byte envelopeSalt', async () => {
+        const [, errKey] = await deriveEnvelopeKeysV41(new Uint8Array(16), new Uint8Array(16));
+        expect(errKey instanceof Error).toBe(true);
+        const [, errSalt] = await deriveEnvelopeKeysV41(new Uint8Array(32), new Uint8Array(8));
+        expect(errSalt instanceof Error).toBe(true);
+        const [keys, err] = await deriveEnvelopeKeysV41(new Uint8Array(32), new Uint8Array(16));
+        expect(err).toBe(null);
+        expect(keys.aesKey.length).toBe(32);
     });
 });

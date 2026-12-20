@@ -36,6 +36,28 @@ export function getKdfPool() {
 const HASH_LEN = 32; // SHA-256 digest length
 
 /**
+ * Argon2id parameter floors (spec §4). Returns an Error when a caller
+ * explicitly requests below-floor work. The vendor wrapper clamps as a
+ * last resort; this entry point fails closed so callers learn their
+ * request was invalid.
+ *
+ * @param {Object} options
+ * @returns {Error|null}
+ */
+function validateKdfFloors(options) {
+    if (options.passes !== undefined && (!Number.isInteger(options.passes) || options.passes < 3)) {
+        return new Error(`kdf-chain: passes ${options.passes} below floor of 3`);
+    }
+    if (options.memorySize !== undefined && (!Number.isInteger(options.memorySize) || options.memorySize < 65536)) {
+        return new Error(`kdf-chain: memorySize ${options.memorySize} KiB below floor of 65536 KiB (64 MiB)`);
+    }
+    if (options.parallelism !== undefined && (!Number.isInteger(options.parallelism) || options.parallelism < 1)) {
+        return new Error(`kdf-chain: parallelism ${options.parallelism} below floor of 1`);
+    }
+    return null;
+}
+
+/**
  * RFC 5869 HKDF-Expand using HMAC-SHA-256.
  *
  * @param {Uint8Array} prk - Pseudorandom key (master key, min 32 bytes)
@@ -118,6 +140,8 @@ export async function deriveCarrierMasterKey(password, carrierSalt, options = {}
     if (!(carrierSalt instanceof Uint8Array) || carrierSalt.length < 16) {
         return [null, new Error('kdf-chain: carrierSalt must be at least 16 bytes')];
     }
+    const kdfErr = validateKdfFloors(options);
+    if (kdfErr) return [null, kdfErr];
 
     try {
         const kdfPayload = {
@@ -163,10 +187,10 @@ export async function deriveCarrierMasterKey(password, carrierSalt, options = {}
  * @returns {Promise<[{prkEnv: Uint8Array, aesKey: Uint8Array, aesIV: Uint8Array}|null, Error|null]>}
  */
 export async function deriveEnvelopeKeysV41(masterKey, envelopeSalt) {
-    if (!(masterKey instanceof Uint8Array) || masterKey.length < 16) {
+    if (!(masterKey instanceof Uint8Array) || masterKey.length < 32) {
         return [null, new Error('kdf-chain: masterKey must be at least 16 bytes')];
     }
-    if (!(envelopeSalt instanceof Uint8Array) || envelopeSalt.length < 8) {
+    if (!(envelopeSalt instanceof Uint8Array) || envelopeSalt.length < 16) {
         return [null, new Error('kdf-chain: envelopeSalt must be at least 8 bytes')];
     }
 

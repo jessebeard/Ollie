@@ -10,12 +10,15 @@
  * Canonical serialization (section 6.3 of container-wire-format.md) fixes
  * key order so MAC input is byte-stable across implementations:
  *   format, version, chunkSetId, total, revision, created,
- *   entries[{index, checksum}], share?, kdf{algo, iterations, salt}
+ *   entries[{startIndex, count, checksum}], share?, kdf{algo, iterations, salt}
  * The `mac` field never covers itself.
  */
-import { KeyDerivation } from '../cryptography/pbkdf2.js';
+import { generateSalt } from '../cryptography/crypto-provider.js';
 import { importHmacKey, signBytes, verifyBytes } from '../cryptography/hmac.js';
+import { deriveArgon2id } from '../../vendor/argon2/index.js';
+import { hkdfExpand } from '../cryptography/kdf-chain.js';
 import { bytesToBase64, base64ToBytes, utf8ToBytes } from '../../utils/encoding.js';
+import { crc32 } from '../../utils/crc32.js';
 
 export const MANIFEST_FORMAT = 'ollie-manifest';
 export const MANIFEST_VERSION = 1;
@@ -28,8 +31,9 @@ export const MANIFEST_VERSION = 1;
  * [3]  total       - total chunk count (uint32)
  * [4]  revision    - revision number (uint32)
  * [5]  created     - ISO 8601 string or numeric timestamp
- * [6]  entries     - Array of [index: number, checksum: number] tuples
- * [7]  kdf         - [algo: string, iterations: number, salt: string] | null
+ * [6]  entries     - Array of [startIndex: number, count: number, checksum: number] tuples
+ *                    (one per carrier; ranges partition [0, total))
+ * [7]  kdf         - [algo: string, passes: number, memorySize: number, parallelism: number, salt: string] | null
  * [8]  ec          - [k: number, n: number, size: number] | null
  * [9]  shares      - Array of [index: number, threshold: number, data: string] | null
  * [10] mac         - HMAC-SHA256 base64 string | null
@@ -48,9 +52,15 @@ export const MANIFEST_TUPLE_MAC = 10;
 export const MANIFEST_TUPLE_LENGTH = 11;
 export const MANIFEST_CORE_TUPLE_LENGTH = 10;
 
-// Mirrors the wire-format spec section 3.2 KDF iteration bounds.
-const MIN_KDF_ITERATIONS = 50000;
-const MAX_KDF_ITERATIONS = 10000000;
+// Manifest MAC keys derive via HKDF-Expand from an Argon2id master key
+// (no separate PBKDF2 floor: a cheap manifest KDF would be an offline
+// password-guessing oracle 12x cheaper than the vault key). Floors mirror
+// the Argon2id spec defaults.
+const MANIFEST_KDF_ALGO = 'ARGON2ID';
+const MANIFEST_KDF_INFO = 'ollie/v4.1/manifest-mac';
+const MIN_PASSES = 3;
+const MIN_MEMORY_SIZE = 65536;
+const MIN_PARALLELISM = 1;
 
 function isUint32(v) {
     return Number.isInteger(v) && v >= 0 && v <= 0xFFFFFFFF;
@@ -217,33 +227,63 @@ export function unpackManifest(input) {
 }
 
 /**
- * Derives the manifest MAC key from the master password and the manifest's
- * own recorded KDF parameters (dedicated salt; separate from KEK derivation).
+ * Derives the manifest MAC key from the master password: Argon2id master
+ * key under the manifest's dedicated salt, then HKDF-Expand domain
+ * separation. Manifest MAC uses Argon2id + HKDF; there is no separate PBKDF2 floor to attack.
  *
  * @param {string} password
- * @param {{algo: string, iterations: number, salt: string}} kdf
+ * @param {{algo: string, passes: number, memorySize: number, parallelism: number, salt: string}} kdf
  * @returns {Promise<[CryptoKey|null, Error|null]>}
  */
 export async function deriveMacKey(password, kdf) {
     if (typeof password !== 'string' || password.length === 0) {
         return [null, new Error('deriveMacKey: password required')];
     }
-    if (!kdf || typeof kdf !== 'object' || !kdf.salt || !kdf.iterations) {
-        return [null, new Error('deriveMacKey: malformed kdf parameters')];
-    }
+    const kdfErr = validateManifestKdf(kdf);
+    if (kdfErr) return [null, kdfErr];
 
     const [saltBytes, saltErr] = base64ToBytes(kdf.salt);
     if (saltErr || !saltBytes) {
         return [null, saltErr || new Error('deriveMacKey: invalid salt')];
     }
 
-    const [raw, rawErr] = await KeyDerivation.deriveRawBits(password, saltBytes, {
-        iterations: kdf.iterations,
-        bits: 256
-    });
-    if (rawErr || !raw) return [null, rawErr || new Error('deriveMacKey: derivation failed')];
+    let masterKey;
+    try {
+        masterKey = await deriveArgon2id({
+            password,
+            salt: saltBytes,
+            passes: kdf.passes,
+            memorySize: kdf.memorySize,
+            parallelism: kdf.parallelism,
+            tagLength: 32
+        });
+    } catch (e) {
+        return [null, e instanceof Error ? e : new Error(String(e))];
+    }
+    if (!(masterKey instanceof Uint8Array) || masterKey.length !== 32) {
+        return [null, new Error('deriveMacKey: master key derivation failed')];
+    }
+
+    const [raw, hkdfErr] = await hkdfExpand(masterKey, MANIFEST_KDF_INFO, 32);
+    if (hkdfErr || !raw) return [null, hkdfErr || new Error('deriveMacKey: HKDF expansion failed')];
 
     return await importHmacKey(raw);
+}
+
+/**
+ * Validates a manifest KDF block (Argon2id parameters + dedicated salt).
+ * @param {Object} kdf
+ * @returns {Error|null}
+ */
+function validateManifestKdf(kdf) {
+    if (!kdf || typeof kdf !== 'object' || kdf.algo !== MANIFEST_KDF_ALGO ||
+        !Number.isInteger(kdf.passes) || kdf.passes < MIN_PASSES ||
+        !Number.isInteger(kdf.memorySize) || kdf.memorySize < MIN_MEMORY_SIZE ||
+        !Number.isInteger(kdf.parallelism) || kdf.parallelism < MIN_PARALLELISM ||
+        !isNonEmptyString(kdf.salt, 64)) {
+        return new Error('manifest: malformed kdf block');
+    }
+    return null;
 }
 
 /**
@@ -455,10 +495,10 @@ export async function createManifest(spec) {
             format: MANIFEST_FORMAT,
             version: MANIFEST_VERSION,
             chunkSetId: spec.chunkSetId,
-            total: records.length,
+            total,
             revision: spec.revision,
             created: spec.created !== undefined ? spec.created : new Date().toISOString(),
-            entries: records.map(r => ({ index: r.index, checksum: r.checksum }))
+            entries: records.map(r => ({ startIndex: r.startIndex, count: r.count, checksum: r.checksum }))
         };
         if (spec.ec !== undefined) {
             unsigned.ec = { k: spec.ec.k, n: spec.ec.n, size: spec.ec.size };
