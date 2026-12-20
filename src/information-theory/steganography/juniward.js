@@ -170,7 +170,7 @@ export function calculateJUniwardCosts(blocks, qTable = DEFAULT_Q_TABLE, options
     const workDequant2D = new Float32Array(64);
 
     const uniformPRNG = options.costSeed ? createUniformPRNG(options.costSeed) : null;
-    const lambda = options.lambda !== undefined ? options.lambda : 0.01;
+    const lambda = options.lambda !== undefined ? options.lambda : 0.3;
 
     const yBlockCount = options.yBlockCount !== undefined ? options.yBlockCount : totalBlocks;
     const chromaPenalty = options.chromaPenalty !== undefined ? options.chromaPenalty : 4.0;

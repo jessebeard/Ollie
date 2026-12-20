@@ -186,10 +186,10 @@ export async function deriveCarrierMasterKey(password, carrierSalt, options = {}
  */
 export async function deriveEnvelopeKeysV41(masterKey, envelopeSalt) {
     if (!(masterKey instanceof Uint8Array) || masterKey.length < 32) {
-        return [null, new Error('kdf-chain: masterKey must be at least 16 bytes')];
+        return [null, new Error('kdf-chain: masterKey must be at least 32 bytes')];
     }
     if (!(envelopeSalt instanceof Uint8Array) || envelopeSalt.length < 16) {
-        return [null, new Error('kdf-chain: envelopeSalt must be at least 8 bytes')];
+        return [null, new Error('kdf-chain: envelopeSalt must be at least 16 bytes')];
     }
 
     try {

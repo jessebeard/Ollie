@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<detailed-outline version="2.0" generated-at="2026-12-20T17:32:42.194Z" commit="5cf66f6" sources="src/specs/outline.xml" policy="target=700 max=1000 files=8">
+<detailed-outline version="2.0" generated-at="2026-12-20T21:39:56.660Z" commit="fe6ebe0" sources="src/specs/outline.xml" policy="target=700 max=1000 files=8">
   <provenance>
-    <generated-at>2026-12-20T17:32:42.194Z</generated-at>
-    <commit>5cf66f6</commit>
+    <generated-at>2026-12-20T21:39:56.660Z</generated-at>
+    <commit>fe6ebe0</commit>
     <source>src/specs/outline.xml</source>
     <policy>target=700 max=1000 files=8</policy>
     <files>84 (82 documented + 2 summary-only)</files>
-    <loc>15766 readable</loc>
+    <loc>15776 readable</loc>
     <exports>283</exports>
   </provenance>
 
@@ -3573,286 +3573,295 @@
 
   <!-- batch-11 · information-theory · 2 file(s) -->
   <file name="batch-embedder.js" path="src/information-theory/steganography/batch-embedder.js" loc="501">
-      <module-summary>BatchEmbedder is the multi-carrier embedding orchestrator for the steganography layer. It normalizes a set of supplied images to JPEG, measures each carrier capacity through the worker carrier pool, seals the input payload once under a threshold secret-sharing envelope, erasure-codes the sealed envelope with Cauchy coding, distributes the coded stripes across carriers according to a capacity-aware allocation plan, optionally builds a password-signed per-carrier manifest carrying key shares, and finally embeds each carrier portion in parallel through carrier-salt key derivation, opaque sealing, and worker transcoding. It is the bridge between the vault layer above it and the stego engine, opaque container, payload serializer, and cryptography layers below it, and it reports all predictable failures as result tuples rather than throwing.</module-summary>
+      <module-summary>BatchEmbedder is the multi-carrier embedding orchestrator in the steganography layer. It normalizes a set of user-supplied image files to JPEG bytes, scans each carrier for usable capacity through the carrier pool, plans a Cauchy erasure allocation over those capacities, seals the payload once under a threshold secret-sharing envelope, erasure-codes the sealed envelope into stripes distributed across carriers, optionally builds a password-signed carrier manifest carrying per-carrier key shares, and then embeds each carrier portion through the opaque-container and stego-engine pipeline. It also exposes a capacity-estimation helper and a legacy-style sequential allocator, but the current embed path is capacity-aware and erasure-based so any threshold number of recovered carriers can reconstruct the vault.</module-summary>
       <imports>
-        <import from="./chunk-manager.js">Provides the ChunkManager, which generates chunk identifiers and computes checksums used for chunk metadata and manifest range records.</import>
-        <import from="./carrier-manifest.js">Provides createManifest, which signs and builds the authenticated carrier manifest, and deriveMacKey, which derives the HMAC key used to sign it.</import>
-        <import from="../cryptography/pbkdf2.js">Provides KeyDerivation, used to generate the fresh salt shared by the batch manifest key-derivation parameters.</import>
-        <import from="../../utils/encoding.js">Provides bytesToBase64, used to encode manifest key-derivation salt and secret shares for inclusion in manifests.</import>
-        <import from="../../codec/carrier-pool.js">Provides getCarrierPool, the worker pool used to scan capacities, compute carrier salts, and transcode-embed carriers off the main thread.</import>
-        <import from="../../codec/encoder.js">Provides JpegEncoder, used in browsers to re-encode non-JPEG images to JPEG after drawing them to a canvas.</import>
-        <import from="./stego-engine.js">Provides StegoEngine, whose capacity calculation backs the static container-mode capacity entry point.</import>
-        <import from="./opaque-container.js">Provides sealOpaque, which seals the serialized carrier payload under the per-carrier master key.</import>
-        <import from="./stego-payload.js">Provides serializePayloadV41, which frames carrier chunk data with metadata into the version 4.1 payload format.</import>
-        <import from="../../utils/logger.js">Provides the shared logger for debug, warning, and error reporting during normalization, scanning, and embedding.</import>
+        <import from="./chunk-manager.js">ChunkManager, which generates chunk identifiers and computes checksums for packed carrier buffers and manifest records.</import>
+        <import from="./carrier-manifest.js">createManifest, which builds a signed manifest block from a specification, and deriveMacKey, which derives the ephemeral HMAC key used to sign manifests from a password and shared key-derivation parameters.</import>
+        <import from="../cryptography/crypto-provider.js">generateSalt, which produces fresh random salt bytes for the shared manifest key-derivation parameters.</import>
+        <import from="../../utils/encoding.js">bytesToBase64, which encodes raw salt and share bytes into the base64 form required by manifest structures.</import>
+        <import from="../../codec/carrier-pool.js">getCarrierPool, which returns the worker-backed carrier pool used for capacity scanning, carrier-salt computation, and transcode embedding, with a synchronous fallback handler when multithreading is disabled.</import>
+        <import from="../../codec/encoder.js">JpegEncoder, which re-encodes browser-decoded non-JPEG images to JPEG bytes when a JPEG encoder is needed on the fallback path.</import>
+        <import from="./stego-engine.js">StegoEngine, which provides the shared single source of truth for carrier capacity calculation in container mode.</import>
+        <import from="./opaque-container.js">sealOpaque, which seals a serialized carrier payload under the password-derived carrier master key before embedding.</import>
+        <import from="./stego-payload.js">serializePayloadV41, which serializes chunk data together with its metadata into the version 4.1 payload framing.</import>
+        <import from="../../utils/logger.js">logger, which records debug, warning, and error diagnostics throughout normalization, scanning, planning, and embedding.</import>
       </imports>
       <variables>
-        <variable name="CHUNK_SAFETY_FACTOR">Holds the fraction, eight tenths, of a carrier scanned capacity that legacy allocation treats as safely usable. It reserves headroom so metadata growth or shrinkage retries never ask a carrier to hold more than it verifiably can.</variable>
+        <variable name="CHUNK_SAFETY_FACTOR">A constant of 0.8 representing the fraction of a carrier's scanned capacity actually used for payload in the sequential allocator. The twenty percent headroom absorbs metadata growth and retry shrinkage so a carrier is never asked to hold more than it verifiably can.</variable>
       </variables>
       <functions>
         <function name="BatchEmbedder" kind="class" signature="export class BatchEmbedder" returns="BatchEmbedder instance" line="18">
-          <description>The exported class that embeds one payload across many JPEG carriers, combining normalization, capacity scanning, threshold sealing, erasure coding, optional signed manifests, and parallel per-carrier embedding.</description>
-          <algorithm>It holds no instance state. All work happens in its static capacity helpers and instance methods, which proceed through normalization, capacity analysis, plan-driven sealing and coding, manifest construction, and concurrent embedding tasks, returning result tuples throughout.</algorithm>
-          <internal-variables>
-            <none/>
-          </internal-variables>
-          <api-notes>Consumers instantiate it once per batch operation and call embed. Static helpers may be called without an instance. The class never throws for predictable failures; its methods return two-element result tuples.</api-notes>
+          <description>Defines the multi-carrier batch embedding class, grouping the capacity-estimation template, the capacity calculation delegate, the asynchronous embed pipeline, and the sequential allocation helper under one public entry point.</description>
+          <algorithm>The class itself holds no instance state and is defined purely as a container for static helpers and instance methods. Static members provide capacity metadata and capacity calculation without requiring an instance, while the instance methods perform normalization, scanning, planning, sealing, erasure coding, manifest creation, and per-carrier embedding, reporting predictable failures through result tuples instead of throwing.</algorithm>
+          <internal-variables><none/></internal-variables>
+          <api-notes>Callers instantiate the class once and call embed with data, image files, options, and an optional progress callback. Static helpers can be called on the class directly. The class depends on worker pool services and dynamically imported secret-sharing and key-derivation modules, and it fails closed when a password is absent.</api-notes>
         </function>
-        <function name="BatchEmbedder.CAPACITY_METADATA_TEMPLATE" kind="export" signature="static CAPACITY_METADATA_TEMPLATE()" returns="Object" line="27">
-          <description>Returns an upper-bound template of per-chunk container metadata used when estimating capacity.</description>
-          <algorithm>It constructs and returns a plain object with deliberately oversized placeholder values for the filename, chunk identity and counts, checksum, original length, and block count, so any real metadata serialization stays at or below the estimated size.</algorithm>
-          <internal-variables>
-            <none/>
-          </internal-variables>
-          <api-notes>Callers rely on the template never serializing smaller than real embed-time metadata, otherwise capacity estimates would overshoot. It is a static helper intended for capacity estimation paths rather than for writing actual chunk metadata.</api-notes>
+        <function name="BatchEmbedder.CAPACITY_METADATA_TEMPLATE" kind="export" signature="static CAPACITY_METADATA_TEMPLATE()" returns="{Object}" line="27">
+          <description>Returns an upper-bound template of the per-chunk container metadata used for capacity estimation, with deliberately oversized field values so the estimate never undercounts real metadata.</description>
+          <algorithm>It returns a fresh object literal each call with a placeholder filename, a chunk descriptor using a maximum-length identifier and maximal index and total values, a maximal unsigned checksum, and maximal original-length and block-count values. Because every numeric field is set to its largest plausible value, serializing this template is at least as large as serializing the real metadata written at embed time.</algorithm>
+          <internal-variables><none/></internal-variables>
+          <api-notes>Capacity estimation callers use this template to reserve enough space for metadata. Returning a fresh object prevents callers from mutating shared state. The template is an estimation bound, not data that is ever embedded.</api-notes>
         </function>
-        <function name="BatchEmbedder.calculateCarrierCapacity" kind="export" signature="static calculateCarrierCapacity(blocks, opts = {}, _extraMetadata = {})" returns="number" line="46">
-          <description>Single source of truth for container-mode carrier capacity, delegating to the stego engine.</description>
-          <algorithm>It forwards the decoded blocks and options directly to the stego engine capacity calculation and returns the resulting byte capacity, ignoring any extra metadata argument supplied by the caller.</algorithm>
-          <internal-variables>
-            <none/>
-          </internal-variables>
-          <api-notes>Both the batch embedder and capacity scanners must use this entry point so estimates agree. The unused extra-metadata parameter exists for caller compatibility and does not affect the computed capacity.</api-notes>
+        <function name="BatchEmbedder.calculateCarrierCapacity" kind="export" signature="static calculateCarrierCapacity(blocks, opts = {}, _extraMetadata = {})" returns="{number}" line="46">
+          <description>Computes the capacity in bytes available for payload on a carrier in container mode, delegating to the stego engine so batch embedding and capacity scanning share one definition.</description>
+          <algorithm>It forwards the supplied blocks and options directly to StegoEngine.calculateCapacity and returns the resulting number unchanged. The extra-metadata parameter is accepted for call-site compatibility but is not forwarded, preserving the engine as the single source of truth.</algorithm>
+          <internal-variables><none/></internal-variables>
+          <api-notes>Both the batch embedder and the capacity scanner must use this method so their capacity figures agree. It is synchronous and returns a plain number rather than a result tuple.</api-notes>
         </function>
         <function name="BatchEmbedder.embed" kind="async" signature="async embed(data, imageFiles, options = {}, onProgress = null)" returns="Promise&lt;[Array&lt;{name: string, data: Uint8Array, sourceIndex: number}&gt;|null, Error|null]&gt;" line="66">
-          <description>Embeds data across multiple images with capacity-aware chunking, threshold sealing, erasure coding, optional signed manifests, and parallel worker embedding.</description>
-          <algorithm>First it rejects password-less calls, then normalizes each input by reusing original JPEG bytes or, in a browser, loading other images through an object URL and canvas and re-encoding them with JpegEncoder. Next it scans every normalized carrier concurrently through the carrier pool to sum capacities and fails when the payload exceeds the total. It then plans erasure allocation from those capacities, seals the payload once with threshold secret sharing, flattens the envelope into initialization vector, ciphertext, and commitment bytes, Cauchy-codes it into stripes, and packs stripes and matching shares into per-carrier buffers with range metadata. If a manifest is requested it derives a fresh shared key-derivation salt and a single ephemeral HMAC key and builds one signed manifest per participating carrier holding range checksums and that carrier shares. Finally it embeds each carrier concurrently: serializing the version 4.1 payload, computing the carrier salt in a worker without exposing the password, deriving carrier keys and a hexadecimal STC seed, sealing the payload opaquely, and transcoding through the pool, returning named output files in order.</algorithm>
+          <description>Embeds data across multiple image carriers with capacity-aware erasure coding, optionally signing a password-authenticated carrier manifest that carries the threshold key shares.</description>
+          <algorithm>It first rejects password-less calls, then normalizes every input file to JPEG bytes, keeping original JPEG bytes on a lossless path and converting other formats through the browser image and canvas pipeline or a JPEG encoder, failing the whole batch on the first normalization error. It then scans all normalized carriers in parallel through the worker pool to obtain per-carrier capacities, rejecting when total capacity is below the data length, and plans an erasure allocation from those capacities using a dynamic import of the Cauchy planner. It seals the payload once under a threshold secret-sharing envelope, concatenates the initialization vector, ciphertext, and commitment into an envelope buffer, and erasure-codes that envelope into equal-length stripes. It slices the coded stripes and matching Shamir shares into per-carrier packed buffers with global stripe ranges, then, when a manifest is requested, generates a shared salt, derives one ephemeral MAC key from the password, and creates one signed manifest block per carrier carrying its range checksums and shares. Finally it embeds each carrier portion concurrently: building v4.1 metadata, serializing the payload, computing the carrier salt in a worker so the password never leaves the main thread, deriving carrier keys, sealing the payload opaquely, and transcoding it into the carrier through the pool, returning the produced steganographic files or the first failure.</algorithm>
           <internal-variables>
-            <variable name="isBrowser">Boolean detecting whether window and Image exist, which decides whether non-JPEG inputs can be converted or must be rejected in Node.</variable>
-            <variable name="normalizedImages">Accumulates one record per input holding the original file, normalized JPEG bytes, and original and normalized sizes.</variable>
-            <variable name="arrayBuffer">The raw bytes of the current input file read asynchronously before the JPEG magic check.</variable>
-            <variable name="originalBytes">A byte view of the input file used to test for the JPEG signature and, when present, reuse the bytes losslessly.</variable>
-            <variable name="isJpeg">Boolean reporting whether the first two bytes match the JPEG magic.</variable>
-            <variable name="jpegBytes">The JPEG byte representation produced either by reusing the original or by canvas re-encoding.</variable>
-            <variable name="imageData">Pixel data extracted from the canvas for non-JPEG inputs in the browser path.</variable>
-            <variable name="img">The browser Image element used to decode a non-JPEG input before drawing it.</variable>
-            <variable name="url">The temporary object URL for the input file, revoked after decoding.</variable>
-            <variable name="canvas">The offscreen canvas sized to the decoded image for re-encoding.</variable>
-            <variable name="ctx">The two-dimensional canvas context used to draw the decoded image.</variable>
-            <variable name="encoder">A JpegEncoder instance created only for the non-JPEG browser conversion path.</variable>
-            <variable name="imageCapacities">Accumulates successful per-carrier scan results with file, bytes, capacity, and original index.</variable>
-            <variable name="totalCapacity">Running sum of all scanned carrier capacities, checked against the payload length.</variable>
-            <variable name="pool">The shared carrier pool used for capacity scans, carrier-salt computation, and transcoding.</variable>
-            <variable name="eccProfile">The selected error-correction profile, defaulting to Medium.</variable>
-            <variable name="useEcc">Boolean indicating error correction is enabled, which is true unless explicitly disabled.</variable>
-            <variable name="capacityOpts">Options forwarded to capacity scans carrying the ECC setting, profile, and encrypted flag.</variable>
-            <variable name="extraMetadata">Caller filename metadata merged into capacity scans when a filename option is present.</variable>
-            <variable name="scanTasks">Parallel scan jobs, one per normalized image, each slicing a transferable buffer and dispatching or falling back for capacity.</variable>
-            <variable name="scanResults">The awaited scan outcomes, checked in order so the first error aborts the batch.</variable>
-            <variable name="bufferSlice">A detached copy of the JPEG bytes sliced from the input buffer so it can be transferred to a worker.</variable>
-            <variable name="payloadBytes">A byte view over the sliced buffer sent to the capacity scan task.</variable>
-            <variable name="isMultithreaded">Boolean choosing worker dispatch over the synchronous fallback handler, defaulting to multithreaded unless explicitly disabled.</variable>
-            <variable name="margin">Safety margin in bytes reserved during allocation planning, taken from options with a default of 64.</variable>
-            <variable name="capacities">The plain list of per-carrier capacities passed to the erasure allocation planner.</variable>
-            <variable name="plan">The allocation plan holding threshold count, total block count, stripe size, and per-carrier counts.</variable>
-            <variable name="planErr">Error tuple member from planning, used to report why a carrier set cannot host the vault.</variable>
-            <variable name="k">The reconstruction threshold taken from the plan, used for sealing and coding.</variable>
-            <variable name="totalBlocks">The total number of coded blocks taken from the plan.</variable>
-            <variable name="sealed">The threshold-sealed payload holding the envelope and one secret share per block.</variable>
-            <variable name="sealErr">Error tuple member from threshold sealing.</variable>
-            <variable name="envelopeBytes">The flattened envelope laid out as initialization vector, then ciphertext, then commitment.</variable>
-            <variable name="envelopeSize">The total envelope byte length, recorded in chunk metadata and manifest erasure parameters.</variable>
-            <variable name="codedChunks">The Cauchy-coded chunks produced from the envelope bytes.</variable>
-            <variable name="codeErr">Error tuple member from erasure coding.</variable>
-            <variable name="singleBlockLen">The common length of every coded chunk, used to pack consecutive blocks contiguously.</variable>
-            <variable name="chunkId">A freshly generated identifier shared by all carriers in this batch.</variable>
-            <variable name="carrierItems">Accumulates per-carrier embedding work items holding image info, packed chunk bytes, range metadata, and shares.</variable>
-            <variable name="blockOffset">Running global stripe offset advanced by each carrier count while slicing coded chunks and shares.</variable>
-            <variable name="info">The current capacity record during the per-carrier packing loop.</variable>
-            <variable name="count">The number of coded blocks allocated to the current carrier by the plan.</variable>
-            <variable name="carrierBlocks">The slice of coded chunks belonging to the current carrier.</variable>
-            <variable name="carrierShares">The slice of secret shares aligned with the current carrier blocks.</variable>
-            <variable name="carrierBytes">A single contiguous buffer packing the carrier blocks side by side.</variable>
-            <variable name="chunkMeta">Range metadata for the carrier recording start index, count, index, total, threshold, stripe size, and payload size.</variable>
-            <variable name="manifestBlocks">Null unless a manifest was requested, in which case it holds one signed manifest per carrier in embedding order.</variable>
-            <variable name="records">Per-carrier range records for the manifest, each carrying start index, count, and checksum of the packed carrier buffer.</variable>
-            <variable name="setSalt">A freshly generated salt shared by all manifest key-derivation parameters.</variable>
-            <variable name="setSaltErr">Error tuple member from salt generation.</variable>
-            <variable name="sharedKdf">The Argon2id key-derivation parameters, including the base64 salt, shared by the batch manifests.</variable>
-            <variable name="created">The ISO timestamp stamped on every manifest in the batch.</variable>
-            <variable name="macKey">The single ephemeral HMAC key derived once for the entire batch and collected after embedding finishes.</variable>
-            <variable name="macKeyErr">Error tuple member from MAC key derivation.</variable>
-            <variable name="manifestSpec">The specification for one carrier manifest, including shares and, for a single share, a singular share field.</variable>
-            <variable name="manifest">The signed manifest produced for the current carrier.</variable>
-            <variable name="manifestErr">Error tuple member from manifest creation.</variable>
-            <variable name="embeddingTasks">Parallel per-carrier embedding jobs that serialize, salt, derive keys, seal, and transcode.</variable>
-            <variable name="carrierItem">The current work item destructured into image info, chunk data, and chunk metadata.</variable>
-            <variable name="metadata">The version 4.1 payload metadata carrying filename, chunk metadata, checksum, and optionally the manifest.</variable>
-            <variable name="carrierPayload">The serialized version 4.1 payload for the carrier.</variable>
-            <variable name="serErr">Error tuple member from payload serialization, rethrown as a task error.</variable>
-            <variable name="saltBuf">A sliced copy of the carrier JPEG bytes transferable to the carrier-salt worker.</variable>
-            <variable name="carrierSalt">The carrier salt returned by the worker, keeping the password on the main thread.</variable>
-            <variable name="saltErr">Error tuple member from carrier-salt computation.</variable>
-            <variable name="carrierKeys">The derived master key and STC seed for the current carrier.</variable>
-            <variable name="kdfErr">Error tuple member from carrier master-key derivation.</variable>
-            <variable name="stcSeed">The hex string form of the carrier STC seed passed to transcoding.</variable>
-            <variable name="sealedWire">The opaque-sealed wire bytes for the carrier payload.</variable>
-            <variable name="transcodeOpts">Transcoding options carrying metadata, sealed wire bytes, and the STC seed.</variable>
-            <variable name="encodedBytes">The embedded JPEG bytes produced by transcoding.</variable>
-            <variable name="transErr">Error tuple member from transcoding.</variable>
-            <variable name="jpegBuf">A sliced transferable copy of the carrier JPEG bytes for the worker path.</variable>
-            <variable name="chunkBuf">A sliced transferable copy of the carrier chunk bytes for the worker path.</variable>
-            <variable name="results">The awaited embedding results returned on success with a completion progress report.</variable>
+            <variable name="isBrowser">A boolean recording whether a browser window and Image constructor are available, deciding whether non-JPEG inputs can be converted through canvas or must be rejected in Node.</variable>
+            <variable name="normalizedImages">The accumulated list of processed inputs, each holding the original file, its JPEG bytes, and original and normalized sizes, built in input order during normalization.</variable>
+            <variable name="arrayBuffer">The raw byte buffer read from one input file during its normalization attempt.</variable>
+            <variable name="originalBytes">The file bytes viewed as a byte array, used first to detect a JPEG magic header.</variable>
+            <variable name="isJpeg">A boolean reporting whether the first two bytes match the JPEG signature, selecting the lossless keep-original path.</variable>
+            <variable name="jpegBytes">The JPEG representation of one input, either the original bytes or freshly encoded bytes, stored in the normalized entry.</variable>
+            <variable name="imageData">The decoded pixel data produced by drawing a browser-loaded image onto a canvas, fed to the JPEG encoder for non-JPEG inputs.</variable>
+            <variable name="img">The browser Image element used to load a non-JPEG file before drawing it to canvas.</variable>
+            <variable name="url">The temporary object URL created for the file passed to the image element and revoked after loading.</variable>
+            <variable name="canvas">The offscreen canvas sized to the loaded image, used to rasterize it into image data.</variable>
+            <variable name="ctx">The two-dimensional canvas context used to draw the loaded image.</variable>
+            <variable name="encoder">A JPEG encoder instance used to convert decoded image data back to JPEG bytes outside the browser path.</variable>
+            <variable name="file">The current input file being normalized inside the per-file loop.</variable>
+            <variable name="i">The loop index over input files during normalization and over scan results and carriers during later phases.</variable>
+            <variable name="imageCapacities">The ordered list of scan results carrying each carrier's file, JPEG bytes, measured capacity, and original index.</variable>
+            <variable name="totalCapacity">The running sum of all scanned carrier capacities, compared against the data length before planning.</variable>
+            <variable name="pool">The carrier worker pool obtained once for scanning, carrier-salt computation, and embedding dispatch.</variable>
+            <variable name="eccProfile">The effective error-correction profile from the options, defaulting to Medium when unspecified.</variable>
+            <variable name="useEcc">A boolean derived from the ecc option, defaulting to enabled, included in capacity-scan options.</variable>
+            <variable name="capacityOpts">The options object passed to capacity scans, combining ECC settings and a flag that encryption is in use because a password is present.</variable>
+            <variable name="extraMetadata">Caller metadata merged over defaults for capacity scanning, carrying the requested filename when one was supplied.</variable>
+            <variable name="scanTasks">Parallel asynchronous tasks, one per normalized image, that slice JPEG bytes into a transferable buffer and dispatch a capacity scan through the pool or its fallback.</variable>
+            <variable name="bufferSlice">A transferable copy of one carrier's JPEG bytes detached from the original buffer for worker dispatch.</variable>
+            <variable name="payloadBytes">A byte-array view of the sliced buffer handed to the capacity scan request.</variable>
+            <variable name="isMultithreaded">A boolean indicating whether worker dispatch should be used instead of the fallback handler, defaulting to true unless explicitly disabled.</variable>
+            <variable name="res">The successful result of one capacity scan, carrying the measured capacity.</variable>
+            <variable name="err">The error component of one capacity scan result tuple, causing the whole embed call to fail when present.</variable>
+            <variable name="scanResults">The completed parallel scan outcomes, inspected sequentially to build the capacity list and report progress.</variable>
+            <variable name="margin">The safety margin in bytes reserved during erasure allocation planning, taken from the options with a default of 64.</variable>
+            <variable name="capacities">The plain list of numeric capacities extracted from the image capacity entries for the planner.</variable>
+            <variable name="plan">The erasure allocation plan returned by the dynamically imported planner, holding per-carrier block counts, stripe size, threshold, and total block count.</variable>
+            <variable name="planErr">The error component of the planner result tuple, causing a carrier-set failure when present.</variable>
+            <variable name="k">The threshold number of source blocks from the plan, used for sealing, erasure coding, chunk metadata, and manifests.</variable>
+            <variable name="totalBlocks">The total number of coded blocks across all carriers from the plan.</variable>
+            <variable name="sealed">The sealed payload produced by the dynamically imported threshold sealing function, containing the envelope and per-block shares.</variable>
+            <variable name="sealErr">The error component of the sealing result tuple, aborting embedding when present.</variable>
+            <variable name="envelopeBytes">The contiguous envelope buffer formed by concatenating the initialization vector, ciphertext, and commitment.</variable>
+            <variable name="envelopeSize">The byte length of the assembled envelope, recorded in chunk metadata and manifest error-correction descriptions.</variable>
+            <variable name="codedChunks">The erasure-coded chunks produced from the envelope, each with an index and equal-length data.</variable>
+            <variable name="codeErr">The error component of the erasure coding result tuple, aborting embedding when present.</variable>
+            <variable name="singleBlockLen">The common byte length of every coded chunk, taken from the first chunk, used to pack carrier buffers contiguously.</variable>
+            <variable name="chunkId">A freshly generated identifier shared by all chunk metadata and manifest blocks in this batch.</variable>
+            <variable name="carrierItems">The per-carrier work items, each holding its image info, packed chunk data, chunk metadata, and its share of the secret shares.</variable>
+            <variable name="blockOffset">The running global stripe offset across carriers, advancing by each carrier's block count as items are built.</variable>
+            <variable name="count">The number of coded blocks allocated to the current carrier by the plan, skipping carriers with zero blocks.</variable>
+            <variable name="carrierBlocks">The slice of coded chunks belonging to the current carrier, taken at the current block offset.</variable>
+            <variable name="carrierShares">The slice of secret shares aligned with the current carrier's blocks, taken at the same offset.</variable>
+            <variable name="carrierBytes">The contiguous byte buffer formed by concatenating the current carrier's block data at fixed stripe offsets.</variable>
+            <variable name="chunkMeta">The metadata descriptor for one carrier portion, recording the shared id, global start index, block count, threshold, stripe size, and payload size.</variable>
+            <variable name="b">The index of a block within the current carrier's packed buffer during concatenation.</variable>
+            <variable name="manifestBlocks">The list of signed manifest blocks, one per participating carrier, or null when no manifest was requested.</variable>
+            <variable name="records">Per-carrier range records for the manifest, each pairing a global stripe range with the checksum of its packed buffer.</variable>
+            <variable name="setSalt">Fresh salt bytes generated for the shared manifest key-derivation parameters.</variable>
+            <variable name="setSaltErr">The error component of the salt generation tuple, aborting manifest creation when present.</variable>
+            <variable name="sharedKdf">The shared Argon2id key-derivation parameter set for the manifest, including the generated salt encoded as base64.</variable>
+            <variable name="created">The ISO timestamp recorded as the manifest creation time, shared by all blocks in the batch.</variable>
+            <variable name="macKey">The ephemeral HMAC key derived once from the password and shared KDF parameters, used to sign every manifest block.</variable>
+            <variable name="macKeyErr">The error component of the MAC key derivation tuple, aborting manifest creation when present.</variable>
+            <variable name="manifestSpec">The specification handed to manifest creation for one carrier, including chunk-set id, records, revision, creation time, KDF parameters, MAC key, error-correction description, and that carrier's shares.</variable>
+            <variable name="manifest">The signed manifest block produced for one carrier.</variable>
+            <variable name="manifestErr">The error component of the manifest creation tuple, aborting embedding when present.</variable>
+            <variable name="embeddingTasks">Parallel asynchronous tasks, one per carrier item, that serialize, seal, and transcode a single carrier portion.</variable>
+            <variable name="carrierItem">The current carrier work item inside one embedding task.</variable>
+            <variable name="metadata">The v4.1 metadata for one carrier, pairing the filename, chunk descriptor, and data checksum with the carrier's manifest block when one exists.</variable>
+            <variable name="carrierPayload">The serialized v4.1 payload bytes for one carrier before opaque sealing.</variable>
+            <variable name="serErr">The error component of the payload serialization tuple, thrown inside the task when present.</variable>
+            <variable name="saltBuf">A transferable copy of one carrier's JPEG bytes used to request its carrier salt from a worker.</variable>
+            <variable name="carrierSalt">The carrier-specific salt returned by the worker, used to derive carrier keys without exposing the password to the worker.</variable>
+            <variable name="saltErr">The error component of the carrier-salt computation tuple, thrown inside the task when present.</variable>
+            <variable name="carrierKeys">The derived carrier master key and STC seed for one carrier, obtained from the password and carrier salt through the KDF chain.</variable>
+            <variable name="kdfErr">The error component of the carrier key derivation tuple, thrown inside the task when present.</variable>
+            <variable name="stcSeed">The carrier key's STC seed rendered as a lowercase hexadecimal string for the transcode options.</variable>
+            <variable name="sealedWire">The opaque-sealed wire bytes for one carrier, produced under the carrier master key.</variable>
+            <variable name="transcodeOpts">The transcode options bundling the metadata, sealed wire bytes, and STC seed for one carrier.</variable>
+            <variable name="encodedBytes">The steganographic output bytes produced by transcoding one carrier.</variable>
+            <variable name="transErr">The error component of the transcode result tuple, thrown inside the task when present.</variable>
+            <variable name="jpegBuf">A transferable copy of the carrier's JPEG bytes for worker transcode dispatch.</variable>
+            <variable name="chunkBuf">A transferable copy of the carrier's packed chunk data for worker transcode dispatch.</variable>
+            <variable name="results">The completed list of output files from all embedding tasks, returned on success.</variable>
+            <variable name="error">A caught failure from normalization or from the parallel embedding phase, normalized into an Error for the result tuple.</variable>
           </internal-variables>
-          <api-notes>Callers must supply a password because sealing is carrier-salt bound and key shares live only in the signed manifest. Progress callbacks receive current, total, and status strings. Any normalization, scan, planning, sealing, coding, manifest, or embedding failure aborts the whole batch with an error tuple. Non-JPEG inputs are browser-only. Multithreading is enabled unless explicitly disabled, and the password never leaves the main thread during salt computation.</api-notes>
+          <api-notes>Callers must supply a password; without one the method fails immediately because sealing is bound to the password-signed manifest. Failures at any phase return a null first tuple element with an Error, and parallel embedding failures are caught and returned rather than propagated. The password is kept on the main thread while carrier salt and embedding work happen in workers. A margin option defaults to 64 bytes in this method despite the documented default in its JSDoc. Multithreading can be disabled through an undocumented options flag, switching pool dispatch to the fallback handler.</api-notes>
         </function>
         <function name="BatchEmbedder.allocateDataToImages" kind="internal" signature="allocateDataToImages(data, imageCapacities)" returns="[Array&lt;{imageInfo: Object, chunkData: Uint8Array, chunkMeta: Object}&gt;|null, Error|null]" line="450">
-          <description>Allocates raw data sequentially to images based on their capacities, applying a safety factor.</description>
-          <algorithm>It walks the capacity list in order, taking for each image the smaller of its capacity scaled by the safety factor and the remaining data, skipping images whose safe capacity is below ten bytes, slicing a chunk from the running offset, and recording shared chunk identity with a placeholder total. After the walk it stamps the final chunk count into every chunk metadata object and fails if any data remains unembedded.</algorithm>
+          <description>Sequentially allocates data across carriers in capacity order, applying a safety factor so no carrier is asked to hold more than its usable capacity.</description>
+          <algorithm>It generates one chunk identifier shared by all allocations, then walks the capacity list in order, skipping carriers once all data is placed. For each carrier it computes a safe capacity as the floor of the scanned capacity times the safety factor, takes the smaller of that and the remaining data, skips carriers whose usable slice is below ten bytes, and slices the data into a chunk with an index placeholder for the total. After the walk it fills in the total chunk count on every descriptor and fails with a precise shortfall message if any data remains unplaced.</algorithm>
           <internal-variables>
-            <variable name="chunks">Accumulates allocation records holding image info, sliced chunk data, and chunk metadata.</variable>
-            <variable name="chunkId">A single generated identifier shared by every chunk in this allocation.</variable>
-            <variable name="offset">Running byte offset into the source data, advanced by each accepted chunk size.</variable>
-            <variable name="chunkIndex">Running zero-based index assigned to each accepted chunk.</variable>
-            <variable name="imageInfo">The current capacity record during the sequential allocation walk.</variable>
-            <variable name="safeCapacity">The current image capacity reduced by the safety factor and floored to a whole byte.</variable>
-            <variable name="chunkSize">The smaller of the safe capacity and the remaining unembedded bytes.</variable>
-            <variable name="chunkData">The slice of source data assigned to the current image.</variable>
-            <variable name="totalChunks">The final number of accepted chunks, stamped into each metadata object after the walk.</variable>
+            <variable name="chunks">The accumulated allocation entries, each pairing an image info record with its data slice and chunk metadata.</variable>
+            <variable name="chunkId">The single chunk identifier shared by every allocation produced in this call.</variable>
+            <variable name="offset">The running byte offset into the source data, advanced by each accepted chunk size.</variable>
+            <variable name="chunkIndex">The sequential index assigned to each accepted chunk.</variable>
+            <variable name="imageInfo">The current carrier capacity record being considered for allocation.</variable>
+            <variable name="safeCapacity">The capacity actually usable for this carrier, computed as the scanned capacity scaled by the safety factor and rounded down.</variable>
+            <variable name="chunkSize">The byte count assigned to the current carrier, the minimum of its safe capacity and the remaining data.</variable>
+            <variable name="chunkData">The byte slice of the source data assigned to the current carrier.</variable>
+            <variable name="totalChunks">The number of accepted chunks after the walk, written back into every chunk metadata record.</variable>
           </internal-variables>
-          <api-notes>Marked private in its documentation and retained as a simpler sequential allocator distinct from the erasure-coding path used by embed. It fails when total safe capacity is insufficient and reports how many bytes were embedded and how many are missing.</api-notes>
+          <api-notes>This method is marked private in its JSDoc and is a sequential fallback allocator; the primary embed path instead uses the erasure planner, so callers should treat it as an internal helper. It returns a result tuple, skipping very small carriers with a warning rather than failing on them alone, and fails when total safe capacity is insufficient.</api-notes>
         </function>
       </functions>
       <invariants>
-        <invariant>Sealing and manifest construction are impossible without a password, because carrier-salt-bound sealing and manifest-stored key shares would otherwise make output unrecoverable.</invariant>
-        <invariant>Per-carrier chunk counts taken from the allocation plan sum to the total block count, and each carrier shares slice aligns index-for-index with its coded blocks.</invariant>
-        <invariant>The envelope byte layout is always initialization vector, then ciphertext, then commitment, and its length is recorded identically in chunk metadata and manifests.</invariant>
-        <invariant>Every manifest in a batch shares one creation timestamp, one key-derivation parameter set, and one ephemeral MAC key.</invariant>
-        <invariant>Embedding tasks run in parallel but results are returned in carrier-item order and each output name encodes its embedding position and original file name.</invariant>
-        <invariant>Legacy allocation never assigns a carrier more than the safety-factor-scaled capacity and never emits chunks smaller than ten bytes.</invariant>
+        <invariant>Every embed call requires a password, because sealing is carrier-salt-bound and key shares live only in the password-signed manifest.</invariant>
+        <invariant>The capacity metadata template never serializes smaller than the real per-chunk metadata, so capacity estimates never overshoot.</invariant>
+        <invariant>All capacity figures come from the single stego-engine calculation shared by the batch embedder and the capacity scanner.</invariant>
+        <invariant>Erasure-coded stripes and their matching secret shares are sliced at identical global block offsets, so each carrier receives a consistent pairing.</invariant>
+        <invariant>Each carrier receives exactly one signed manifest block whose range records and shares correspond to that carrier's own stripe range.</invariant>
+        <invariant>When multithreading is enabled, JPEG and chunk buffers are copied into transferable slices before dispatch so the original buffers are not detached by the worker pool.</invariant>
       </invariants>
       <exports>
         <export name="BatchEmbedder"/>
       </exports>
     </file>
-    <file name="cauchy-ec.js" path="src/information-theory/secret-sharing/cauchy-ec.js" loc="471">
-      <module-summary>This module implements a Cauchy maximum-distance-separable erasure codec over the Galois field GF(256), together with a planner that distributes coded stripes across carriers of heterogeneous capacity. Encoding splits data into equal zero-padded source stripes and emits one coded chunk per row of a Cauchy matrix, so any threshold number of chunks reconstruct the data. Decoding inverts the relevant square submatrix over the field and recombines the surviving chunks. The allocation planner chooses thresholds, stripe sizes, and per-carrier block counts in threshold, single-carrier, small-payload, and proportional-parity modes. It sits in the secret-sharing layer below the batch embedder, which seals payloads under secret sharing and then protects the sealed envelope with this codec, and it reports every predictable failure as a result tuple without throwing.</module-summary>
+    <file name="cauchy-ec.js" path="src/information-theory/secret-sharing/cauchy-ec.js" loc="481">
+      <module-summary>Cauchy MDS erasure codec in the secret-sharing layer. It splits data into equal-length source stripes, encodes them with a Cauchy matrix over GF(256) so that any k of n coded chunks reconstruct the original, and provides a planner that distributes coded blocks across carriers of differing capacities. Encoding and decoding share one matrix-entry definition and both report predictable failures as result tuples instead of throwing. The planner supports a threshold spread-first mode assigning one stripe per carrier and a proportional parity mode assigning variable block counts by usable capacity while preserving a quorum invariant that any k carriers can supply at least k blocks.</module-summary>
       <imports>
-        <import from="./gf256.js">Provides gfMultiply for field multiplication of coefficients with data bytes and gfInverse for field inverses used by the Cauchy matrix entries and Gauss-Jordan pivoting.</import>
+        <import from="./gf256.js">gfMultiply, which performs multiplication in GF(2^8) under the 0x11D polynomial, and gfInverse, which computes multiplicative inverses in the same field. Both underpin every matrix coefficient and elimination step.</import>
       </imports>
       <variables>
-        <variable name="DEFAULT_MAX_CARRIER_BYTES">Holds the default per-carrier byte ceiling, 65536, used by the planner when no explicit maximum is supplied to bound usable capacity and block counts.</variable>
+        <variable name="DEFAULT_MAX_CARRIER_BYTES">The default ceiling of 65536 bytes for any single carrier's usable contribution in proportional allocation planning, overridable through the maxCarrierBytes option. It bounds per-carrier stripe counts and usable capacity calculations.</variable>
       </variables>
       <functions>
-        <function name="cauchyEntry" kind="internal" signature="function cauchyEntry(rowIndex, stripeIndex, k)" returns="number" line="27">
-          <description>Computes one Cauchy matrix entry for a chunk row and stripe column.</description>
-          <algorithm>It forms the exclusive-or of the shifted row value and shifted column value, masks it to eight bits, and returns its Galois-field inverse.</algorithm>
-          <internal-variables>
-            <none/>
-          </internal-variables>
-          <api-notes>Encoder and decoder must agree on this layout, including the shifted x and y coordinate sets, or reconstruction fails. The shifted coordinate sets are disjoint and nonzero, which is what guarantees the Cauchy nonsingularity property.</api-notes>
+        <function name="cauchyEntry" kind="internal" signature="function cauchyEntry(rowIndex, stripeIndex, k)" returns="{number}" line="27">
+          <description>Computes one Cauchy matrix entry for a chunk row and stripe column as the field inverse of the XOR of the row coordinate and column coordinate.</description>
+          <algorithm>It forms the row coordinate as k plus one plus the row index and the column coordinate as the stripe index plus one, XORs them, masks the result to eight bits, and returns its GF(256) inverse. The coordinate sets are disjoint and nonzero by construction, which is what makes every square submatrix nonsingular.</algorithm>
+          <internal-variables><none/></internal-variables>
+          <api-notes>Encoder and decoder must agree on this layout exactly; both call this helper rather than recomputing entries inline. It is a pure function with no validation and assumes k and the indices keep the XOR nonzero, which the callers' bounds guarantee.</api-notes>
         </function>
-        <function name="invertGf256Matrix" kind="internal" signature="function invertGf256Matrix(a, k)" returns="number[][]|null" line="40">
-          <description>Inverts a square k by k Galois-field matrix via Gauss-Jordan elimination, returning null when singular.</description>
-          <algorithm>It augments each input row with the corresponding identity row, then for each column searches downward for a nonzero pivot, swaps it into place, scales the pivot row by the pivot inverse, eliminates that column from every other row using exclusive-or with a scaled copy of the pivot row, and finally extracts the right-hand half as the inverse.</algorithm>
+        <function name="invertGf256Matrix" kind="internal" signature="function invertGf256Matrix(a, k)" returns="{number[][]|null}" line="40">
+          <description>Inverts a square k by k GF(256) matrix by Gauss-Jordan elimination against an augmented identity matrix, returning null when the matrix is singular.</description>
+          <algorithm>It builds an augmented matrix concatenating each input row with the identity row, then for each column searches downward for a nonzero pivot, swaps it into place, scales the pivot row by the pivot's field inverse, and eliminates that column from every other row using XOR of field-multiplied rows. After all columns are processed it extracts the right half of the augmented matrix as the inverse.</algorithm>
           <internal-variables>
-            <variable name="aug">The augmented matrix holding the input rows beside an identity matrix that accumulates elimination operations.</variable>
-            <variable name="row">The current augmented row being built during initialization.</variable>
-            <variable name="pivot">The row index of the first nonzero entry found at or below the diagonal for the current column, or negative when none exists.</variable>
-            <variable name="tmp">The temporary row reference used when swapping a pivot row into diagonal position.</variable>
-            <variable name="scale">The field inverse of the pivot element used to normalize the pivot row.</variable>
-            <variable name="factor">The field value of the current row at the pivot column, used to scale the pivot row during elimination.</variable>
-            <variable name="inv">The extracted right-hand halves of the augmented rows, forming the inverse matrix.</variable>
+            <variable name="aug">The augmented working matrix holding the input rows beside a mutable identity block, transformed in place during elimination.</variable>
+            <variable name="row">One freshly allocated augmented row of length 2k during matrix construction.</variable>
+            <variable name="r">The row index during augmented-matrix construction and elimination.</variable>
+            <variable name="c">The column index during augmented-matrix construction and row scaling.</variable>
+            <variable name="pivot">The row index found holding a nonzero entry in the current column, or negative one when no pivot exists.</variable>
+            <variable name="tmp">The temporary row reference used to swap a pivot row into its target position.</variable>
+            <variable name="scale">The multiplicative inverse of the pivot element, used to normalize the pivot row.</variable>
+            <variable name="factor">The current row's entry in the pivot column, used as the elimination multiplier.</variable>
+            <variable name="inv">The extracted inverse matrix, built by slicing the right half of each augmented row.</variable>
+            <variable name="col">The column index driving the elimination sweep.</variable>
           </internal-variables>
-          <api-notes>Callers treat a null result as a singular-matrix failure and return an error tuple. The elimination operates on every other row, not only rows below, so the right-hand half directly yields the inverse.</api-notes>
+          <api-notes>Used only by the decoder on the submatrix selected from the surviving chunks. A null return signals singularity, which the decoder converts into a result-tuple error rather than throwing.</api-notes>
         </function>
-        <function name="encodeErasure" kind="export" signature="export function encodeErasure(data, options)" returns="[Array&lt;{index: number, data: Uint8Array}&gt;|null, Error|null]" line="83">
-          <description>Encodes data into n Cauchy-coded chunks such that any k of them suffice to reconstruct it.</description>
-          <algorithm>It validates that data is a nonempty byte array and that k and n are valid integers with n at least k and k plus n at most 255. It then splits the data into k zero-padded stripes of ceiling length divided by k, and for each of n chunk rows accumulates the exclusive-or of each stripe scaled by its Cauchy coefficient into an output chunk of stripe length, tagging each chunk with its index.</algorithm>
+        <function name="encodeErasure" kind="export" signature="export function encodeErasure(data, options)" returns="{[Array&lt;{index: number, data: Uint8Array}&gt;|null, Error|null]}" line="83">
+          <description>Encodes data into n Cauchy-coded chunks of equal length such that any k of them suffice to reconstruct the original.</description>
+          <algorithm>It validates that the data is a non-empty byte array, that k is an integer of at least one, that n is an integer not smaller than k, and that k plus n does not exceed 255. It then splits the data into k zero-padded stripes of length the ceiling of the data length divided by k, and for each of the n chunk rows computes the XOR sum over stripes of the Cauchy coefficient times the stripe byte, producing one chunk per row.</algorithm>
           <internal-variables>
-            <variable name="k">The number of source stripes required for reconstruction, taken from the options.</variable>
+            <variable name="k">The number of source stripes and the reconstruction threshold, taken from the options.</variable>
             <variable name="n">The total number of coded chunks to emit, taken from the options.</variable>
-            <variable name="stripeLen">The common stripe length, the ceiling of data length divided by k.</variable>
-            <variable name="stripes">The k zero-padded source stripes cut from the input data.</variable>
-            <variable name="stripe">The current zero-padded stripe being filled from the input subarray.</variable>
-            <variable name="chunks">Accumulates the emitted coded chunks in index order.</variable>
-            <variable name="out">The current output chunk being accumulated by exclusive-or of scaled stripes.</variable>
-            <variable name="coeff">The Cauchy coefficient for the current chunk row and stripe column.</variable>
+            <variable name="stripeLen">The common stripe length, the ceiling of the data length divided by k.</variable>
+            <variable name="stripes">The k source stripes, each zero-padded to the stripe length.</variable>
+            <variable name="stripe">One stripe being built during the split, filled from the corresponding data slice.</variable>
+            <variable name="j">The stripe or column index during splitting and coefficient accumulation.</variable>
+            <variable name="chunks">The accumulated coded chunks, each an object pairing its row index with its byte data.</variable>
+            <variable name="out">One output chunk buffer accumulated byte by byte for the current row.</variable>
+            <variable name="coeff">The Cauchy coefficient for the current row and stripe, from the shared entry helper.</variable>
+            <variable name="p">The byte position within a stripe during coefficient accumulation.</variable>
+            <variable name="i">The chunk row index during encoding.</variable>
           </internal-variables>
-          <api-notes>All predictable failures return error tuples rather than throwing. The 255 bound keeps shifted matrix coordinates within the field and guarantees distinct coordinates.</api-notes>
+          <api-notes>Callers must respect the 255 bound on k plus n, which keeps all Cauchy coordinates distinct and nonzero in GF(256). Failures return a null first tuple element with an Error and the function never throws.</api-notes>
         </function>
-        <function name="decodeErasure" kind="export" signature="export function decodeErasure(chunks, options)" returns="[Uint8Array|null, Error|null]" line="136">
-          <description>Reconstructs the original data from at least k erasure-coded chunks.</description>
-          <algorithm>It validates k, n, size, and the 255 bound, then validates every chunk as an object with an in-range integer index and data of exactly ceiling size divided by k, rejecting duplicate indices and fewer than k chunks. It selects the k lowest-indexed survivors, builds their k by k Cauchy submatrix, inverts it, and recombines the chosen chunks through the inverse coefficients into stripe slots, finally truncating the concatenation to the original size.</algorithm>
+        <function name="decodeErasure" kind="export" signature="export function decodeErasure(chunks, options)" returns="{[Uint8Array|null, Error|null]}" line="136">
+          <description>Reconstructs the original data from at least k erasure-coded chunks by inverting the Cauchy submatrix formed by the surviving rows.</description>
+          <algorithm>It validates k, n, and the original size, enforces the same 255 bound, and checks that the input is an array of chunk objects whose indices are distinct and in range and whose data lengths equal the stripe length derived from the size. It then selects the k lowest-indexed surviving chunks, builds their k by k Cauchy submatrix, inverts it over GF(256), and combines the selected chunk data through the inverse coefficients into the stripe buffer, finally truncating the result to the original size.</algorithm>
           <internal-variables>
-            <variable name="k">The number of chunks required for reconstruction, taken from the options.</variable>
-            <variable name="n">The total chunk count that indices must fall within, taken from the options.</variable>
-            <variable name="size">The original data length, taken from the options, used for stripe sizing and final truncation.</variable>
-            <variable name="stripeLen">The common stripe length, the ceiling of size divided by k.</variable>
-            <variable name="seen">The set of chunk indices encountered so far, used to detect duplicates.</variable>
-            <variable name="index">The current chunk index being range-checked.</variable>
-            <variable name="chosen">The k lowest-indexed surviving chunks, sorted by index, used for reconstruction.</variable>
-            <variable name="a">The k by k Cauchy submatrix built from the chosen chunk indices.</variable>
-            <variable name="row">The current Cauchy row built from one chosen chunk index.</variable>
-            <variable name="inv">The field inverse of the chosen submatrix, or null when singular.</variable>
-            <variable name="out">The reconstruction buffer of k stripe lengths into which inverse-scaled chunks are accumulated.</variable>
-            <variable name="coeff">The inverse-matrix coefficient for the current stripe and chosen chunk.</variable>
-            <variable name="data">The byte data of the current chosen chunk being accumulated into the output.</variable>
+            <variable name="k">The reconstruction threshold and number of stripes to recover, taken from the options.</variable>
+            <variable name="n">The total number of coded chunks in the original encoding, used to bound valid indices.</variable>
+            <variable name="size">The original data length in bytes, used to derive the stripe length and truncate the reconstruction.</variable>
+            <variable name="stripeLen">The common chunk length, the ceiling of the original size divided by k.</variable>
+            <variable name="seen">The set of chunk indices encountered during validation, used to detect duplicates.</variable>
+            <variable name="chunk">The current chunk object being validated, including its index and data.</variable>
+            <variable name="index">The current chunk's row index, checked against the valid range.</variable>
+            <variable name="chosen">The k lowest-indexed surviving chunks selected to form the decoding submatrix.</variable>
+            <variable name="a">The k by k Cauchy matrix built from the selected chunks' indices.</variable>
+            <variable name="row">One matrix row built from the Cauchy entries for a chosen chunk.</variable>
+            <variable name="c">The column index while building a matrix row.</variable>
+            <variable name="inv">The inverted decoding matrix, or null when the selected rows are singular.</variable>
+            <variable name="out">The reconstructed stripe buffer of k stripe lengths, assembled before truncation.</variable>
+            <variable name="j">The output stripe index during reconstruction.</variable>
+            <variable name="r">The selected chunk index contributing to the current output stripe.</variable>
+            <variable name="coeff">The inverse-matrix coefficient for the current output stripe and selected chunk, skipped when zero.</variable>
+            <variable name="data">The byte data of the selected chunk contributing to the current output stripe.</variable>
+            <variable name="p">The byte position within a stripe during reconstruction.</variable>
           </internal-variables>
-          <api-notes>Selecting the lowest-indexed survivors is deterministic and any k survivors would suffice by the Cauchy property. All validation failures, including singular submatrices, return error tuples rather than throwing.</api-notes>
+          <api-notes>Callers must supply the original size and at least k distinct chunks with uniform stripe length. The choice of the lowest-indexed survivors is deterministic, and any k chunks suffice by the Cauchy property. Failures return a null first tuple element with an Error and the function never throws.</api-notes>
         </function>
         <function name="DEFAULT_MAX_CARRIER_BYTES" kind="constant" signature="export const DEFAULT_MAX_CARRIER_BYTES = 65536" returns="number" line="220">
-          <description>Default per-carrier byte ceiling used by the allocation planner when no explicit maximum is supplied.</description>
-          <algorithm>It is a plain module-level constant holding the value 65536, consulted as the fallback maximum carrier size in proportional planning.</algorithm>
-          <internal-variables>
-            <none/>
-          </internal-variables>
-          <api-notes>Callers may override the ceiling through the planner options, but the constant documents the shared default so embedder and scanner behavior agree.</api-notes>
+          <description>Defines the default maximum usable bytes attributed to a single carrier when planning proportional erasure allocations.</description>
+          <algorithm>It is a plain exported numeric constant evaluated once at module load. The planner falls back to it whenever the caller does not supply a maxCarrierBytes option.</algorithm>
+          <internal-variables><none/></internal-variables>
+          <api-notes>Callers and tests may import this constant to predict planner behavior. Changing it alters default allocation behavior for all proportional plans that do not override it.</api-notes>
         </function>
-        <function name="planErasureAllocation" kind="export" signature="export function planErasureAllocation(capacities, options = {})" returns="[{counts: number[], stripeSize: number, k: number, n: number, maxPayload: number}|null, Error|null]" line="222">
-          <description>Plans an erasure stripe allocation across carriers, supporting threshold, single-carrier, small-payload, and proportional-parity modes.</description>
-          <algorithm>It first validates a nonempty capacity array of positive integers, a nonnegative integer margin defaulting to 512, and an optional positive payload size. When a threshold is given without the proportional flag, it computes usable capacities after margin, tries each distinct usable capacity as a candidate stripe size at or above the payload-derived cutoff, keeps the largest eligible set capped by the 255-minus-threshold ceiling, and assigns one block to each eligible carrier. Otherwise it clamps usable capacities by an optional maximum and margin and handles a single carrier or threshold of one by assigning one block with the full effective payload as stripe size. For small payloads up to 2048 bytes it uses at most half the carriers as k and one block per carrier that can hold a stripe. For larger payloads it targets a redundancy level between k and one and a half times k, caps any carrier share, computes proportional block counts from capacity share, scales up toward the redundancy target and then toward k while respecting byte limits, reduces stripe size and k when needed, enforces the 255 total bound by scaling counts down, and repairs the quorum invariant by adding blocks to the smallest-count carriers until any k carriers together supply at least k blocks or falls back to a one-block-per-eligible-carrier plan.</algorithm>
+        <function name="planErasureAllocation" kind="export" signature="export function planErasureAllocation(capacities, options = {})" returns="{[{counts: number[], stripeSize: number, k: number, n: number, maxPayload: number}|null, Error|null]}" line="222">
+          <description>Plans how many coded blocks each carrier should receive and what stripe size and threshold to use, either in a threshold spread-first mode or in a proportional parity mode.</description>
+          <algorithm>It validates that capacities is a non-empty array of positive integers and that the margin, payload size, and threshold options are well formed. When a threshold is given without the proportional flag, it computes usable capacities after subtracting the margin, searches descending candidate stripe sizes that meet a cutoff based on the margin and any required stripe, keeps the eligible carriers per size capped at the 255-minus-threshold ceiling, and picks the plan with the most eligible carriers, preferring larger stripes on ties, assigning one block to each eligible carrier. Otherwise it caps usable capacity per carrier at the maximum carrier bytes, handles the single-carrier or threshold-one case as one block, handles small payloads of at most 2048 bytes with roughly half the carriers as source stripes, and for larger payloads derives k and stripe size, targets between 1.5 times k and the 255 ceiling of total blocks, computes per-carrier counts proportional to capacity share under a per-carrier block cap, then repeatedly scales counts up toward the target and toward at least k, re-derives parameters if still short, enforces the k plus n at most 255 bound by scaling counts down and refilling, and finally repairs the quorum invariant that the k smallest carrier counts sum to at least k, falling back to a one-block-per-eligible-carrier plan when repair fails.</algorithm>
           <internal-variables>
-            <variable name="margin">The per-carrier safety margin subtracted from capacities, defaulting to 512.</variable>
-            <variable name="payloadSize">The optional requested payload size driving stripe sizing and feasibility checks.</variable>
-            <variable name="threshold">The optional fixed reconstruction threshold selecting threshold mode or seeding proportional k.</variable>
-            <variable name="countCeiling">The maximum total blocks allowed for a given threshold under the 255-chunk ceiling.</variable>
-            <variable name="usable">Capacities reduced by the margin and floored at zero, or additionally clamped by the maximum carrier size in non-threshold modes.</variable>
-            <variable name="requiredStripe">The minimum stripe size implied by dividing the payload size by the threshold.</variable>
-            <variable name="cutoff">The lowest acceptable candidate stripe size, the larger of the margin and the required stripe.</variable>
-            <variable name="candidates">The distinct positive usable capacities sorted descending as candidate stripe sizes.</variable>
-            <variable name="best">The best threshold-mode candidate found so far, preferring more eligible carriers and then larger stripe size.</variable>
-            <variable name="eligible">Carrier indices whose usable capacity fits the current candidate stripe size, capped to the count ceiling by descending capacity.</variable>
-            <variable name="counts">Per-carrier coded block counts, one per input capacity in threshold and small-payload modes, or proportionally computed in the general mode.</variable>
-            <variable name="maxCarrierBytes">The per-carrier byte ceiling, from options or the module default, clamping usable capacity and block counts.</variable>
-            <variable name="totalUsable">The sum of all usable capacities, used for feasibility checks and capacity shares.</variable>
-            <variable name="effPayload">The effective payload size, falling back to 1024 when no payload size is given.</variable>
-            <variable name="smallK">The threshold for small payloads, at most half the carrier count.</variable>
-            <variable name="smallStripe">The stripe size for small payloads, the effective payload divided by smallK rounded up.</variable>
-            <variable name="smallCounts">One-block-per-carrier counts for small payloads limited to carriers that can hold a small stripe.</variable>
-            <variable name="smallTotal">The number of carriers assigned a small-payload block.</variable>
-            <variable name="minK">The minimum source-block target for proportional mode, half the carrier count rounded up.</variable>
-            <variable name="k">The source-block target, either the given threshold or derived from carrier count and payload size capped at 64.</variable>
-            <variable name="stripeSize">The target stripe size, the effective payload divided by k rounded up, adjusted downward in recovery steps.</variable>
-            <variable name="targetRedundancy">The desired total coded blocks, between k and one and a half times k and under the 255-minus-k bound.</variable>
-            <variable name="maxShare">The maximum fraction of k any single carrier may receive in proportional mode, defaulting to 0.4.</variable>
-            <variable name="maxBlocksCap">The per-carrier block cap combining the share fraction, the maximum carrier bytes, and a floor of one.</variable>
-            <variable name="totalBlocks">The running sum of per-carrier counts, compared against the redundancy target and k.</variable>
-            <variable name="rawBlocks">The byte-limited block count for a carrier, three quarters of usable capacity divided by stripe size.</variable>
-            <variable name="propBlocks">The capacity-share-proportional block count for a carrier toward the redundancy target.</variable>
-            <variable name="canAdd">The additional blocks a carrier can accept under its byte and cap limits.</variable>
-            <variable name="maxTotalBlocks">The largest total block count allowed by the 255-minus-k bound.</variable>
-            <variable name="scale">The shrink factor applied to counts when the total exceeds the 255 bound.</variable>
-            <variable name="sortedIndices">Carrier indices sorted by descending usable capacity, used to restore blocks after shrinking.</variable>
-            <variable name="ptr">The walk pointer into the sorted carrier indices during post-shrink restoration.</variable>
-            <variable name="sortedCounts">Per-carrier counts sorted ascending to test the worst-case k-carrier quorum.</variable>
-            <variable name="sumSmallestK">The sum of the k smallest counts, the quorum invariant test value.</variable>
-            <variable name="deficit">The shortfall below k in the smallest-k quorum sum, repaired by adding blocks to the smallest-count carriers first.</variable>
-            <variable name="maxForThis">The byte-limited maximum blocks for a carrier during quorum repair.</variable>
-            <variable name="recheck">The smallest-k quorum sum recomputed after repair, used to decide whether a fallback plan is needed.</variable>
-            <variable name="minStripe">The minimum stripe size needed to host the payload with k blocks, used in the fallback plan.</variable>
-            <variable name="eligibleCount">The number of carriers whose usable capacity fits the minimum stripe in the fallback plan.</variable>
+            <variable name="margin">The safety margin in bytes subtracted from each capacity, defaulting to 512 and validated as a non-negative integer.</variable>
+            <variable name="payloadSize">The requested payload size in bytes when supplied, used to derive required stripes and feasibility checks.</variable>
+            <variable name="threshold">The explicitly requested reconstruction threshold, when supplied, selecting spread-first mode unless proportional mode is also requested.</variable>
+            <variable name="countCeiling">The maximum number of carriers in threshold mode, computed as 255 minus the threshold.</variable>
+            <variable name="usable">Per-carrier usable capacities after subtracting the margin and, outside threshold mode, capping at the maximum carrier bytes.</variable>
+            <variable name="requiredStripe">The minimum stripe size implied by dividing the payload size by the threshold, or zero when no payload size was given.</variable>
+            <variable name="cutoff">The minimum acceptable candidate stripe size, the larger of the margin and the required stripe.</variable>
+            <variable name="candidates">The distinct positive usable capacities sorted descending, tried as candidate stripe sizes in threshold mode.</variable>
+            <variable name="best">The best threshold-mode plan found so far, recording its eligible carriers, stripe size, carrier count, and maximum payload.</variable>
+            <variable name="eligible">The carriers whose usable capacity meets a candidate stripe size, truncated to the count ceiling in descending usable order.</variable>
+            <variable name="s">The current candidate stripe size being evaluated in threshold mode.</variable>
+            <variable name="maxCarrierBytes">The per-carrier usable-byte ceiling from the options, defaulting to the exported constant.</variable>
+            <variable name="totalUsable">The sum of all usable capacities, used for feasibility and proportional share calculations.</variable>
+            <variable name="effPayload">The effective payload size, the supplied payload size or a fallback of 1024 bytes.</variable>
+            <variable name="smallK">The source-stripe count for small payloads, about half the carrier count clamped to at least one.</variable>
+            <variable name="smallStripe">The stripe size for small payloads, the ceiling of the effective payload divided by the small source count.</variable>
+            <variable name="smallCounts">One-block counts for carriers whose usable capacity covers the small stripe size.</variable>
+            <variable name="smallTotal">The number of carriers assigned a block in the small-payload plan.</variable>
+            <variable name="minK">The minimum source-stripe count for proportional planning, about half the carrier count.</variable>
+            <variable name="k">The source-stripe count and reconstruction threshold for the proportional plan, derived from the threshold option or from payload size within bounds.</variable>
+            <variable name="stripeSize">The byte length of each stripe in the proportional plan, recomputed when counts fall short of k.</variable>
+            <variable name="targetRedundancy">The desired total coded block count, between k and 1.5 times k, capped by the 255 ceiling.</variable>
+            <variable name="maxShare">The maximum fraction of k any single carrier may receive, defaulting to 0.4 and overridable through the options.</variable>
+            <variable name="maxBlocksCap">The per-carrier block ceiling, the smaller of the share-based cap and the maximum carrier bytes divided by the stripe size, at least one.</variable>
+            <variable name="counts">The per-carrier coded block counts, built proportionally then adjusted by successive scaling and repair passes.</variable>
+            <variable name="totalBlocks">The running sum of counts, tracked through scaling, repair, and ceiling enforcement.</variable>
+            <variable name="rawBlocks">The block count a carrier could hold using a three-quarter safety fraction of its usable capacity at the stripe size.</variable>
+            <variable name="propBlocks">The block count implied by the carrier's share of total usable capacity against the target redundancy.</variable>
+            <variable name="canAdd">The number of additional blocks a carrier can accept under its raw capacity and block caps, or under the stripe-size limit in later passes.</variable>
+            <variable name="add">The number of blocks actually added to a carrier in a scaling pass, limited by the remaining deficit.</variable>
+            <variable name="maxTotalBlocks">The maximum total block count allowed by the 255 ceiling for the current k.</variable>
+            <variable name="scale">The downscaling factor applied to counts when the total exceeds the 255 ceiling.</variable>
+            <variable name="sortedIndices">Carriers sorted by usable capacity or by current count, used to prioritize refilling after scaling or quorum repair.</variable>
+            <variable name="ptr">The cursor walking the sorted carrier list during refill after ceiling scaling.</variable>
+            <variable name="idx">The carrier index currently being considered for refill.</variable>
+            <variable name="sortedCounts">The carrier counts sorted ascending, used to test the worst-case k-carrier quorum.</variable>
+            <variable name="sumSmallestK">The sum of the k smallest carrier counts, the quorum invariant's worst case.</variable>
+            <variable name="deficit">How many blocks remain needed to satisfy the quorum invariant during repair.</variable>
+            <variable name="item">One carrier descriptor during quorum repair, carrying its index, current count, and usable capacity.</variable>
+            <variable name="maxForThis">The maximum block count for a carrier during quorum repair, bounded by usable capacity and the maximum carrier bytes at the stripe size.</variable>
+            <variable name="recheck">The recomputed sum of the k smallest counts after repair, used to decide whether the fallback plan is needed.</variable>
+            <variable name="minStripe">The minimum stripe size that can hold the payload with the current k, used by the fallback plan.</variable>
           </internal-variables>
-          <api-notes>Callers pass capacities in the same order as the carriers they will embed into, because counts are positional. The returned n equals the sum of counts and maxPayload equals k times stripeSize. A null plan with an error means the carrier set cannot host the payload under the given margin, threshold, or ceilings, and all failures are reported as tuples rather than thrown.</api-notes>
+          <api-notes>Callers supply per-carrier capacities and optionally a threshold, margin, payload size, proportional flag, maximum carrier bytes, and per-carrier share cap. The returned counts array aligns with the input capacities order, with zero for carriers receiving no blocks. Failures return a null first tuple element with an Error and the function never throws. The 255 bound on k plus n is enforced throughout, and the returned maxPayload is k times the stripe size.</api-notes>
         </function>
       </functions>
       <invariants>
-        <invariant>Any square submatrix of the Cauchy matrix is nonsingular, so any k distinct coded chunks reconstruct the original data.</invariant>
-        <invariant>The encoder and decoder always use the same stripe length, the ceiling of the data or size length divided by k, and zero padding covers only the final stripe.</invariant>
-        <invariant>k plus n never exceeds 255, keeping all shifted matrix coordinates distinct and within the eight-bit field.</invariant>
-        <invariant>Decoding rejects duplicate indices, out-of-range indices, and chunks of the wrong length before attempting reconstruction.</invariant>
-        <invariant>The returned plan always has counts aligned positionally with the input capacities and n equal to the sum of those counts.</invariant>
-        <invariant>Proportional plans enforce the quorum invariant that the k smallest per-carrier counts sum to at least k, so any k carriers can supply enough blocks.</invariant>
+        <invariant>The Cauchy coordinate sets for rows and columns are disjoint and nonzero, so every square submatrix of the coding matrix is nonsingular and any k chunks reconstruct the data.</invariant>
+        <invariant>k plus n never exceeds 255, keeping all row and column coordinates distinct and nonzero in GF(256).</invariant>
+        <invariant>All coded chunks share one stripe length equal to the ceiling of the original size divided by k, with the final stripe zero-padded on encode and truncated on decode.</invariant>
+        <invariant>Decoding uses exactly the k lowest-indexed valid distinct chunks and validates index range, data type, and length before attempting inversion.</invariant>
+        <invariant>Proportional plans maintain the quorum invariant that the sum of the k smallest per-carrier counts is at least k, so any k carriers can supply enough blocks.</invariant>
+        <invariant>Planner counts always align positionally with the input capacities array and respect the per-carrier usable capacity after margin subtraction.</invariant>
       </invariants>
       <exports>
         <export name="DEFAULT_MAX_CARRIER_BYTES"/>
@@ -4860,122 +4869,26 @@
 
   <!-- batch-14 · information-theory · 3 file(s) -->
   <file name="juniward.js" path="src/information-theory/steganography/juniward.js" loc="306">
-      <module-summary>This module implements the factored spatial J-UNIWARD distortion model for JPEG steganography, converting quantized DCT blocks into per-coefficient embedding costs that favor perceptually textured regions. It sits in the information-theory steganography layer above the algebraic inverse-DCT and zigzag-mapping primitives and below the STC embedding engine, which consumes its asymmetric plus and minus cost arrays. Its pieces fit together by dequantizing each block, returning it to the spatial domain, measuring wavelet sensitivity in three directions, scaling a base cost by quantization step, basis response and texture, optionally perturbing costs with a keyed anti-selection-channel generator, and then applying value-dependent rules that lock or penalize specific coefficient moves.</module-summary>
+      <module-summary>Factored spatial J-UNIWARD distortion-cost engine in pure JavaScript, sitting in the steganography layer above the algebraic inverse-DCT and zigzag-mapping modules. It converts quantized DCT blocks back to the spatial domain, evaluates three directional Daubechies wavelet subbands per block, reduces them to a single average block sensitivity, and then prices every AC coefficient for both increment and decrement using a factored closed form that combines the quantization step, a precomputed wavelet basis-response norm, and that sensitivity. On top of the base cost it applies key-seeded anti-selection-channel perturbation and asymmetric coefficient-value rules that lock zero coefficients, discourage shrinkage toward zero, and preserve a Laplacian-like distribution, producing the paired positive and negative cost arrays consumed by the embedding matrix machinery. All working buffers are invocation-local and pre-allocated, so the function is reentrant and avoids per-block allocation.</module-summary>
       <imports>
-        <import from="../../algebraic/discrete-cosine/inverse-dct.js">Provides the idct function, which reconstructs the spatial-domain pixel block from dequantized two-dimensional DCT coefficients before wavelet filtering.</import>
-        <import from="../../algebraic/mappings/inverse-zigzag.js">Provides inverseZigZag to remap zigzag-ordered coefficients into natural raster order and ZIGZAG_ORDER to translate a zigzag coefficient index into its natural two-dimensional mode index.</import>
+        <import from="../../algebraic/discrete-cosine/inverse-dct.js">Provides idct, the two-dimensional inverse discrete cosine transform that maps a dequantized block in natural raster order back to spatial pixel values for wavelet analysis.</import>
+        <import from="../../algebraic/mappings/inverse-zigzag.js">Provides inverseZigZag, which converts a block from zigzag scan order to natural two-dimensional raster order before the inverse transform, and ZIGZAG_ORDER, the lookup table mapping a zigzag coefficient index to its natural two-dimensional position.</import>
       </imports>
       <variables>
-        <variable name="WET_COST">A very large finite cost marking coefficients that must not be changed, used as a practical prohibition in the STC cost arrays rather than a literal infinity.</variable>
-        <variable name="H_COEFFS">The eight-tap Daubechies db8 low-pass wavelet filter coefficients, applied in the horizontal direction of the separable convolution.</variable>
-        <variable name="G_COEFFS">The eight-tap Daubechies db8 high-pass wavelet filter coefficients, the quadrature partner of the low-pass filter used for vertical and diagonal subbands.</variable>
-        <variable name="SIGMA">A small stabilizing constant equal to two to the power of negative six, added to absolute wavelet magnitudes so the sensitivity reciprocal never diverges in flat regions.</variable>
-        <variable name="BASIS_RESPONSE_NORMS">A sixty-four entry table of wavelet response norms for unit DCT basis functions indexed by natural mode, precomputed so each coefficient cost needs only a table lookup.</variable>
-        <variable name="DEFAULT_Q_TABLE_RASTER">The standard luminance quantization table stored in natural raster order as the raw source data from which the exported zigzag-ordered table is derived.</variable>
-        <variable name="DEFAULT_Q_TABLE">The standard luminance quantization table reordered into zigzag scan order at module load by mapping through ZIGZAG_ORDER, serving as the default quantization table for cost calculation.</variable>
+        <variable name="WET_COST">Exported sentinel distortion cost of one trillion, used to make a coefficient change effectively forbidden by pricing it astronomically above any legitimate cost.</variable>
+        <variable name="H_COEFFS">Internal eight-tap Daubechies db8 low-pass filter coefficients stored as a Float64Array, used for the horizontal and vertical wavelet passes.</variable>
+        <variable name="G_COEFFS">Internal eight-tap Daubechies db8 high-pass filter coefficients stored as a Float64Array, the quadrature partner of H_COEFFS used to form the directional subbands.</variable>
+        <variable name="SIGMA">Internal stabilizing constant of two to the power negative six, added to the absolute wavelet response before taking a reciprocal so that perfectly flat regions do not produce infinite sensitivity.</variable>
+        <variable name="BASIS_RESPONSE_NORMS">Exported Float64Array of sixty-four precomputed wavelet response norms for unit DCT basis functions, indexed by natural two-dimensional mode, allowing the factored cost formula to avoid recomputing basis responses per block.</variable>
+        <variable name="DEFAULT_Q_TABLE_RASTER">Internal Float32Array holding the standard luminance quantization table in natural raster order, kept as the source from which the exported zigzag-ordered table is derived.</variable>
+        <variable name="DEFAULT_Q_TABLE">Exported Float32Array holding the standard luminance quantization table in zigzag scan order, built once at module load by permuting the raster table through ZIGZAG_ORDER and used as the default quantization table for cost calculation.</variable>
       </variables>
-      <functions>
-        <function name="WET_COST" kind="constant" signature="export const WET_COST = 1e12;" returns="number" line="14">
-          <description>Exports the prohibitively large wet cost used to forbid embedding changes on protected coefficients.</description>
-          <algorithm>It is a plain numeric constant with no computation; consumers compare or assign it directly into the cost arrays.</algorithm>
-          <internal-variables>
-            <none/>
-          </internal-variables>
-          <api-notes>Used by calculateJUniwardCosts for zero coefficients, luminance-only chroma blocks, inward shrinkage from plus or minus one, and outward moves at the signed integer boundary. Callers should treat any cost at this magnitude as unembeddable.</api-notes>
-        </function>
-        <function name="createUniformPRNG" kind="internal" signature="function createUniformPRNG(seed)" returns="function(): number" line="65">
-          <description>Creates a seeded deterministic uniform random-number generator in the half-open unit interval for anti-selection-channel cost perturbation.</description>
-          <algorithm>It encodes a string seed to bytes or accepts a byte array, folds each seed byte into one of four thirty-two-bit state words using an FNV-style multiply-xor mixing step, then returns a closure implementing a xorshift and rotate based scramble whose state updates rotate through the four words on every call and whose final result is scaled by two to the power of thirty-two.</algorithm>
-          <internal-variables>
-            <variable name="bytes">The normalized seed bytes, empty when the caller supplied neither a string nor a byte array.</variable>
-            <variable name="s0">First thirty-two-bit state word, initialized from a fixed constant and mixed with seed bytes whose index is a multiple of four.</variable>
-            <variable name="s1">Second thirty-two-bit state word, mixed with seed bytes at index one modulo four and used to seed each generated result.</variable>
-            <variable name="s2">Third thirty-two-bit state word, mixed with seed bytes at index two modulo four and exchanged with the other state words during generation.</variable>
-            <variable name="s3">Fourth thirty-two-bit state word, mixed with seed bytes at index three modulo four and rotated during generation.</variable>
-            <variable name="rotl">A local helper rotating a thirty-two-bit value left by a given bit count.</variable>
-            <variable name="result">The scrambled thirty-two-bit output value computed before scaling into the unit interval.</variable>
-            <variable name="t">A saved shifted copy of the second state word, preserved so it can be folded back into the third state word after the other exchanges.</variable>
-          </internal-variables>
-          <api-notes>Only invoked from calculateJUniwardCosts when a cost seed is supplied. It is deterministic for a given seed, which makes perturbed costs reproducible for a given key while differing across keys; it is not a cryptographic source of randomness.</api-notes>
-        </function>
-        <function name="convolveBlock2DInto" kind="internal" signature="function convolveBlock2DInto(block, hFilter, vFilter, out, temp)" returns="void" line="108">
-          <description>Computes a separable two-dimensional convolution of an eight-by-eight spatial block using reflection padding, writing the result into a caller-supplied output buffer.</description>
-          <algorithm>It first performs a horizontal pass, for each row and column summing eight shifted input samples multiplied by the horizontal filter taps with out-of-range positions reflected back into the block, storing into the intermediate buffer. It then performs a vertical pass over the intermediate buffer with the vertical filter and the same reflection rule, writing the final values into the output buffer.</algorithm>
-          <internal-variables>
-            <variable name="y">Row index of the current output position.</variable>
-            <variable name="yOffset">The row base offset into the flattened sixty-four element arrays.</variable>
-            <variable name="x">Column index of the current output position.</variable>
-            <variable name="k">Tap index within the eight-tap filter.</variable>
-            <variable name="px">Reflected horizontal sample coordinate, corrected into the zero-to-seven range by mirroring at either edge.</variable>
-            <variable name="py">Reflected vertical sample coordinate, corrected into the zero-to-seven range by mirroring at either edge.</variable>
-            <variable name="sum">Accumulator for the weighted filter tap contributions at the current position.</variable>
-          </internal-variables>
-          <api-notes>Called three times per block to form the horizontal, vertical and diagonal wavelet subbands, always reusing invocation-local scratch buffers. It performs no allocation and mutates only the supplied output and temporary buffers, so callers must guarantee both are sixty-four elements long.</api-notes>
-        </function>
-        <function name="BASIS_RESPONSE_NORMS" kind="constant" signature="export const BASIS_RESPONSE_NORMS = new Float64Array([...]);" returns="Float64Array" line="31">
-          <description>Exports the precomputed wavelet response norms for unit DCT basis functions, indexed by natural two-dimensional mode.</description>
-          <algorithm>It is a fixed sixty-four entry floating-point table with no runtime computation; entry zero is zero for the DC basis and AC entries grow with spatial frequency.</algorithm>
-          <internal-variables>
-            <none/>
-          </internal-variables>
-          <api-notes>Consumed by calculateJUniwardCosts, which floors each lookup at a minimum of one tenth so the DC-like zero entry never produces a zero base cost for AC coefficients. The table is shared read-only state and must not be mutated by callers.</api-notes>
-        </function>
-        <function name="DEFAULT_Q_TABLE" kind="constant" signature="export const DEFAULT_Q_TABLE = new Float32Array(64);" returns="Float32Array" line="54">
-          <description>Exports the standard luminance quantization table converted from raster order into zigzag scan order.</description>
-          <algorithm>It allocates a sixty-four element table and fills each zigzag position by reading the corresponding raster-order entry through ZIGZAG_ORDER at module load.</algorithm>
-          <internal-variables>
-            <variable name="z">Loop index over the sixty-four zigzag positions used during module initialization.</variable>
-          </internal-variables>
-          <api-notes>Used as the default quantization table parameter of calculateJUniwardCosts. The values are populated once at import time; callers needing another table pass their own array explicitly.</api-notes>
-        </function>
-        <function name="calculateJUniwardCosts" kind="export" signature="export function calculateJUniwardCosts(blocks, qTable = DEFAULT_Q_TABLE, options = {})" returns="{rhoPlus: Float64Array, rhoMinus: Float64Array, flatACIndices: Array&lt;{blockIdx: number, coeffIdx: number}&gt;}" line="155">
-          <description>Computes asymmetric J-UNIWARD plus and minus distortion costs for every AC coefficient of a list of quantized DCT blocks.</description>
-          <algorithm>It sizes flat cost arrays at sixty-three AC coefficients per block, optionally builds a parallel flat index list, and allocates invocation-local scratch buffers for convolution, dequantization and the three wavelet subbands. For each block it dequantizes in zigzag order, remaps to raster order, runs the inverse DCT, and on failure assigns uniform unit costs for all its AC coefficients. On success it convolves the spatial block with the three directional filter combinations, averages over all sixty-four positions the sum of three reciprocal sensitivity terms each stabilized by sigma, then evaluates a base cost from quantization step, basis response norm and average sensitivity. It optionally multiplies the base cost by a seeded anti-selection-channel perturbation, applies chroma penalty or wet costs for luminance-only mode, and in asymmetric mode dispatches on the coefficient value: zero and shrinkage from plus or minus one are locked with wet costs, magnitude two favors inward moves, and magnitudes of three or more favor inward moves with wet costs at the signed integer boundary. In symmetric mode it applies a flat multiplier for zero coefficients and equal plus and minus costs. Finally it records the flat index when enabled and returns the two cost arrays plus the index list.</algorithm>
-          <internal-variables>
-            <variable name="totalBlocks">The number of input blocks, determining the size of the flat cost arrays.</variable>
-            <variable name="totalAC">The total number of AC coefficients across all blocks, sixty-three per block.</variable>
-            <variable name="rhoPlus">Flat floating-point array of costs for increasing each AC coefficient by one.</variable>
-            <variable name="rhoMinus">Flat floating-point array of costs for decreasing each AC coefficient by one.</variable>
-            <variable name="includeIndices">Whether to build the flat index list, disabled only by an explicit false option or suppressed for very large block counts above one thousand.</variable>
-            <variable name="flatACIndices">Parallel array mapping each flat cost position to its block index and zigzag coefficient index, or null when indices are omitted.</variable>
-            <variable name="workConvTemp">Invocation-local sixty-four element scratch buffer for the intermediate convolution pass.</variable>
-            <variable name="workW1">Invocation-local buffer holding the horizontal wavelet subband of the current block.</variable>
-            <variable name="workW2">Invocation-local buffer holding the vertical wavelet subband of the current block.</variable>
-            <variable name="workW3">Invocation-local buffer holding the diagonal wavelet subband of the current block.</variable>
-            <variable name="workDequantZigzag">Invocation-local buffer for the block dequantized in zigzag order.</variable>
-            <variable name="workDequant2D">Invocation-local buffer for the dequantized block remapped into natural raster order before the inverse DCT.</variable>
-            <variable name="uniformPRNG">Seeded perturbation generator created only when a cost seed option is present, otherwise null.</variable>
-            <variable name="lambda">Anti-selection-channel perturbation strength, defaulting to zero point zero one.</variable>
-            <variable name="yBlockCount">Number of leading luminance blocks; blocks at or beyond this count are treated as chroma.</variable>
-            <variable name="chromaPenalty">Cost multiplier applied to chroma blocks, defaulting to four.</variable>
-            <variable name="luminanceOnly">Whether chroma coefficients are all assigned wet costs instead of penalized costs.</variable>
-            <variable name="asymmetric">Whether the value-dependent asymmetric cost rules apply, disabled only by an explicit false option.</variable>
-            <variable name="flatIdx">Running position into the flat cost arrays across all blocks.</variable>
-            <variable name="b">Current block index in the input list.</variable>
-            <variable name="block">The current quantized DCT block being processed.</variable>
-            <variable name="isChroma">Whether the current block index lies at or beyond the luminance block count.</variable>
-            <variable name="spatialBlock">The inverse-DCT result for the current block, or null when the transform fails.</variable>
-            <variable name="idctErr">Error value returned alongside the spatial block by the inverse DCT, triggering the uniform-cost fallback when present.</variable>
-            <variable name="blockAvgSens">Average wavelet sensitivity of the current block, computed by summing the three stabilized reciprocal subband magnitudes at each position and dividing by sixty-four.</variable>
-            <variable name="p">Position index over the sixty-four spatial samples when accumulating block sensitivity.</variable>
-            <variable name="sensP">Combined sensitivity contribution of the three subbands at position p.</variable>
-            <variable name="coeffIdx">Current zigzag coefficient index, iterated from one through sixty-three so the DC coefficient is skipped.</variable>
-            <variable name="qVal">Quantization step for the current coefficient from the supplied quantization table.</variable>
-            <variable name="r">Natural two-dimensional mode index corresponding to the current zigzag coefficient, used to look up the basis response norm.</variable>
-            <variable name="basisNorm">Wavelet response norm for the current mode, floored at one tenth.</variable>
-            <variable name="val">Current quantized value of the coefficient, driving the asymmetric cost rules.</variable>
-            <variable name="baseCost">Provisional cost from quantization step, basis norm and block sensitivity, later perturbed, penalized and clamped to a minimum of zero point zero one.</variable>
-            <variable name="u">Single uniform perturbation draw consumed per coefficient when a cost seed is active.</variable>
-          </internal-variables>
-          <api-notes>Consumed by the embedding pipeline to feed STC syndrome coding, so the plus and minus arrays must stay aligned by flat position. It never throws for a failed inverse DCT, falling back to uniform costs for that block. Index lists are omitted by default for inputs above one thousand blocks to save memory, and chroma handling, symmetry, perturbation strength and luminance block split are all caller-controlled through options.</api-notes>
-        </function>
-      </functions>
       <invariants>
-        <invariant>Each cost array has exactly sixty-three entries per input block, covering AC coefficients one through sixty-three in zigzag order and excluding the DC coefficient.</invariant>
-        <invariant>Every computed cost is either the wet cost or at least zero point zero one, so no coefficient is ever free to change.</invariant>
-        <invariant>The three wavelet subbands and all scratch buffers are invocation-local, so concurrent or reentrant calls cannot corrupt each others working state.</invariant>
-        <invariant>Asymmetric mode never permits a zero coefficient to become plus or minus one and never permits plus or minus one to shrink to zero.</invariant>
-        <invariant>The exported default quantization table and basis response table are populated once at module load and are treated as read-only shared data.</invariant>
+        <invariant>Every input block is treated as sixty-four quantized DCT coefficients in zigzag order, with coefficient zero reserved as the DC term and coefficients one through sixty-three forming the AC coefficients priced by this module.</invariant>
+        <invariant>The returned rhoPlus and rhoMinus arrays always have exactly sixty-three entries per input block, in block-major then zigzag coefficient order, regardless of any per-coefficient locking or penalty applied.</invariant>
+        <invariant>Any change the asymmetric rules forbid, including moving a zero coefficient away from zero and shrinking a plus-one or minus-one coefficient back to zero, is priced at WET_COST rather than merely being made expensive.</invariant>
+        <invariant>All scratch buffers are allocated once per invocation of calculateJUniwardCosts and reused across blocks, so concurrent or nested invocations cannot observe each others intermediate state.</invariant>
+        <invariant>When the inverse DCT fails for a block, that block falls back to a uniform cost of one for every AC coefficient instead of aborting the whole calculation.</invariant>
       </invariants>
       <exports>
         <export name="WET_COST"/>
@@ -4983,316 +4896,410 @@
         <export name="DEFAULT_Q_TABLE"/>
         <export name="calculateJUniwardCosts"/>
       </exports>
-    </file>
-    <file name="opaque-container.js" path="src/information-theory/steganography/opaque-container.js" loc="291">
-      <module-summary>This module implements the format v4 opaque zero-length container framing that hides vault payloads inside carrier images without any visible length, version or magic markers. It sits in the information-theory steganography layer between the key-derivation chain and the AES-GCM provider, turning a payload into a fixed-size salt-prefixed wire whose only structure lives inside the encrypted ciphertext. Its pieces fit together by selecting a standard bucket size, compressing when beneficial and padding the framed plaintext with cryptographically random bytes, deriving envelope keys either from a master key or through the password-based stego chain, sealing with AES-256-GCM under a bucket-bound additional data value, appending a key commitment tag, and reversing every step with constant-time commitment verification before decryption.</module-summary>
-      <imports>
-        <import from="../cryptography/kdf-chain.js">Provides deriveEnvelopeKeysV41 for deriving AES key and IV from an existing master key and fresh salt, and deriveStegoKeysV41 for the full password-based chain from password, carrier salt and envelope salt.</import>
-        <import from="../../utils/compression.js">Provides deflate to compress payloads when compression genuinely shrinks them and inflate to restore a compressed payload after unpacking.</import>
-        <import from="../cryptography/crypto-provider.js">Provides getCrypto, which returns the platform cryptographic provider used for random bytes and WebCrypto AES-GCM operations.</import>
-        <import from="../cryptography/aes-gcm.js">Provides deriveCommitmentTag for computing the key commitment tag from an AES key, constantTimeEqual for fixed-time tag comparison, and COMMITMENT_TAG_BYTES for the tag length used in wire layout calculations.</import>
-        <import from="../cryptography/aes-gcm.js">Re-exports COMMITMENT_TAG_BYTES so downstream modules can obtain the commitment tag length from this container module instead of importing the AES-GCM module directly.</import>
-      </imports>
-      <variables>
-        <variable name="STANDARD_BUCKETS">The ordered list of standard fixed bucket sizes in bytes, from 256 through one megabyte, from which the smallest fitting bucket is chosen.</variable>
-        <variable name="SALT_BYTES">The fixed sixteen-byte length of the random envelope salt prepended to every sealed wire.</variable>
-        <variable name="TAG_BYTES">The sixteen-byte length of the AES-GCM authentication tag appended by encryption, used to recover the plaintext bucket size from a ciphertext length.</variable>
-        <variable name="LENGTH_HEADER_BYTES">The four-byte length of the internal big-endian header inside the framed plaintext that records stored length and the compression flag.</variable>
-        <variable name="COMPRESSED_FLAG">The high-bit flag value in the internal header indicating the stored payload is deflated data rather than the original bytes.</variable>
-      </variables>
       <functions>
-        <function name="COMMITMENT_TAG_BYTES" kind="constant" signature="export { COMMITMENT_TAG_BYTES } from '../cryptography/aes-gcm.js';" returns="number">
-          <description>Re-exports the commitment tag length constant from the AES-GCM module so callers can size wires and validate tags through this module.</description>
-          <algorithm>It is a pure re-export with no local computation; the value is defined by the AES-GCM module and used internally for wire assembly and tag validation.</algorithm>
+        <function name="WET_COST" kind="constant" signature="export const WET_COST = 1e12;" returns="number" line="14">
+          <description>Exported effectively-infinite distortion cost sentinel used to forbid coefficient changes.</description>
+          <algorithm>It is a plain numeric constant with no computation; consumers compare or assign it when a change must be treated as prohibited rather than merely costly.</algorithm>
           <internal-variables>
             <none/>
           </internal-variables>
-          <api-notes>Callers should use this constant rather than hardcoding the tag length when parsing or constructing opaque wires. The module also imports the same constant for its own use.</api-notes>
+          <api-notes>Callers rely on it being far larger than any legitimate base cost produced by calculateJUniwardCosts, so embedding selection driven by total cost will avoid such coefficients in practice.</api-notes>
         </function>
-        <function name="STANDARD_BUCKETS" kind="constant" signature="export const STANDARD_BUCKETS = [" returns="number[]" line="17">
-          <description>Exports the standard bucket size ladder used to hide payload size behind fixed capacity boundaries.</description>
-          <algorithm>It is a fixed ordered array of thirteen powers of two from 256 to one megabyte with no runtime computation.</algorithm>
+        <function name="BASIS_RESPONSE_NORMS" kind="constant" signature="export const BASIS_RESPONSE_NORMS = new Float64Array([0.00, 0.12, 1.52, 5.38, 8.87, 13.39, 14.65, 14.50, 0.12, 0.21, 1.49, 5.01, 8.17, 12.27, 13.40, 13.24, 1.52, 1.49, 2.92, 6.70, 9.81, 14.04, 14.95, 14.66, 5.38, 5.01, 6.70, 10.80, 13.39, 17.51, 17.70, 17.04, 8.87, 8.17, 9.81, 13.39, 14.76, 17.83, 17.09, 16.14, 13.39, 12.27, 14.04, 17.51, 17.83, 20.20, 18.46, 17.10, 14.65, 13.40, 14.95, 17.70, 17.09, 18.46, 16.20, 14.76, 14.50, 13.24, 14.66, 17.04, 16.14, 17.10, 14.76, 13.35]);" returns="Float64Array of 64 entries" line="31">
+          <description>Precomputed wavelet response norms for unit DCT basis functions, indexed by natural two-dimensional mode.</description>
+          <algorithm>It is a static lookup table populated at module load with sixty-four numeric constants; the index is derived from the row and column of a DCT mode in natural order, and calculateJUniwardCosts reads the matching entry when pricing each coefficient.</algorithm>
           <internal-variables>
             <none/>
           </internal-variables>
-          <api-notes>Consumed by selectBucketSize, which scans in ascending order and returns the first bucket that fits. Larger payloads fall back to a sixty-four kilobyte aligned size outside this list.</api-notes>
+          <api-notes>Treating the table as read-only is expected; mutating it would silently change every subsequent cost calculation, and the first entry corresponds to the DC mode and is never used for AC pricing.</api-notes>
         </function>
-        <function name="SALT_BYTES" kind="constant" signature="export const SALT_BYTES = 16;" returns="number" line="21">
-          <description>Exports the fixed salt length prepended to every opaque wire.</description>
-          <algorithm>It is a plain numeric constant with no computation.</algorithm>
+        <function name="DEFAULT_Q_TABLE" kind="constant" signature="export const DEFAULT_Q_TABLE = new Float32Array(64);" returns="Float32Array of 64 entries" line="54">
+          <description>Standard luminance quantization table expressed in zigzag scan order, used as the default quantization table.</description>
+          <algorithm>Module initialization allocates a sixty-four element Float32Array, then loops over each zigzag position and copies the corresponding value from the raster-order source table through the ZIGZAG_ORDER permutation.</algorithm>
           <internal-variables>
             <none/>
           </internal-variables>
-          <api-notes>Used by sealOpaque to allocate the random salt and by unsealOpaque to split the salt, ciphertext and commitment regions of a wire.</api-notes>
+          <api-notes>Callers that omit the quantization table argument to calculateJUniwardCosts receive this table; callers with a carrier-specific table pass their own and this default is untouched.</api-notes>
         </function>
-        <function name="opaqueAad" kind="export" signature="export function opaqueAad(bucketSize)" returns="Uint8Array" line="31">
-          <description>Builds the five-byte AES-GCM additional authenticated data value binding a wire to format version four and its bucket size.</description>
-          <algorithm>It allocates a five-byte array, writes the version byte four at offset zero, and writes the bucket size as an unsigned thirty-two-bit big-endian integer at offset one, returning the array.</algorithm>
+        <function name="createUniformPRNG" kind="internal" signature="function createUniformPRNG(seed)" returns="function(): number" line="65">
+          <description>Builds a seeded uniform random generator in the half-open range from zero to one, used only for anti-selection-channel cost perturbation.</description>
+          <algorithm>It normalizes the seed to bytes by UTF-8 encoding strings or accepting a Uint8Array, folds those bytes into four thirty-two-bit state words with a FNV-style multiply-xor step distributed by byte position modulo four, then returns a closure implementing a xorshift-style update with rotations that mixes the state words and emits each new thirty-two-bit result scaled by two to the power thirty-two.</algorithm>
           <internal-variables>
-            <variable name="aad">The five-byte output array holding the version byte and big-endian bucket size.</variable>
+            <variable name="bytes">The seed normalized to a byte array, or an empty array when the seed is neither a string nor a Uint8Array.</variable>
+            <variable name="s0">First thirty-two-bit state word, seeded from a fixed constant and folded with seed bytes whose position is a multiple of four.</variable>
+            <variable name="s1">Second thirty-two-bit state word, folded with seed bytes at positions congruent to one modulo four and updated on every generated value.</variable>
+            <variable name="s2">Third thirty-two-bit state word, folded with seed bytes at positions congruent to two modulo four and updated on every generated value.</variable>
+            <variable name="s3">Fourth thirty-two-bit state word, folded with seed bytes at positions congruent to three modulo four and rotated on every generated value.</variable>
+            <variable name="rotl">Local helper that rotates a thirty-two-bit unsigned integer left by a given count.</variable>
           </internal-variables>
-          <api-notes>Used identically by sealOpaque and unsealWithKeys, where the bucket size is recovered from the ciphertext length minus the tag length, so a wire re-wrapped in a different bucket fails authentication. The size is coerced to an unsigned thirty-two-bit value.</api-notes>
+          <api-notes>Deterministic for a given seed, which keeps cost perturbation reproducible for a given key-derived seed while decorrelating costs across carriers; it is not a cryptographic generator and its output is only a small multiplicative jitter.</api-notes>
         </function>
-        <function name="TAG_BYTES" kind="constant" signature="export const TAG_BYTES = 16;" returns="number" line="37">
-          <description>Exports the AES-GCM authentication tag length used to recover the bucket size from a ciphertext length.</description>
-          <algorithm>It is a plain numeric constant with no computation.</algorithm>
+        <function name="convolveBlock2DInto" kind="internal" signature="function convolveBlock2DInto(block, hFilter, vFilter, out, temp)" returns="undefined" line="108">
+          <description>Computes a separable two-dimensional convolution of an eight-by-eight spatial block into a caller-supplied output buffer, using reflection padding at the borders.</description>
+          <algorithm>It first performs a horizontal pass over every row, gathering eight taps centred three positions to the left and reflecting out-of-range indices back into the block, writing intermediate sums into the temporary buffer. It then performs a vertical pass over every column of the temporary buffer with the same reflection rule, writing the final filtered values into the output buffer.</algorithm>
           <internal-variables>
-            <none/>
+            <variable name="y">Row index during the horizontal pass.</variable>
+            <variable name="yOffset">Byte offset of the current row within the flat sixty-four element buffers.</variable>
+            <variable name="x">Column index during both passes.</variable>
+            <variable name="sum">Accumulator for the eight-tap weighted sum at the current position.</variable>
+            <variable name="k">Tap index ranging over the eight filter coefficients.</variable>
+            <variable name="px">Source column index for the current tap after reflection padding is applied.</variable>
+            <variable name="py">Source row index for the current tap after reflection padding is applied.</variable>
           </internal-variables>
-          <api-notes>Used by unsealWithKeys to derive the bucket size for the additional authenticated data from the ciphertext length.</api-notes>
+          <api-notes>Both output and temporary buffers must be pre-allocated sixty-four element arrays supplied by the caller; the function writes into them in place and returns nothing, which is how calculateJUniwardCosts avoids allocation inside its per-block loop.</api-notes>
         </function>
-        <function name="LENGTH_HEADER_BYTES" kind="constant" signature="export const LENGTH_HEADER_BYTES = 4;" returns="number" line="38">
-          <description>Exports the four-byte length of the internal framed-plaintext header.</description>
-          <algorithm>It is a plain numeric constant with no computation.</algorithm>
+        <function name="calculateJUniwardCosts" kind="export" signature="export function calculateJUniwardCosts(blocks, qTable = DEFAULT_Q_TABLE, options = {})" returns="{rhoPlus: Float64Array, rhoMinus: Float64Array, flatACIndices: Array or null}" line="155">
+          <description>Calculates J-UNIWARD distortion costs for a list of quantized DCT blocks, returning paired increment and decrement costs for every AC coefficient.</description>
+          <algorithm>It sizes the cost arrays at sixty-three entries per block, allocates invocation-local scratch buffers once, and derives resolved options for perturbation seeding, perturbation strength, chroma handling, luminance-only restriction, and asymmetry. For each block it dequantizes coefficients in zigzag order, remaps to natural order, runs the inverse DCT, and on failure assigns a uniform cost of one to all of its AC coefficients. On success it computes three directional wavelet subbands by separable convolution, averages the reciprocal-magnitude sensitivity across all sixty-four positions and subbands, then prices each AC coefficient from its quantization step, basis-response norm, block sensitivity, and a floor of one hundredth. A seeded perturbation multiplies the base cost when a cost seed is supplied. Chroma blocks are either made entirely wet under luminance-only mode or scaled by the chroma penalty. Finally the asymmetric rules lock zero coefficients, block shrinkage of plus-one and minus-one values, and apply inward or outward multipliers for absolute values two and three or more, with wet pricing at the signed one-thousand-twenty-three boundary, while the symmetric mode uses a flat cost with a tenfold penalty for zero coefficients.</algorithm>
           <internal-variables>
-            <none/>
+            <variable name="totalBlocks">Number of input blocks.</variable>
+            <variable name="totalAC">Total AC coefficient count, computed as sixty-three per block.</variable>
+            <variable name="rhoPlus">Output Float64Array holding the cost of incrementing each AC coefficient by one.</variable>
+            <variable name="rhoMinus">Output Float64Array holding the cost of decrementing each AC coefficient by one.</variable>
+            <variable name="includeIndices">Resolved flag deciding whether the flat AC index mapping is built, defaulting to true except when explicitly set false and suppressed for very large block counts.</variable>
+            <variable name="flatACIndices">Optional parallel array recording block and coefficient index for each flat cost position, or null when indices are omitted.</variable>
+            <variable name="workConvTemp">Scratch buffer holding the intermediate pass of separable convolution.</variable>
+            <variable name="workW1">Scratch buffer for the horizontal wavelet subband.</variable>
+            <variable name="workW2">Scratch buffer for the vertical wavelet subband.</variable>
+            <variable name="workW3">Scratch buffer for the diagonal wavelet subband.</variable>
+            <variable name="workDequantZigzag">Scratch buffer holding the dequantized block still in zigzag order.</variable>
+            <variable name="workDequant2D">Scratch buffer holding the dequantized block remapped to natural two-dimensional order for the inverse DCT.</variable>
+            <variable name="uniformPRNG">Seeded random generator for cost perturbation, or null when no cost seed option is given.</variable>
+            <variable name="lambda">Perturbation strength, defaulting to zero point three.</variable>
+            <variable name="yBlockCount">Count of leading luminance blocks, defaulting to all blocks, separating luminance from chroma blocks.</variable>
+            <variable name="chromaPenalty">Cost multiplier applied to chroma blocks, defaulting to four.</variable>
+            <variable name="luminanceOnly">Flag that makes every chroma coefficient wet when true.</variable>
+            <variable name="asymmetric">Flag selecting the asymmetric value-dependent rules, defaulting to true.</variable>
+            <variable name="flatIdx">Running index into the cost arrays and index mapping, advanced once per AC coefficient.</variable>
+            <variable name="b">Current block index.</variable>
+            <variable name="block">Current quantized DCT block.</variable>
+            <variable name="isChroma">Whether the current block lies at or beyond the luminance block count.</variable>
+            <variable name="c">Coefficient index during the dequantization pass.</variable>
+            <variable name="spatialBlock">Inverse-DCT result in the spatial domain, or null on failure.</variable>
+            <variable name="idctErr">Error reported by the inverse DCT for the current block.</variable>
+            <variable name="coeffIdx">Current zigzag coefficient index, ranging from one to sixty-three.</variable>
+            <variable name="qVal">Quantization step for the current coefficient.</variable>
+            <variable name="r">Natural two-dimensional position of the current coefficient.</variable>
+            <variable name="basisNorm">Wavelet basis-response norm for the current mode, floored at one tenth.</variable>
+            <variable name="val">Current quantized coefficient value.</variable>
+            <variable name="baseCost">Base distortion cost before perturbation, chroma scaling, and value-dependent rules.</variable>
+            <variable name="u">Next uniform perturbation draw, present only when a seeded generator is active.</variable>
+            <variable name="p">Position index while averaging block sensitivity.</variable>
+            <variable name="sensP">Combined sensitivity at one spatial position, summed over the three subbands.</variable>
+            <variable name="blockAvgSens">Mean sensitivity across all sixty-four positions, used as the texture factor for every coefficient in the block.</variable>
           </internal-variables>
-          <api-notes>Used by selectBucketSize, packFramedPayload and unpackFramedPayload to account for and locate the header inside the sealed plaintext.</api-notes>
-        </function>
-        <function name="COMPRESSED_FLAG" kind="constant" signature="export const COMPRESSED_FLAG = 0x80000000 &gt;&gt;&gt; 0;" returns="number" line="40">
-          <description>Exports the high-bit flag marking the stored payload inside a frame as deflated data.</description>
-          <algorithm>It is a numeric constant expressing the sign bit as an unsigned thirty-two-bit value with no runtime computation.</algorithm>
-          <internal-variables>
-            <none/>
-          </internal-variables>
-          <api-notes>Set by packFramedPayload when compression shrinks the payload and tested by unpackFramedPayload before deciding whether to inflate.</api-notes>
-        </function>
-        <function name="selectBucketSize" kind="export" signature="export function selectBucketSize(dataLength)" returns="number" line="48">
-          <description>Finds the smallest standard bucket that fits a payload plus its internal length header.</description>
-          <algorithm>It adds the header length to the payload length, scans the standard buckets in ascending order returning the first that is at least the minimum needed, and for payloads beyond the largest standard bucket rounds the minimum needed up to a sixty-four kilobyte boundary.</algorithm>
-          <internal-variables>
-            <variable name="minNeeded">The payload length plus the four-byte internal header, the minimum capacity a bucket must provide.</variable>
-            <variable name="b">The current candidate bucket size during the ascending scan.</variable>
-          </internal-variables>
-          <api-notes>Used by sealOpaque when no explicit bucket size is supplied. It assumes a non-negative numeric data length and performs no validation of its own.</api-notes>
-        </function>
-        <function name="packFramedPayload" kind="async" signature="export async function packFramedPayload(payload, bucketSize)" returns="Promise&lt;[Uint8Array|null, Error|null]&gt;" line="65">
-          <description>Frames a payload into a fixed bucket by optionally compressing it, writing a length and compression-flag header, and filling the remainder with cryptographically random padding.</description>
-          <algorithm>It validates that the payload is a byte array and the bucket size is an integer at least the header length, then attempts deflation and keeps the compressed form only when it is strictly shorter than the original. It checks the stored length plus header fits the bucket, allocates a zeroed frame of bucket size, writes the header as a big-endian unsigned thirty-two-bit value combining the compression flag and stored length, copies the stored data after the header, and fills the remaining padding in chunks of at most sixty-five thousand five hundred thirty-six bytes from the crypto provider random source. Any validation, fit or provider failure returns an error tuple.</algorithm>
-          <internal-variables>
-            <variable name="compressed">The deflated payload returned by the compression helper, or null on failure.</variable>
-            <variable name="compErr">Error returned alongside the compressed result, treated as a reason to fall back to uncompressed storage.</variable>
-            <variable name="storeData">The bytes actually placed in the frame, either the compressed payload or the original payload.</variable>
-            <variable name="isCompressed">Whether the stored data is deflated, recorded in the header flag.</variable>
-            <variable name="storedLen">The byte length of the stored data used for the fit check and header value.</variable>
-            <variable name="frame">The bucket-sized output array assembled with header, stored data and random padding.</variable>
-            <variable name="headerVal">The unsigned thirty-two-bit header value combining the compression flag and stored length.</variable>
-            <variable name="padStart">Offset in the frame where padding begins, immediately after the stored data.</variable>
-            <variable name="padLen">Number of padding bytes needed to reach the bucket size.</variable>
-            <variable name="cryptoObj">The platform crypto provider obtained for random padding generation.</variable>
-            <variable name="cryptoErr">Error returned alongside the provider, causing failure when random padding is required.</variable>
-            <variable name="MAX_CHUNK">The maximum number of random bytes requested per provider call.</variable>
-            <variable name="offset">Running offset into the padding region during chunked random generation.</variable>
-            <variable name="chunkSize">The number of random bytes to generate in the current chunk, capped by the remaining padding length.</variable>
-          </internal-variables>
-          <api-notes>Returns a result tuple and never throws for predictable failures. Called by sealOpaque before encryption; the frame length is always exactly the bucket size so the ciphertext length reveals only the bucket, not the payload length. Compression failure silently falls back to storing the payload uncompressed.</api-notes>
-        </function>
-        <function name="unpackFramedPayload" kind="async" signature="export async function unpackFramedPayload(plaintext)" returns="Promise&lt;[Uint8Array|null, Error|null]&gt;" line="124">
-          <description>Unpacks sealed plaintext by verifying its internal length header and inflating the payload when it was stored compressed.</description>
-          <algorithm>It rejects inputs that are not byte arrays or shorter than the header, reads the big-endian header, extracts the compression flag from the high bit and the payload length from the remaining bits, rejects a length that exceeds the available plaintext, slices the payload region, and either inflates it when compressed or returns the slice directly as the original payload.</algorithm>
-          <internal-variables>
-            <variable name="view">A data view over the plaintext used to read the header as a big-endian unsigned thirty-two-bit integer.</variable>
-            <variable name="headerVal">The raw header value read from the first four bytes.</variable>
-            <variable name="isCompressed">Whether the high bit of the header indicates deflated stored data.</variable>
-            <variable name="payloadLen">The stored payload length with the flag bit masked off.</variable>
-            <variable name="payloadSlice">The subrange of the plaintext holding exactly the stored payload bytes.</variable>
-          </internal-variables>
-          <api-notes>Returns a result tuple; inflation errors propagate as the error tuple. Called by unsealWithKeys after successful AES-GCM authentication, so a corrupted length is treated as framing corruption.</api-notes>
-        </function>
-        <function name="sealOpaque" kind="async" signature="export async function sealOpaque(payload, password, options = {})" returns="Promise&lt;[Uint8Array|null, Error|null]&gt;" line="155">
-          <description>Seals a payload into an opaque wire of random salt, AES-256-GCM ciphertext and key commitment tag.</description>
-          <algorithm>It validates the payload type and any explicit bucket size, obtains the crypto provider, generates a fresh random salt, and derives keys either from a supplied master key via the envelope derivation or from a password plus carrier salt via the stego derivation, failing when neither credential path is present. It selects or uses the bucket size, frames and pads the payload, imports the AES key, encrypts the frame under AES-GCM with the bucket-bound additional data, derives the commitment tag from the AES key, and assembles the wire in salt, ciphertext and commitment order. Unexpected exceptions are caught and returned as error tuples.</algorithm>
-          <internal-variables>
-            <variable name="cryptoObj">The platform crypto provider used for salt generation and AES-GCM encryption.</variable>
-            <variable name="cryptoErr">Error returned alongside the provider, propagated immediately when the provider is unavailable.</variable>
-            <variable name="salt">The freshly generated random salt of SALT_BYTES length.</variable>
-            <variable name="keys">The derived key set holding the AES key and IV, from either derivation path.</variable>
-            <variable name="envKeys">Envelope keys derived from a supplied master key.</variable>
-            <variable name="envErr">Error returned alongside the envelope derivation.</variable>
-            <variable name="stegoKeys">Stego and envelope keys derived from the password and carrier salt.</variable>
-            <variable name="kdfErr">Error returned alongside the stego key derivation.</variable>
-            <variable name="bucketSize">The explicit or selected bucket size used for framing and additional data.</variable>
-            <variable name="framed">The padded framed plaintext returned by packFramedPayload.</variable>
-            <variable name="packErr">Error returned alongside the framed payload.</variable>
-            <variable name="cryptoKey">The imported non-extractable AES-GCM key used for encryption.</variable>
-            <variable name="ciphertextBuffer">The encrypted frame buffer returned by the provider, including the authentication tag.</variable>
-            <variable name="ciphertext">The ciphertext as a byte array view of the encrypted buffer.</variable>
-            <variable name="commitment">The key commitment tag derived from the AES key.</variable>
-            <variable name="commitErr">Error returned alongside the commitment derivation.</variable>
-            <variable name="wire">The assembled output array of salt, ciphertext and commitment bytes.</variable>
-          </internal-variables>
-          <api-notes>Returns a result tuple and never throws for predictable failures. Exactly one of the masterKey or carrierSalt options must be supplied; the password is used only on the carrier-salt path. The wire length reveals only the salt, bucket and tag sizes, never the payload length.</api-notes>
-        </function>
-        <function name="unsealWithKeys" kind="async" signature="export async function unsealWithKeys(ciphertext, keys, commitment)" returns="Promise&lt;[Uint8Array|null, Error|null]&gt;" line="224">
-          <description>Decrypts an opaque ciphertext using pre-derived keys after verifying the key commitment tag in fixed time.</description>
-          <algorithm>It first validates the commitment is a byte array of the required length, derives the expected commitment from the supplied AES key, and rejects a mismatch using constant-time comparison before any decryption attempt. It then obtains the crypto provider, imports the AES key for decryption, decrypts with the bucket-bound additional data reconstructed from the ciphertext length minus the tag length, converts the result to a byte array and delegates unpacking to unpackFramedPayload. Decryption failures are reported with a single generic authentication or wrong-password error.</algorithm>
-          <internal-variables>
-            <variable name="expected">The commitment tag recomputed from the supplied AES key.</variable>
-            <variable name="commitErr">Error returned alongside the recomputed commitment.</variable>
-            <variable name="cryptoObj">The platform crypto provider used for AES-GCM decryption.</variable>
-            <variable name="cryptoErr">Error returned alongside the provider, propagated when decryption cannot proceed.</variable>
-            <variable name="cryptoKey">The imported non-extractable AES-GCM key used for decryption.</variable>
-            <variable name="decryptedBuffer">The decrypted framed plaintext buffer returned by the provider.</variable>
-            <variable name="plaintext">The decrypted buffer as a byte array passed to the unpacking step.</variable>
-          </internal-variables>
-          <api-notes>Returns a result tuple. Verifying the commitment before decryption means a wrong password or wrong key fails early without attempting authenticated decryption. Called by unsealOpaque after key derivation; keys must contain an AES key and IV.</api-notes>
-        </function>
-        <function name="unsealOpaque" kind="async" signature="export async function unsealOpaque(wire, password, options = {})" returns="Promise&lt;[Uint8Array|null, Error|null]&gt;" line="267">
-          <description>Unseals an opaque wire back to its original payload by splitting the wire, deriving keys and delegating decryption to unsealWithKeys.</description>
-          <algorithm>It rejects wires shorter than the minimum salt, header, tag and commitment combination, splits the wire into the leading salt, the middle ciphertext and the trailing commitment tag, derives keys either from a supplied master key or from a password plus carrier salt, and passes the ciphertext, keys and commitment to unsealWithKeys for verification, decryption and unpacking.</algorithm>
-          <internal-variables>
-            <variable name="salt">The leading salt region of the wire, used as the envelope salt for key derivation.</variable>
-            <variable name="ciphertext">The middle region of the wire, holding the AES-GCM ciphertext and tag.</variable>
-            <variable name="commitment">The trailing commitment tag region of the wire, verified against the derived key.</variable>
-            <variable name="keys">The derived key set holding the AES key and IV, from either derivation path.</variable>
-            <variable name="envKeys">Envelope keys derived from a supplied master key.</variable>
-            <variable name="envErr">Error returned alongside the envelope derivation.</variable>
-            <variable name="stegoKeys">Stego and envelope keys derived from the password and carrier salt.</variable>
-            <variable name="kdfErr">Error returned alongside the stego key derivation.</variable>
-          </internal-variables>
-          <api-notes>Returns a result tuple and never throws for predictable failures. Exactly one of the masterKey or carrierSalt options must be supplied, mirroring sealOpaque. All authentication and framing failures surface as error tuples from the delegated decryption step.</api-notes>
+          <api-notes>Callers must supply blocks as sixty-four element quantized DCT arrays in zigzag order and a matching sixty-four element quantization table in the same order. The returned flatACIndices is null for large inputs unless explicitly requested, and the function never throws for a failed inverse DCT; it degrades that block to uniform costs instead. The symmetric mode is retained as a test fallback and is not the hardened default.</api-notes>
         </function>
       </functions>
+    </file>
+    <file name="opaque-container.js" path="src/information-theory/steganography/opaque-container.js" loc="291">
+      <module-summary>Opaque zero-length container framing for Format v4, a steganography-layer module that seals payloads into fixed-size wires that carry no length header, version flag, or magic bytes visible to an observer. A wire consists only of a fresh sixteen-byte salt, an AES-256-GCM ciphertext whose length is a standard bucket size plus the authentication tag, and a trailing key-commitment tag; the real payload length, optional deflate compression, and random padding are hidden inside the ciphertext. Sealing derives keys either from a pre-derived master key or from a password plus carrier salt through the v4.1 KDF chain, while unsealing first verifies the commitment tag in constant time and only then attempts decryption, failing closed with a generic authentication error. This file is therefore a full implementation, not a barrel: its single re-export of the commitment-tag length constant is one export among many.</module-summary>
+      <imports>
+        <import from="../cryptography/kdf-chain.js">Provides deriveEnvelopeKeysV41, which expands a master key with a fresh envelope salt into AES key and IV, and deriveStegoKeysV41, which derives the full stego and envelope key set from a password and carrier salt.</import>
+        <import from="../../utils/compression.js">Provides deflate for optionally compressing a payload before framing and inflate for restoring a compressed payload after unpacking.</import>
+        <import from="../cryptography/crypto-provider.js">Provides getCrypto, which returns the platform Web Crypto object as a result tuple, for random salt and padding generation and for the AES-GCM subtle operations.</import>
+        <import from="../cryptography/aes-gcm.js">Provides deriveCommitmentTag, which derives the key-commitment tag from an AES key, and COMMITMENT_TAG_BYTES, its fixed length, which this module also re-exports.</import>
+        <import from="../cryptography/crypto-provider.js">Provides constantTimeEqual, used to compare the expected commitment tag against the tag carried on the wire without leaking a matching prefix through timing.</import>
+      </imports>
+      <variables>
+        <variable name="STANDARD_BUCKETS">Exported ascending list of standard bucket sizes in bytes, from two hundred fifty-six up to one million forty-eight thousand five hundred seventy-six, used to pick a fixed wire capacity that hides the true payload length.</variable>
+        <variable name="SALT_BYTES">Exported salt length of sixteen bytes, the size of the fresh per-wire salt stored in the clear at the start of the wire.</variable>
+        <variable name="TAG_BYTES">Exported AES-GCM authentication tag length of sixteen bytes, used to recover the bucket size from a ciphertext length and to validate minimum wire length.</variable>
+        <variable name="LENGTH_HEADER_BYTES">Exported four-byte length header size inside the framed plaintext, holding the stored payload length and a compression flag.</variable>
+        <variable name="COMPRESSED_FLAG">Exported high-bit flag value, two to the power thirty-one, set in the internal length header when the stored payload is deflate-compressed.</variable>
+      </variables>
       <invariants>
-        <invariant>The wire layout is always salt, then ciphertext including its tag, then the commitment tag, and no plaintext length, version or magic bytes appear outside the ciphertext.</invariant>
-        <invariant>The framed plaintext length is always exactly the chosen bucket size, so the sealed wire length depends only on the bucket, never on the original payload length.</invariant>
-        <invariant>The additional authenticated data binds each wire to format version four and its bucket size, preventing re-wrapping in a different bucket.</invariant>
-        <invariant>The key commitment tag is verified with a constant-time comparison before any decryption is attempted.</invariant>
-        <invariant>Every public entry point returns a value-or-null, error-or-null tuple and fails closed on malformed input rather than throwing.</invariant>
+        <invariant>Every sealed wire has the layout of a sixteen-byte salt followed by a bucket-sized ciphertext plus its GCM tag followed by a thirty-two-byte commitment tag, with no plaintext metadata anywhere in the carrier-visible bytes.</invariant>
+        <invariant>The additional authenticated data binds each ciphertext to Format v4 and to its exact bucket size, so a wire cannot be re-wrapped into a different bucket without authentication failing.</invariant>
+        <invariant>Unsealing always verifies the key-commitment tag in constant time before attempting decryption, so a wrong key is rejected without a decryption attempt.</invariant>
+        <invariant>Every fallible public operation in this module reports failure as a result tuple with a null value and an Error, rather than throwing, except for the synchronous helpers that return plain values.</invariant>
+        <invariant>Padding inside a frame is filled with cryptographically random bytes, never zeros, so the unused capacity of a bucket is indistinguishable from random data.</invariant>
       </invariants>
       <exports>
         <export name="COMMITMENT_TAG_BYTES"/>
-        <export name="STANDARD_BUCKETS"/>
-        <export name="SALT_BYTES"/>
-        <export name="opaqueAad"/>
-        <export name="TAG_BYTES"/>
-        <export name="LENGTH_HEADER_BYTES"/>
         <export name="COMPRESSED_FLAG"/>
-        <export name="selectBucketSize"/>
+        <export name="LENGTH_HEADER_BYTES"/>
+        <export name="SALT_BYTES"/>
+        <export name="STANDARD_BUCKETS"/>
+        <export name="TAG_BYTES"/>
+        <export name="opaqueAad"/>
         <export name="packFramedPayload"/>
-        <export name="unpackFramedPayload"/>
         <export name="sealOpaque"/>
-        <export name="unsealWithKeys"/>
+        <export name="selectBucketSize"/>
+        <export name="unpackFramedPayload"/>
         <export name="unsealOpaque"/>
+        <export name="unsealWithKeys"/>
       </exports>
-    </file>
-    <file name="kdf-chain.js" path="src/information-theory/cryptography/kdf-chain.js" loc="258">
-      <module-summary>This module implements the format v4.1 key derivation chain, turning a master password and carrier salt into a master key and then expanding domain-separated sub-keys with HKDF. It sits in the information-theory cryptography layer above the vendored Argon2id implementation, the HMAC helpers and the worker pool, and below the steganography and envelope consumers that need stego seeds and AES keys. Its pieces fit together by enforcing Argon2id work-factor floors, optionally running the expensive derivation in a single-worker pool with a direct fallback, expanding the master key into a steganography matrix seed and a cost seed under versioned labels, and chaining HKDF extract and expand steps from an envelope salt into an AES key and initialization vector.</module-summary>
-      <imports>
-        <import from="../../vendor/argon2/index.js">Provides deriveArgon2id, the vendored memory-hard password hashing primitive used both directly and as the fallback handler inside the worker pool.</import>
-        <import from="./hmac.js">Provides importHmacKey to import a pseudorandom key or salt as an HMAC key and signBytes to compute HMAC-SHA-256 digests, the primitives HKDF is built from.</import>
-        <import from="../../utils/concurrency/worker-pool.js">Provides WorkerPool, the single-worker pool used to run Argon2id off the main thread when the caller permits password material to leave the main thread.</import>
-      </imports>
-      <variables>
-        <variable name="sharedKdfPool">The lazily created singleton worker pool for Argon2id derivation, initially null and retained for the lifetime of the module so repeated derivations reuse one worker.</variable>
-        <variable name="HASH_LEN">The SHA-256 digest length of thirty-two bytes, used to size HKDF output blocks and the default all-zero salt.</variable>
-      </variables>
       <functions>
-        <function name="getKdfPool" kind="export" signature="export function getKdfPool()" returns="WorkerPool" line="16">
-          <description>Returns the shared single-worker pool used to run Argon2id derivations, creating it on first use.</description>
-          <algorithm>It checks the module-level pool variable and, when still null, constructs a WorkerPool bound to the sibling kdf worker script with a maximum of one worker and a fallback handler that dispatches the derive-argon2id action directly to the vendored Argon2id implementation and reports an error for any unrecognized action. It then stores and returns the pool.</algorithm>
+        <function name="COMMITMENT_TAG_BYTES" kind="constant" signature="export { COMMITMENT_TAG_BYTES } from '../cryptography/aes-gcm.js';" returns="number">
+          <description>Re-export of the key-commitment tag length defined in the AES-GCM module, so container consumers can depend on a single import path.</description>
+          <algorithm>It is a pure re-export declaration with no local computation; the constant is defined upstream and forwarded unchanged.</algorithm>
           <internal-variables>
-            <variable name="workerScript">The URL of the kdf worker script resolved relative to this module, supplied to the pool constructor.</variable>
-            <variable name="action">The action name received by the fallback handler when the worker is unavailable.</variable>
-            <variable name="payload">The derivation payload received by the fallback handler and forwarded to the vendored implementation.</variable>
-            <variable name="key">The master key produced by the fallback Argon2id derivation, returned as the first element of a result tuple.</variable>
+            <none/>
           </internal-variables>
-          <api-notes>Called only from deriveCarrierMasterKey when worker use is permitted and not disabled. Because the pool is a singleton, all callers share one worker and derivations serialize through it; when the worker cannot start, the fallback keeps derivation working on the main thread.</api-notes>
+          <api-notes>Its value is used by sealOpaque to size the wire and by unsealWithKeys and unsealOpaque to locate and validate the trailing commitment tag.</api-notes>
         </function>
-        <function name="validateKdfFloors" kind="internal" signature="function validateKdfFloors(options)" returns="Error|null" line="44">
-          <description>Checks explicitly supplied Argon2id work-factor options against the specification floors, failing closed on any below-floor request.</description>
-          <algorithm>It examines each of passes, memorySize and parallelism only when the caller supplied the option, returning an error when the value is not an integer or falls below the floor of three passes, sixty-five thousand five hundred thirty-six KiB of memory, or one unit of parallelism. It returns null when every supplied option meets its floor or no options were supplied.</algorithm>
+        <function name="STANDARD_BUCKETS" kind="constant" signature="export const STANDARD_BUCKETS = [256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144, 524288, 1048576];" returns="Array of numbers" line="17">
+          <description>Ordered list of standard bucket capacities used to round payloads up to a fixed, observable size.</description>
+          <algorithm>It is a static array literal of doubling sizes; selectBucketSize scans it in ascending order for the first entry that fits.</algorithm>
           <internal-variables>
-            <variable name="options">The caller-supplied KDF options object whose explicitly present fields are checked.</variable>
+            <none/>
           </internal-variables>
-          <api-notes>Called by deriveCarrierMasterKey before any derivation so invalid requests surface immediately instead of relying on clamping inside the vendor wrapper. Omitted options are not errors because the caller defaults fill them in.</api-notes>
+          <api-notes>Callers should treat the list as read-only; changing its order or values would change bucket selection for all sealed payloads.</api-notes>
         </function>
-        <function name="hkdfExpand" kind="async" signature="export async function hkdfExpand(prk, info, length)" returns="Promise&lt;[Uint8Array|null, Error|null]&gt;" line="65">
-          <description>Expands a pseudorandom key into the requested number of output bytes using the RFC 5869 HKDF-Expand construction with HMAC-SHA-256.</description>
-          <algorithm>It validates that the pseudorandom key is a byte array of at least thirty-two bytes, that the length is an integer between one and two hundred fifty-five hash lengths, and that the info context is a string or byte array with no silent coercion. It encodes a string info value, imports the pseudorandom key as an HMAC key, then iterates one counter block at a time, forming each input from the previous output block, the info bytes and a single counter byte, signing it, and appending the digest to the output buffer. It returns only the first requested bytes of the buffer.</algorithm>
+        <function name="SALT_BYTES" kind="constant" signature="export const SALT_BYTES = 16;" returns="number" line="21">
+          <description>Fixed length in bytes of the per-wire salt prepended to every sealed wire.</description>
+          <algorithm>It is a plain numeric constant used to allocate the salt, to offset the ciphertext within a wire, and to enforce minimum wire length on unsealing.</algorithm>
           <internal-variables>
-            <variable name="infoBytes">The info context as bytes, encoded from a string or used directly when already a byte array.</variable>
-            <variable name="hmacKey">The imported HMAC key wrapping the pseudorandom key.</variable>
-            <variable name="keyErr">Error returned alongside the imported HMAC key, propagated when import fails.</variable>
-            <variable name="n">The number of thirty-two-byte digest blocks needed to cover the requested length, rounded up.</variable>
-            <variable name="okm">The output keying material buffer of n digest blocks, truncated to the requested length before return.</variable>
-            <variable name="previousT">The previous digest block fed into the next iteration, initially empty.</variable>
-            <variable name="i">The one-based block counter, appended as a single byte to each HMAC input.</variable>
-            <variable name="input">The concatenated previous block, info bytes and counter byte for the current iteration.</variable>
-            <variable name="t">The digest produced for the current iteration and appended to the output buffer.</variable>
-            <variable name="signErr">Error returned alongside a digest, propagated when signing fails.</variable>
+            <none/>
           </internal-variables>
-          <api-notes>Returns a result tuple and never throws for predictable failures. Used throughout the chain with versioned label strings such as the stego and envelope key labels, so changing a label changes the derived key.</api-notes>
+          <api-notes>Because the salt feeds key derivation, a different salt on the same password yields different keys, so the salt must be preserved verbatim on the wire.</api-notes>
         </function>
-        <function name="hkdfExtract" kind="async" signature="export async function hkdfExtract(salt, ikm)" returns="Promise&lt;[Uint8Array|null, Error|null]&gt;" line="109">
-          <description>Extracts a pseudorandom key from input keying material using the RFC 5869 HKDF-Extract construction with HMAC-SHA-256.</description>
-          <algorithm>It requires a non-empty byte array as input keying material, substitutes an all-zero salt of one hash length when the salt is missing, empty or not a byte array, imports the salt as an HMAC key, signs the input keying material with it, and returns the resulting digest as the pseudorandom key.</algorithm>
+        <function name="TAG_BYTES" kind="constant" signature="export const TAG_BYTES = 16;" returns="number" line="37">
+          <description>Fixed length in bytes of the AES-GCM authentication tag appended to the ciphertext.</description>
+          <algorithm>It is a plain numeric constant used to recover the bucket size from a ciphertext length when reconstructing additional authenticated data, and to validate minimum wire length.</algorithm>
           <internal-variables>
-            <variable name="saltBytes">The salt used as the HMAC key, either the supplied non-empty byte array or the default zero-filled hash-length array.</variable>
-            <variable name="hmacKey">The imported HMAC key wrapping the salt bytes.</variable>
-            <variable name="keyErr">Error returned alongside the imported HMAC key, propagated when import fails.</variable>
-            <variable name="prk">The pseudorandom key digest produced by signing the input keying material.</variable>
-            <variable name="signErr">Error returned alongside the digest, propagated when signing fails.</variable>
+            <none/>
           </internal-variables>
-          <api-notes>Returns a result tuple. Used by deriveEnvelopeKeysV41 to bind a fresh envelope salt to the master key before expansion into the AES key and IV.</api-notes>
+          <api-notes>It must match the GCM tag size actually produced by the subtle crypto call; the two are sixteen bytes by construction in this module.</api-notes>
         </function>
-        <function name="deriveCarrierMasterKey" kind="async" signature="export async function deriveCarrierMasterKey(password, carrierSalt, options = {})" returns="Promise&lt;[{masterKey: Uint8Array, stcSeed: Uint8Array, costSeed: Uint8Array}|null, Error|null]&gt;" line="134">
-          <description>Derives the format v4.1 carrier master key from a password and carrier salt, then expands it into steganography matrix and cost seeds.</description>
-          <algorithm>It validates that a password is present as a string or byte array and that the carrier salt is a byte array of at least sixteen bytes, then checks the work-factor floors. It builds a payload with defaults of three passes, sixty-five thousand five hundred thirty-six KiB of memory, parallelism one and a thirty-two-byte tag length, and derives the master key either through the shared worker pool when worker use is explicitly allowed and not disabled, or directly through the vendored Argon2id implementation. It then HKDF-expands the master key under the stc-matrix and cost-seed labels, returning all three values together. Unexpected exceptions are caught and returned as error tuples.</algorithm>
+        <function name="LENGTH_HEADER_BYTES" kind="constant" signature="export const LENGTH_HEADER_BYTES = 4;" returns="number" line="38">
+          <description>Fixed size in bytes of the big-endian length header placed at the start of every framed plaintext inside the ciphertext.</description>
+          <algorithm>It is a plain numeric constant used for bucket sizing, header read and write, and bounds checks in both packing and unpacking.</algorithm>
           <internal-variables>
-            <variable name="kdfErr">Floor-validation error returned before derivation, or the derivation error returned from the pool path.</variable>
-            <variable name="kdfPayload">The Argon2id parameter object built from the password, carrier salt and defaulted work factors.</variable>
-            <variable name="masterKey">The thirty-two-byte Argon2id output used as the HKDF pseudorandom key for the two seed expansions.</variable>
-            <variable name="pool">The shared KDF worker pool obtained only on the worker path.</variable>
-            <variable name="kdfRes">The master key returned by the pool dispatch, or the error tuple slot when dispatch fails.</variable>
-            <variable name="stcSeed">The thirty-two-byte seed for the syndrome-trellis coding matrix expanded from the master key.</variable>
-            <variable name="stcSeedErr">Error returned alongside the stc seed expansion.</variable>
-            <variable name="costSeed">The thirty-two-byte seed for J-UNIWARD cost perturbation expanded from the master key.</variable>
-            <variable name="costSeedErr">Error returned alongside the cost seed expansion.</variable>
+            <none/>
           </internal-variables>
-          <api-notes>Returns a result tuple and never throws for predictable failures. Worker use requires an explicit allowWorkerPassword option because password material is sent to the worker; otherwise derivation runs directly. The seeds are domain-separated from each other and from envelope keys by their HKDF labels.</api-notes>
+          <api-notes>It exists only inside the encrypted frame, never on the wire, so it does not leak payload length to a carrier observer.</api-notes>
         </function>
-        <function name="deriveEnvelopeKeysV41" kind="async" signature="export async function deriveEnvelopeKeysV41(masterKey, envelopeSalt)" returns="Promise&lt;[{prkEnv: Uint8Array, aesKey: Uint8Array, aesIV: Uint8Array}|null, Error|null]&gt;" line="187">
-          <description>Derives envelope encryption keys from a master key and a fresh envelope salt using HKDF extract followed by two expansions.</description>
-          <algorithm>It validates that the master key is a byte array of at least thirty-two bytes and the envelope salt is a byte array of at least sixteen bytes, extracts a pseudorandom key from the master key using the envelope salt, then expands that pseudorandom key under the aes-key label into a thirty-two-byte AES key and under the aes-iv label into a twelve-byte initialization vector. Unexpected exceptions are caught and returned as error tuples.</algorithm>
+        <function name="COMPRESSED_FLAG" kind="constant" signature="export const COMPRESSED_FLAG = 0x80000000 &gt;&gt;&gt; 0;" returns="number" line="40">
+          <description>Unsigned flag value occupying the high bit of the internal length header to indicate that the stored payload is deflate-compressed.</description>
+          <algorithm>It is computed as the thirty-first bit set with an unsigned shift so the value stays positive, and it is OR-ed into the header on packing and tested with a bitwise AND on unpacking.</algorithm>
           <internal-variables>
-            <variable name="prkEnv">The envelope pseudorandom key extracted from the master key with the envelope salt.</variable>
-            <variable name="prkErr">Error returned alongside the extracted pseudorandom key.</variable>
-            <variable name="aesKey">The thirty-two-byte AES-256 key expanded under the aes-key label.</variable>
-            <variable name="aesKeyErr">Error returned alongside the AES key expansion.</variable>
-            <variable name="aesIV">The twelve-byte AES-GCM initialization vector expanded under the aes-iv label.</variable>
-            <variable name="aesIVErr">Error returned alongside the initialization vector expansion.</variable>
+            <none/>
           </internal-variables>
-          <api-notes>Returns a result tuple. The fresh per-envelope salt means the same master key yields different AES keys and IVs for different envelopes, and the distinct labels prevent the key and IV from ever being equal in purpose.</api-notes>
+          <api-notes>The remaining thirty-one bits of the header hold the stored payload length, so the flag and the length never overlap.</api-notes>
         </function>
-        <function name="deriveStegoKeysV41" kind="async" signature="export async function deriveStegoKeysV41(password, carrierSalt, envelopeSalt = null, options = {})" returns="Promise&lt;[{masterKey: Uint8Array, stcSeed: Uint8Array, costSeed: Uint8Array, aesKey: Uint8Array|null, aesIV: Uint8Array|null, prkEnv: Uint8Array|null}|null, Error|null]&gt;" line="224">
-          <description>Derives the complete set of format v4.1 steganographic and envelope keys in one call.</description>
-          <algorithm>It first derives the carrier master key, stc seed and cost seed through deriveCarrierMasterKey, propagating any error. When an envelope salt is supplied it derives envelope keys from the master key and merges the AES key, IV and envelope pseudorandom key into the result; when no envelope salt is supplied those three fields are null. It returns the combined key set as a result tuple.</algorithm>
+        <function name="opaqueAad" kind="export" signature="export function opaqueAad(bucketSize)" returns="Uint8Array of 5 bytes" line="31">
+          <description>Builds the additional authenticated data binding a ciphertext to Format v4 and to a specific bucket size.</description>
+          <algorithm>It allocates a five-byte array, writes the format version four into the first byte, and writes the bucket size as an unsigned thirty-two-bit big-endian integer into the remaining four bytes.</algorithm>
           <internal-variables>
-            <variable name="carrierKeys">The master key and stego seeds returned by the carrier derivation step.</variable>
-            <variable name="cErr">Error returned alongside the carrier derivation, propagated immediately.</variable>
-            <variable name="envelopeKeys">The envelope keys derived only when an envelope salt was supplied, otherwise null.</variable>
-            <variable name="envKeys">The envelope keys returned by the envelope derivation step.</variable>
-            <variable name="envErr">Error returned alongside the envelope derivation.</variable>
+            <variable name="aad">The five-byte output buffer being constructed.</variable>
           </internal-variables>
-          <api-notes>Returns a result tuple. Callers that only need stego seeds may omit the envelope salt and receive null envelope fields; callers sealing an opaque container pass the fresh envelope salt to receive ready-to-use AES key and IV material.</api-notes>
+          <api-notes>Sealing and unsealing both call this helper with the same bucket size, the latter recovered from the ciphertext length minus the tag length, so any bucket mismatch fails authentication.</api-notes>
+        </function>
+        <function name="selectBucketSize" kind="export" signature="export function selectBucketSize(dataLength)" returns="number" line="48">
+          <description>Finds the smallest standard capacity bucket that fits a payload plus its internal length header.</description>
+          <algorithm>It adds the length header size to the payload length, scans the standard buckets in ascending order and returns the first that is at least that large; if none fits, it rounds the required size up to a sixty-four-kilobyte boundary.</algorithm>
+          <internal-variables>
+            <variable name="minNeeded">Payload length plus the length header size, the minimum capacity a bucket must provide.</variable>
+            <variable name="b">Current candidate bucket size during the ascending scan.</variable>
+          </internal-variables>
+          <api-notes>Used as the default bucket when sealOpaque is not given an explicit bucket size; an explicit bucket must still be large enough for the framed payload or packing fails.</api-notes>
+        </function>
+        <function name="packFramedPayload" kind="async" signature="export async function packFramedPayload(payload, bucketSize)" returns="Promise of a result tuple holding a Uint8Array frame or an Error" line="65">
+          <description>Frames and pads a payload into a fixed bucket boundary for sealing inside the ciphertext.</description>
+          <algorithm>It validates that the payload is a byte array and the bucket size is an integer of at least the header size, then attempts deflate compression and keeps the compressed form only when it is strictly shorter than the original, falling back to the uncompressed payload otherwise. It rejects the request when the stored data plus header exceeds the bucket, writes a big-endian header combining the compression flag and stored length, copies the stored data after the header, and fills the remaining padding with cryptographically random bytes in chunks of at most sixty-four thousand bytes.</algorithm>
+          <internal-variables>
+            <variable name="compressed">The deflate result, possibly null on compression failure.</variable>
+            <variable name="compErr">Error reported by deflate, used to decide whether compression is usable.</variable>
+            <variable name="storeData">The bytes actually stored, either the compressed or the original payload.</variable>
+            <variable name="isCompressed">Whether the stored bytes are compressed, recorded in the header flag.</variable>
+            <variable name="storedLen">Length of the stored bytes, used for the header and padding offset.</variable>
+            <variable name="frame">The bucket-sized output buffer being constructed.</variable>
+            <variable name="headerVal">The combined unsigned thirty-two-bit header value of flag and stored length.</variable>
+            <variable name="padStart">Offset at which random padding begins, just after the header and stored data.</variable>
+            <variable name="padLen">Number of remaining bytes that must be filled with random padding.</variable>
+            <variable name="cryptoObj">The platform crypto object used to fill the padding, obtained as a result tuple.</variable>
+            <variable name="cryptoErr">Error reported by the crypto provider lookup.</variable>
+            <variable name="MAX_CHUNK">Maximum number of padding bytes requested in a single random-fill call.</variable>
+            <variable name="offset">Current padding offset during the chunked random fill.</variable>
+            <variable name="chunkSize">Number of padding bytes to fill in the current chunk.</variable>
+          </internal-variables>
+          <api-notes>All failures are reported as result tuples. The random padding is what makes unused bucket capacity indistinguishable from random data, so the crypto provider must be available whenever padding is needed.</api-notes>
+        </function>
+        <function name="unpackFramedPayload" kind="async" signature="export async function unpackFramedPayload(plaintext)" returns="Promise of a result tuple holding the original payload or an Error" line="124">
+          <description>Unpacks a framed plaintext, verifies the internal length, and restores the original payload.</description>
+          <algorithm>It validates that the plaintext is a byte array of at least header length, reads the big-endian header to recover the compression flag and payload length, rejects a declared length that extends beyond the plaintext, slices out the stored payload, and returns it directly when uncompressed or passes it through inflate when the flag is set.</algorithm>
+          <internal-variables>
+            <variable name="view">A DataView over the plaintext used to read the header.</variable>
+            <variable name="headerVal">The unsigned thirty-two-bit header value read from the first four bytes.</variable>
+            <variable name="isCompressed">Whether the stored payload is compressed, decoded from the high bit of the header.</variable>
+            <variable name="payloadLen">Declared stored payload length, decoded from the low thirty-one bits of the header.</variable>
+            <variable name="payloadSlice">The sub-array of the plaintext spanning the stored payload.</variable>
+          </internal-variables>
+          <api-notes>It is called only after successful decryption by unsealWithKeys, so a malformed frame indicates corrupted or tampered ciphertext rather than an untrusted wire format. Failures are result tuples.</api-notes>
+        </function>
+        <function name="sealOpaque" kind="async" signature="export async function sealOpaque(payload, password, options = {})" returns="Promise of a result tuple holding wire bytes or an Error" line="155">
+          <description>Seals a payload into an opaque wire envelope using AES-256-GCM, deriving keys from either a master key or a password with a carrier salt.</description>
+          <algorithm>It validates the payload and any explicit bucket size, obtains the crypto provider, generates a fresh random salt, and derives keys through the envelope path when a master key option is supplied or through the stego path when a carrier salt option is supplied, failing when neither is present. It selects a bucket size when none is given, frames and pads the payload, imports the AES key for encryption, encrypts with the IV and bucket-bound additional data, derives the key-commitment tag, and assembles the wire as salt followed by ciphertext and tag followed by the commitment.</algorithm>
+          <internal-variables>
+            <variable name="cryptoObj">The platform crypto object used for salt generation and encryption.</variable>
+            <variable name="cryptoErr">Error reported by the crypto provider lookup.</variable>
+            <variable name="salt">Fresh random sixteen-byte salt generated for this wire.</variable>
+            <variable name="keys">Derived key set holding the AES key and IV, from either derivation path.</variable>
+            <variable name="envKeys">Key set returned by the master-key envelope derivation path.</variable>
+            <variable name="envErr">Error reported by the envelope derivation.</variable>
+            <variable name="stegoKeys">Key set returned by the password and carrier salt derivation path.</variable>
+            <variable name="kdfErr">Error reported by the stego key derivation.</variable>
+            <variable name="bucketSize">Effective bucket size, either the explicit option or the selected standard size.</variable>
+            <variable name="framed">The bucket-sized padded frame produced by packFramedPayload.</variable>
+            <variable name="packErr">Error reported by framing.</variable>
+            <variable name="cryptoKey">The imported AES-GCM key restricted to encryption.</variable>
+            <variable name="ciphertextBuffer">The ArrayBuffer produced by subtle encryption, including the GCM tag.</variable>
+            <variable name="ciphertext">The ciphertext viewed as a byte array.</variable>
+            <variable name="commitment">The key-commitment tag derived from the AES key.</variable>
+            <variable name="commitErr">Error reported by commitment derivation.</variable>
+            <variable name="wire">The assembled output wire of salt, ciphertext, and commitment tag.</variable>
+          </internal-variables>
+          <api-notes>Callers must supply exactly one derivation source, either a master key or a carrier salt together with a password. Exceptions from the subtle crypto operations are caught and converted into error tuples. The output length reveals only the bucket size, never the true payload length.</api-notes>
+        </function>
+        <function name="unsealWithKeys" kind="async" signature="export async function unsealWithKeys(ciphertext, keys, commitment)" returns="Promise of a result tuple holding the original payload or an Error" line="224">
+          <description>Decrypts and unpacks a ciphertext using pre-derived keys after verifying the key-commitment tag.</description>
+          <algorithm>It validates that the commitment is a byte array of the expected length, derives the expected commitment tag from the AES key, rejects a mismatch using constant-time comparison before any decryption, then imports the key for decryption, decrypts with the IV and bucket-bound additional data reconstructed from the ciphertext length, and passes the plaintext to unpackFramedPayload. Any decryption failure is reported with a generic authentication error.</algorithm>
+          <internal-variables>
+            <variable name="expected">The commitment tag derived from the supplied AES key.</variable>
+            <variable name="commitErr">Error reported by commitment derivation.</variable>
+            <variable name="cryptoObj">The platform crypto object used for decryption.</variable>
+            <variable name="cryptoErr">Error reported by the crypto provider lookup.</variable>
+            <variable name="cryptoKey">The imported AES-GCM key restricted to decryption.</variable>
+            <variable name="decryptedBuffer">The ArrayBuffer produced by subtle decryption.</variable>
+            <variable name="plaintext">The decrypted bytes viewed as a byte array.</variable>
+          </internal-variables>
+          <api-notes>This is the shared decryption core used by unsealOpaque; the commitment check is what lets callers distinguish a wrong key from a corrupt ciphertext. The generic failure message deliberately does not reveal whether decryption or authentication failed.</api-notes>
+        </function>
+        <function name="unsealOpaque" kind="async" signature="export async function unsealOpaque(wire, password, options = {})" returns="Promise of a result tuple holding the original payload or an Error" line="267">
+          <description>Unseals an opaque wire envelope back to the original payload by splitting the wire and deriving the keys.</description>
+          <algorithm>It validates the minimum wire length, splits the wire into the leading salt, the middle ciphertext, and the trailing commitment tag, derives keys through the envelope path when a master key option is supplied or through the stego path when a carrier salt option is supplied, failing when neither is present, and delegates decryption and unpacking to unsealWithKeys.</algorithm>
+          <internal-variables>
+            <variable name="salt">The leading sixteen-byte salt sub-array of the wire.</variable>
+            <variable name="ciphertext">The middle sub-array of the wire, spanning from after the salt to before the commitment tag.</variable>
+            <variable name="commitment">The trailing commitment tag sub-array of the wire.</variable>
+            <variable name="keys">Derived key set holding the AES key and IV, from either derivation path.</variable>
+            <variable name="envKeys">Key set returned by the master-key envelope derivation path.</variable>
+            <variable name="envErr">Error reported by the envelope derivation.</variable>
+            <variable name="stegoKeys">Key set returned by the password and carrier salt derivation path.</variable>
+            <variable name="kdfErr">Error reported by the stego key derivation.</variable>
+          </internal-variables>
+          <api-notes>Callers must supply exactly one derivation source, either a master key or a carrier salt together with a password. All failures are result tuples, and the minimum-length check runs before any key derivation work.</api-notes>
         </function>
       </functions>
+    </file>
+    <file name="kdf-chain.js" path="src/information-theory/cryptography/kdf-chain.js" loc="258">
+      <module-summary>Unified Format v4.1 key derivation chain in the cryptography layer, combining a vendored Argon2id password derivation with HKDF domain separation under the ollie slash v4.1 label family. A password and carrier salt produce a master key plus steganographic matrix and cost seeds, and an optional fresh envelope salt further expands that master key into an AES-256 key and IV through an HKDF extract-then-expand step. Argon2id work runs either directly or through a lazily created single-worker pool with an in-process fallback, and explicit requests below the specification floors for passes, memory, or parallelism fail closed instead of being silently clamped. The file ends with an undocumented JSDoc block describing a Format v4 derivation whose function declaration is absent, so no function is documented for it.</module-summary>
+      <imports>
+        <import from="../../vendor/argon2/index.js">Provides deriveArgon2id, the vendored Argon2id implementation used both directly and as the worker pool fallback handler.</import>
+        <import from="./hmac.js">Provides importHmacKey, which imports raw bytes as an HMAC-SHA-256 key, and signBytes, which computes an HMAC over given input; together they implement the HKDF primitives.</import>
+        <import from="../../utils/concurrency/worker-pool.js">Provides WorkerPool, the concurrency utility used to run Argon2id derivation off the main thread when worker use is permitted.</import>
+      </imports>
+      <variables>
+        <variable name="sharedKdfPool">Module-level lazily initialized WorkerPool instance shared by all callers, created on first use by getKdfPool and reused thereafter so only one KDF worker is ever spawned.</variable>
+        <variable name="HASH_LEN">Constant SHA-256 digest length of thirty-two bytes, used for the HKDF output block size, the default extract salt, and the maximum expansion length bound.</variable>
+      </variables>
       <invariants>
-        <invariant>Every exported derivation returns a value-or-null, error-or-null tuple and fails closed on malformed input or below-floor work factors instead of throwing.</invariant>
-        <invariant>Sub-keys are domain-separated by versioned HKDF label strings, so the stc seed, cost seed, AES key and IV are never interchangeable.</invariant>
-        <invariant>The Argon2id floors of three passes, sixty-five thousand five hundred thirty-six KiB of memory and parallelism of one are enforced at this entry point before any derivation begins.</invariant>
-        <invariant>The worker pool is a module-level singleton, so at most one KDF worker instance exists per module lifetime.</invariant>
-        <invariant>HKDF expansion output is bounded to at most two hundred fifty-five hash lengths and pseudorandom keys must be at least thirty-two bytes.</invariant>
+        <invariant>Every HKDF expansion length must be a positive integer no greater than two hundred fifty-five times the hash length, and every HKDF pseudorandom key must be at least thirty-two bytes.</invariant>
+        <invariant>Sub-keys are always derived through HKDF-Expand with a distinct labelled info string for the stc matrix seed, the cost seed, the AES key, and the AES IV, so no two derived values share a derivation context.</invariant>
+        <invariant>Explicitly requested Argon2id passes below three, memory below sixty-five thousand five hundred thirty-six KiB, or parallelism below one are rejected as errors rather than clamped to the floors.</invariant>
+        <invariant>All exported operations report predictable failures as result tuples with a null value and an Error, never by throwing for validation or derivation failures.</invariant>
+        <invariant>Envelope keys are derived only through an HKDF-Extract step keyed by the fresh envelope salt followed by labelled expansions, never by directly expanding the master key.</invariant>
       </invariants>
       <exports>
-        <export name="getKdfPool"/>
-        <export name="hkdfExpand"/>
-        <export name="hkdfExtract"/>
         <export name="deriveCarrierMasterKey"/>
         <export name="deriveEnvelopeKeysV41"/>
         <export name="deriveStegoKeysV41"/>
+        <export name="getKdfPool"/>
+        <export name="hkdfExpand"/>
+        <export name="hkdfExtract"/>
       </exports>
+      <functions>
+        <function name="getKdfPool" kind="export" signature="export function getKdfPool()" returns="WorkerPool" line="16">
+          <description>Returns the shared Argon2id worker pool, creating it lazily on first call.</description>
+          <algorithm>It checks whether the module-level pool instance already exists and returns it if so; otherwise it constructs a single-worker pool pointed at the sibling KDF worker script, registers a fallback handler that runs deriveArgon2id in-process for the derive-argon2id action and rejects unrecognized actions, stores the pool in the shared variable, and returns it.</algorithm>
+          <internal-variables>
+            <variable name="key">The Argon2id result produced by the fallback handler for a derive-argon2id dispatch.</variable>
+            <variable name="action">The dispatched action name inspected by the fallback handler.</variable>
+            <variable name="payload">The dispatched payload passed through to deriveArgon2id by the fallback handler.</variable>
+          </internal-variables>
+          <api-notes>Only deriveCarrierMasterKey consumes the pool, and only when worker use is explicitly allowed; the fallback guarantees the same derivation still works when workers are unavailable.</api-notes>
+        </function>
+        <function name="validateKdfFloors" kind="internal" signature="function validateKdfFloors(options)" returns="Error or null" line="44">
+          <description>Checks explicitly requested Argon2id parameters against the specification floors and reports the first violation.</description>
+          <algorithm>It returns an Error when passes is defined but not an integer of at least three, when memorySize is defined but not an integer of at least sixty-five thousand five hundred thirty-six, or when parallelism is defined but not an integer of at least one, and returns null when all supplied parameters satisfy the floors.</algorithm>
+          <internal-variables>
+            <none/>
+          </internal-variables>
+          <api-notes>Called by deriveCarrierMasterKey before any derivation work so invalid requests fail closed and are visible to the caller, rather than being silently corrected by the vendor wrapper.</api-notes>
+        </function>
+        <function name="hkdfExpand" kind="async" signature="export async function hkdfExpand(prk, info, length)" returns="Promise of a result tuple holding a Uint8Array or an Error" line="65">
+          <description>Implements RFC 5869 HKDF-Expand using HMAC-SHA-256, expanding a pseudorandom key under a context label.</description>
+          <algorithm>It validates that the pseudorandom key is a byte array of at least thirty-two bytes, that the length is a positive integer within the two-hundred-fifty-five-block bound, and that the info is a string or byte array, rejecting all other types without coercion. It encodes string info as UTF-8, imports the pseudorandom key as an HMAC key, then iterates once per thirty-two-byte block, computing each block as the HMAC of the previous block concatenated with the info and a one-byte counter, appending blocks into an output buffer, and finally truncating to the requested length.</algorithm>
+          <internal-variables>
+            <variable name="infoBytes">The info value as bytes, UTF-8 encoded when supplied as a string.</variable>
+            <variable name="hmacKey">The imported HMAC key wrapping the pseudorandom key.</variable>
+            <variable name="keyErr">Error reported when importing the HMAC key.</variable>
+            <variable name="n">Number of thirty-two-byte blocks needed to reach the requested length, rounded up.</variable>
+            <variable name="okm">Output keying material buffer sized to whole blocks.</variable>
+            <variable name="previousT">The previous iteration block, initially empty, fed into the next HMAC.</variable>
+            <variable name="i">One-based block counter, also written as the final byte of each HMAC input.</variable>
+            <variable name="input">The concatenated HMAC input of previous block, info bytes, and counter byte.</variable>
+            <variable name="t">The HMAC result for the current block.</variable>
+            <variable name="signErr">Error reported when signing a block.</variable>
+          </internal-variables>
+          <api-notes>All failures are result tuples. The strict info type check exists so callers cannot accidentally derive keys under an unintended coerced label.</api-notes>
+        </function>
+        <function name="hkdfExtract" kind="async" signature="export async function hkdfExtract(salt, ikm)" returns="Promise of a result tuple holding a 32-byte PRK or an Error" line="109">
+          <description>Implements RFC 5869 HKDF-Extract using HMAC-SHA-256, condensing input keying material with a salt.</description>
+          <algorithm>It requires non-empty byte-array input keying material, substitutes a thirty-two-byte zero salt when the supplied salt is missing or empty, imports the salt as an HMAC key, and returns the HMAC of the input keying material as the pseudorandom key.</algorithm>
+          <internal-variables>
+            <variable name="saltBytes">The salt actually used, either the supplied non-empty byte array or a fresh zero-filled buffer of hash length.</variable>
+            <variable name="hmacKey">The imported HMAC key wrapping the salt bytes.</variable>
+            <variable name="keyErr">Error reported when importing the HMAC key.</variable>
+            <variable name="prk">The pseudorandom key produced by signing the input keying material.</variable>
+            <variable name="signErr">Error reported when signing the input keying material.</variable>
+          </internal-variables>
+          <api-notes>Used by deriveEnvelopeKeysV41 to bind a master key to a fresh envelope salt before labelled expansions; failures are result tuples.</api-notes>
+        </function>
+        <function name="deriveCarrierMasterKey" kind="async" signature="export async function deriveCarrierMasterKey(password, carrierSalt, options = {})" returns="Promise of a result tuple holding an object with masterKey, stcSeed, and costSeed, or an Error" line="134">
+          <description>Derives the Format v4.1 carrier master key and the steganographic matrix and cost seeds from a password and carrier salt.</description>
+          <algorithm>It validates that a non-empty string or byte-array password and a carrier salt of at least sixteen bytes are present, checks the requested Argon2id parameters against the floors, and builds a payload defaulting to three passes, sixty-five thousand five hundred thirty-six KiB of memory, parallelism one, and a thirty-two-byte tag. It runs Argon2id through the shared worker pool when worker use is allowed and multithreading is not disabled, otherwise directly, then expands the master key under the stc-matrix and cost-seed labels to produce the two thirty-two-byte seeds, wrapping any thrown error into an error tuple.</algorithm>
+          <internal-variables>
+            <variable name="kdfErr">Error reported by the floor validation, or later by the worker dispatch.</variable>
+            <variable name="kdfPayload">The Argon2id parameter object assembled from the password, salt, and resolved options.</variable>
+            <variable name="masterKey">The thirty-two-byte Argon2id output.</variable>
+            <variable name="pool">The shared KDF worker pool, obtained only on the worker path.</variable>
+            <variable name="kdfRes">Result returned by dispatching the derivation to the worker pool.</variable>
+            <variable name="stcSeed">Thirty-two-byte seed for the STC embedding matrix, expanded from the master key.</variable>
+            <variable name="stcSeedErr">Error reported when expanding the stc-matrix seed.</variable>
+            <variable name="costSeed">Thirty-two-byte seed for cost perturbation, expanded from the master key.</variable>
+            <variable name="costSeedErr">Error reported when expanding the cost-seed seed.</variable>
+          </internal-variables>
+          <api-notes>Worker use is opt-in through the allowWorkerPassword option because it posts the password to a worker; by default derivation runs in-process. All failures are result tuples.</api-notes>
+        </function>
+        <function name="deriveEnvelopeKeysV41" kind="async" signature="export async function deriveEnvelopeKeysV41(masterKey, envelopeSalt)" returns="Promise of a result tuple holding an object with prkEnv, aesKey, and aesIV, or an Error" line="187">
+          <description>Derives Format v4.1 envelope encryption keys from a master key and a fresh envelope salt.</description>
+          <algorithm>It validates that the master key is a byte array of at least thirty-two bytes and the envelope salt is a byte array of at least sixteen bytes, extracts a pseudorandom key from the master key keyed by the envelope salt, then expands it under the aes-key label to a thirty-two-byte key and under the aes-iv label to a twelve-byte initialization vector, wrapping any thrown error into an error tuple.</algorithm>
+          <internal-variables>
+            <variable name="prkEnv">Pseudorandom key extracted from the master key using the envelope salt.</variable>
+            <variable name="prkErr">Error reported by the extraction step.</variable>
+            <variable name="aesKey">Thirty-two-byte AES key expanded from the pseudorandom key.</variable>
+            <variable name="aesKeyErr">Error reported when expanding the AES key.</variable>
+            <variable name="aesIV">Twelve-byte AES-GCM initialization vector expanded from the pseudorandom key.</variable>
+            <variable name="aesIVErr">Error reported when expanding the AES IV.</variable>
+          </internal-variables>
+          <api-notes>Callers must supply a fresh CSPRNG envelope salt per envelope, since reusing a salt with the same master key would reuse the same AES key and IV. Failures are result tuples.</api-notes>
+        </function>
+        <function name="deriveStegoKeysV41" kind="async" signature="export async function deriveStegoKeysV41(password, carrierSalt, envelopeSalt = null, options = {})" returns="Promise of a result tuple holding an object with masterKey, stcSeed, costSeed, aesKey, aesIV, and prkEnv, or an Error" line="224">
+          <description>Derives the complete Format v4.1 stego and envelope key set from a password and carrier salt.</description>
+          <algorithm>It delegates to deriveCarrierMasterKey for the master key and both seeds, propagates any error, and when an envelope salt is supplied further delegates to deriveEnvelopeKeysV41 for the AES key, IV, and envelope pseudorandom key. The combined result reports the envelope values as null when no envelope salt was given.</algorithm>
+          <internal-variables>
+            <variable name="carrierKeys">The master key and seed object returned by deriveCarrierMasterKey.</variable>
+            <variable name="cErr">Error reported by carrier key derivation.</variable>
+            <variable name="envelopeKeys">The envelope key object returned by deriveEnvelopeKeysV41, or null when no envelope salt was supplied.</variable>
+            <variable name="envKeys">Envelope key object returned for the current envelope derivation.</variable>
+            <variable name="envErr">Error reported by envelope key derivation.</variable>
+          </internal-variables>
+          <api-notes>This is the convenience entry point used by the opaque container, which passes the wire salt as the envelope salt. Failures from either derivation stage are propagated as error tuples.</api-notes>
+        </function>
+      </functions>
     </file>
 
   <!-- batch-15 · information-theory · 4 file(s) -->

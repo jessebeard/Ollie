@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-20T17:27:25.530Z",
-  "commit": "5cf66f6",
+  "generatedAt": "2026-12-20T21:37:10.238Z",
+  "commit": "fe6ebe0",
   "policy": {
     "targetLoc": 700,
     "maxLoc": 1000,
@@ -16,7 +16,7 @@
     "files": 84,
     "readableFiles": 82,
     "summaryOnly": 2,
-    "loc": 15766,
+    "loc": 15776,
     "exports": 283,
     "batches": 23
   },
@@ -520,7 +520,7 @@
     {
       "id": "batch-11",
       "layer": "information-theory",
-      "loc": 972,
+      "loc": 982,
       "files": [
         {
           "relPath": "src/information-theory/steganography/batch-embedder.js",
@@ -533,7 +533,7 @@
         },
         {
           "relPath": "src/information-theory/secret-sharing/cauchy-ec.js",
-          "loc": 471,
+          "loc": 481,
           "exports": [
             "DEFAULT_MAX_CARRIER_BYTES",
             "decodeErasure",
@@ -541,7 +541,7 @@
             "planErasureAllocation"
           ],
           "isBarrel": false,
-          "sha256": "bab8988346a1f9a1617b9d15d61b29272d8d84dd2a924f866a504cbb5ffef12c"
+          "sha256": "9696e8b17605b96a99d879eb9b795bcb60797da34b916c332ced6e406a80c217"
         }
       ]
     },
@@ -644,7 +644,7 @@
             "calculateJUniwardCosts"
           ],
           "isBarrel": false,
-          "sha256": "54edf08fc6845e8faaa15b10a848e7a10d98efe88fc47cd327cfe998fe23ab12"
+          "sha256": "ec66b20a7f1ededf90be1c740572c644db1da9d91ec5d459f13a6f773856dc20"
         },
         {
           "relPath": "src/information-theory/steganography/opaque-container.js",
@@ -679,7 +679,7 @@
             "hkdfExtract"
           ],
           "isBarrel": false,
-          "sha256": "3307ef1f28b9735d4c4e8d218488b1a192b93d0058a64c422eb27114c3a0d1a4"
+          "sha256": "b4e7b9e5e648e830f2e919d0125c43a8ba7180842aa160ebabcd11f74b937a18"
         }
       ]
     },
