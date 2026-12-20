@@ -98,7 +98,7 @@ export function checkXml(text) {
 
         // Tag
         const tagStart = i;
-        let m = text.slice(i).match(/^<(\/?)([A-Za-z][\w.-]*)/);
+        const m = text.slice(i).match(/^<(\/?)([A-Za-z][\w.-]*)/);
         if (!m) { err(i, 'malformed tag'); i++; continue; }
         const closing = m[1] === '/';
         const name = m[2];

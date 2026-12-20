@@ -23,7 +23,6 @@ const root = findProjectRoot();
 const mode = process.argv[2] || 'assemble';
 
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'src', 'specs', 'detailed-outline', 'manifest.json'), 'utf8'));
-const segmentsDir = path.join(root, '.agents', 'outline', 'segments');
 
 function fileSha256(relPath) {
     return createHash('sha256').update(fs.readFileSync(path.join(root, relPath))).digest('hex');
@@ -175,7 +174,7 @@ if (errors.length) {
 
 // Fail closed: every batch must validate before assembly
 const validationErrors = [];
-for (const { batch, text, rel } of loaded) {
+for (const { batch, rel } of loaded) {
     const validation = validateSegment({ root, segmentPath: rel, manifest, batch });
     for (const e of validation.errors) validationErrors.push(`batch ${batch.id}: ${e}`);
 }

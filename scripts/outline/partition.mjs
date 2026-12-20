@@ -21,8 +21,6 @@ import { execFileSync } from 'node:child_process';
 import {
     findProjectRoot,
     loadOutline,
-    diskSrcFiles,
-    extractExports,
 } from './lib/sources.mjs';
 
 const POLICY = Object.freeze({
@@ -71,6 +69,7 @@ const layers = [];
 for (const f of readableFiles) {
     if (!layers.includes(f.layer)) layers.push(f.layer);
 }
+/** @type {{layer: string, files: Array<{relPath:string, loc:number, exports:string[], isBarrel?: boolean, sha256:string}>, loc?: number, id?: string}[]} */
 const batches = [];
 for (const layer of layers) {
     const layerFiles = readableFiles.filter((f) => f.layer === layer).sort((a, b) => b.loc - a.loc);

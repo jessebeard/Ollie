@@ -68,7 +68,7 @@ export function extractBlocks(xml, tagName) {
  * @returns {{[key:string]: string}}
  */
 export function attrMap(opening) {
-    const attrs = {};
+    const attrs = /** @type {Record<string, string>} */ ({});
     const decode = (s) => s
         .replace(/&quot;/g, '"')
         .replace(/&apos;/g, "'")
@@ -96,11 +96,6 @@ export function attrMap(opening) {
         i = endQ === -1 ? len : endQ + 1;
     }
     return attrs;
-}
-
-function attrOf(opening, name) {
-    const attrs = attrMap(String(opening ?? ''));
-    return name in attrs ? attrs[name] : null;
 }
 
 function textOf(block, tagName) {
@@ -247,6 +242,7 @@ function segments(xml) {
  * @returns {{ok: boolean, errors: string[], warnings: string[], stats: object}}
  */
 export function validateSegment({ root, segmentPath, manifest, batch }) {
+    void manifest; // accepted for API compatibility; batch is pre-resolved by callers
     const errors = [];
     const warnings = [];
     const stats = { files: 0, functions: 0, exports: 0 };

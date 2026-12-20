@@ -128,13 +128,16 @@ export function extractExports(text) {
  */
 export function fileFacts(root, relPath) {
     const abs = path.join(root, relPath);
-    const text = fs.readFileSync(abs, 'utf8');
+    const buffer = fs.readFileSync(abs);
+    const text = buffer.toString('utf8');
     return {
         relPath,
         abs,
         loc: text.split(/\r?\n/).length,
         exports: relPath.endsWith('.js') ? extractExports(text) : [],
-        sha256: crypto.createHash('sha256').update(text).digest('hex'),
+        // Hash raw bytes (not the decoded text) so the hash matches
+        // assemble.mjs's freshness check even for non-UTF-8 files.
+        sha256: crypto.createHash('sha256').update(buffer).digest('hex'),
     };
 }
 
@@ -142,6 +145,11 @@ export function fileFacts(root, relPath) {
  * Load the outline file list with per-file facts.
  * @param {string} root project root
  * @param {string} [xmlPath] outline path (default src/specs/outline.xml)
+ */
+/**
+ * @param {string} root
+ * @param {string} [xmlPath]
+ * @returns {{xmlPath: string, files: Array<{name:string, relPath:string, description:string, dir:string, layer:string, line:number, loc:number, exports:string[], sha256:string, isBarrel?: boolean}>, errors: Array<{relPath:string, kind:string}>}}
  */
 export function loadOutline(root, xmlPath) {
     const xmlFile = xmlPath ?? path.join(root, 'src/specs/outline.xml');
