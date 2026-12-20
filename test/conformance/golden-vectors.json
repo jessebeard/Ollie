@@ -13,12 +13,12 @@
   },
   "kdf_chain": {
     "password": "correct horse battery staple",
-    "salt_hex": "05162738495a6b7c8d9eafc0d1e2f304",
-    "master_key_hex": "adf378603f4a5cf16b6ec92265968a9ae3e7dee8eb9f37d5bd62be1ae21bfa45",
-    "aes_key_hex": "9476a500604cfb1d596836a352e96e20dde953f9de547fbf741ef35aace9022e",
-    "aes_iv_hex": "1307a8ddb96ebb3dbd0a2987",
-    "stc_seed_hex": "9e8310b918b662bfb1b0f920e22960ffdec8f5d5810733d380722c7aa9f3f1cd",
-    "cost_seed_hex": "23f9435dea98323b364cd43436c3dde4bf0030f446200887d5b2efe4d3abb14a"
+    "salt_hex": "05162738495a6b7c8d9eafc0d1e2f30415263748596a7b8c9daebfd0e1f20314",
+    "master_key_hex": "861c8101be4bb94b88346aaa7c24a077935a2b12d8b39f37e95092ebc91942a5",
+    "aes_key_hex": "607f400277474357b9430d64d2332fde1a2cd02a64b66841b9c40e1d229d21dd",
+    "aes_iv_hex": "8babde4667dba0f3862c32f8",
+    "stc_seed_hex": "9ee03477edade39dba92c6fc490a9abf73e43d434439fb7c31c5a98f034ec7a0",
+    "cost_seed_hex": "415b5372bd6529eb180dd7e9553e173272c6e81c8edf2468580d9963f4e7f27c"
   },
   "hkdf_expand": {
     "prk_hex": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
@@ -29,14 +29,14 @@
   "stc_matrix": {
     "seed": "conformance-stc-seed-v4",
     "h8_w4_columns": [
+      39,
+      195,
       151,
-      219,
-      131,
-      77
+      3
     ],
     "h8_w2_columns": [
-      151,
-      219
+      39,
+      195
     ]
   },
   "stc_embedding": {
@@ -148,7 +148,7 @@
       -3,
       -5,
       -7,
-      7
+      6
     ],
     "extracted_bits": [
       1,
@@ -199,6 +199,6 @@
     "payload_length": 48,
     "bucket_size": 256,
     "framed_total_bytes": 256,
-    "framed_hex_prefix": "0000003073cb2fca4d2c5128335170cfcf4949cd53084b4d2ec92f5270cecf4b"
+    "framed_hex_prefix": "00000030466f726d617420763420476f6c64656e20566563746f7220436f6e66"
   }
 }
