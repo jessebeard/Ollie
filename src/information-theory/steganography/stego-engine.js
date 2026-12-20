@@ -15,34 +15,17 @@ import {
     selectBucketSize,
     STANDARD_BUCKETS,
     SALT_BYTES,
-    TAG_BYTES
+    TAG_BYTES,
+    COMMITMENT_TAG_BYTES
 } from './opaque-container.js';
 import { calculateJUniwardCosts } from './juniward.js';
 import { stcEmbed, stcExtract, bytesToBits, bitsToBytes } from './stc-matrix.js';
-import { sha256 } from '../cryptography/crypto-provider.js';
-import { deriveStegoKeys, deriveCarrierMasterKey, deriveEnvelopeKeysV41 } from '../cryptography/kdf-chain.js';
+import { deriveCarrierMasterKey, deriveEnvelopeKeysV41 } from '../cryptography/kdf-chain.js';
 import { calculateCarrierSalt } from './carrier-salt.js';
 
-export const STC_MATRIX_CONTEXT = 'ollie/v4/stc-matrix/';
 export const MAX_STEGO_PAYLOAD_BYTES = 131072; // 128 KB safety ceiling per carrier to prevent excessive memory/trellis growth
 
 export class StegoEngine {
-
-    /**
-     * Resolves the STC submatrix seed from password or explicit option.
-     *
-     * @param {string|Uint8Array} password
-     * @param {Object} [options]
-     * @returns {Promise<string>}
-     */
-    static async resolveSTCSeed(password, options = {}) {
-        if (options.stcSeed) return options.stcSeed;
-        if (password) {
-            const digest = await sha256(STC_MATRIX_CONTEXT, typeof password === 'string' ? password : new TextDecoder().decode(password));
-            return Array.from(digest, b => b.toString(16).padStart(2, '0')).join('');
-        }
-        return 'OL4S:v4:public';
-    }
 
     /**
      * Calculates the safe payload capacity in bytes for a set of JPEG blocks.
@@ -209,36 +192,28 @@ export class StegoEngine {
                 return [null, new Error(`stego-engine: payload (${payload.length}B) exceeds safety ceiling (${MAX_STEGO_PAYLOAD_BYTES}B)`)];
             }
 
-            const effectivePassword = password || 'OL4S:v4:public';
+            if (!password) {
+                return [null, new Error('stego-engine: password is required to seal a payload (public mode removed)')];
+            }
+            if (!options.useCarrierSalt && !options.carrierSalt) {
+                return [null, new Error('stego-engine: options.useCarrierSalt or options.carrierSalt is required')];
+            }
             const bucketSize = options.bucketSize || selectBucketSize(payload.length);
-
-            // 1. Format v4.1 Decoupled Carrier Salt Derivation
-            if (options.useCarrierSalt || options.carrierSalt) {
-                const [carrierSalt, saltErr] = options.carrierSalt
-                    ? [options.carrierSalt, null]
-                    : await calculateCarrierSalt(blocks, options.qTables || (options.qTable ? [options.qTable] : null));
-                if (!saltErr && carrierSalt) {
-                    const [carrierKeys, kdfErr] = await deriveCarrierMasterKey(effectivePassword, carrierSalt, options.kdfOpts);
-                    if (!kdfErr && carrierKeys) {
-                        stcSeed = options.stcSeed || Array.from(carrierKeys.stcSeed, b => b.toString(16).padStart(2, '0')).join('');
-                        costSeed = options.costSeed || carrierKeys.costSeed;
-                        const [sealed, sealErr] = await sealOpaque(payload, effectivePassword, {
-                            bucketSize,
-                            masterKey: carrierKeys.masterKey,
-                            kdfOpts: options.kdfOpts
-                        });
-                        if (sealErr) return [null, sealErr];
-                        wire = sealed;
-                    }
-                }
-            }
-
-            // 2. Standard / v4.0 fallback
-            if (!wire) {
-                const [sealed, sealErr] = await sealOpaque(payload, effectivePassword, { bucketSize, kdfOpts: options.kdfOpts });
-                if (sealErr) return [null, sealErr];
-                wire = sealed;
-            }
+            const [carrierSalt, saltErr] = options.carrierSalt
+                ? [options.carrierSalt, null]
+                : await calculateCarrierSalt(blocks, options.qTables || (options.qTable ? [options.qTable] : null));
+            if (saltErr || !carrierSalt) return [null, saltErr || new Error('stego-engine: carrierSalt derivation failed')];
+            const [carrierKeys, kdfErr] = await deriveCarrierMasterKey(password, carrierSalt, options.kdfOpts);
+            if (kdfErr) return [null, kdfErr];
+            stcSeed = options.stcSeed || Array.from(carrierKeys.stcSeed, b => b.toString(16).padStart(2, '0')).join('');
+            costSeed = options.costSeed || carrierKeys.costSeed;
+            const [sealed, sealErr] = await sealOpaque(payload, password, {
+                bucketSize,
+                masterKey: carrierKeys.masterKey,
+                kdfOpts: options.kdfOpts
+            });
+            if (sealErr) return [null, sealErr];
+            wire = sealed;
         }
 
         const messageBits = bytesToBits(wire);
@@ -306,11 +281,12 @@ export class StegoEngine {
         if (!blocks || blocks.length === 0) return [];
         const { values: stegoValues } = this.getNonZeroAC(blocks, options);
         const totalNZ = stegoValues.length;
-        const stcSeed = options.stcSeed || 'OL4S:v4:public';
+        const stcSeed = options.stcSeed;
+        if (!stcSeed) return [];
 
         const candidateBuckets = STANDARD_BUCKETS.filter(b => {
             const wireLen = SALT_BYTES + b + TAG_BYTES;
-            return Math.floor(totalNZ / (wireLen * 8)) >= 1;
+            return Math.floor(totalNZ / ((wireLen + COMMITMENT_TAG_BYTES) * 8)) >= 1;
         });
 
         if (candidateBuckets.length === 0) return [];
@@ -330,7 +306,7 @@ export class StegoEngine {
         const wires = [];
         for (const bucket of candidateBuckets) {
             const wireLen = SALT_BYTES + bucket + TAG_BYTES;
-            const messageBitLength = wireLen * 8;
+            const messageBitLength = (wireLen + COMMITMENT_TAG_BYTES) * 8;
             const extractedBits = stcExtract(stegoValues, messageBitLength, {
                 h: 8,
                 maxW: options.maxW,
@@ -364,14 +340,13 @@ export class StegoEngine {
             return [null, new Error('stego-engine: valid blocks required')];
         }
 
-        const effectivePassword = password || 'OL4S:v4:public';
         const { values: stegoValues } = this.getNonZeroAC(blocks, options);
         const totalNZ = stegoValues.length;
 
         // Try candidate bucket sizes from smallest fitting up to largest
         const candidateBuckets = STANDARD_BUCKETS.filter(b => {
             const wireLen = SALT_BYTES + b + TAG_BYTES;
-            return Math.floor(totalNZ / (wireLen * 8)) >= 1;
+            return Math.floor(totalNZ / ((wireLen + COMMITMENT_TAG_BYTES) * 8)) >= 1;
         });
 
         if (candidateBuckets.length === 0) {
@@ -390,69 +365,44 @@ export class StegoEngine {
             return diffA - diffB;
         });
 
-        // 1. Format v4.1 Carrier Salt Extraction Path
-        if (options.useCarrierSalt || options.carrierSalt) {
-            const [carrierSalt, saltErr] = options.carrierSalt
-                ? [options.carrierSalt, null]
-                : await calculateCarrierSalt(blocks, options.qTables || (options.qTable ? [options.qTable] : null));
-            if (!saltErr && carrierSalt) {
-                const [carrierKeys, cErr] = await deriveCarrierMasterKey(effectivePassword, carrierSalt, options.kdfOpts);
-                if (!cErr && carrierKeys) {
-                    const stcSeedV41 = Array.from(carrierKeys.stcSeed, b => b.toString(16).padStart(2, '0')).join('');
-                    for (const bucket of candidateBuckets) {
-                        const wireLen = SALT_BYTES + bucket + TAG_BYTES;
-                        const messageBitLength = wireLen * 8;
-
-                        const extractedBits = stcExtract(stegoValues, messageBitLength, {
-                            h: 8,
-                            maxW: options.maxW,
-                            seed: stcSeedV41
-                        });
-                        const extractedWire = bitsToBytes(extractedBits);
-                        const envelopeSalt = extractedWire.subarray(0, SALT_BYTES);
-                        const ciphertext = extractedWire.subarray(SALT_BYTES);
-
-                        const [envKeys, envErr] = await deriveEnvelopeKeysV41(carrierKeys.masterKey, envelopeSalt);
-                        if (envErr || !envKeys) continue;
-
-                        const [payload, unsealErr] = await unsealWithKeys(ciphertext, envKeys);
-                        if (!unsealErr && payload) {
-                            return [payload, null];
-                        }
-                    }
-                }
-            }
+        if (!options.useCarrierSalt && !options.carrierSalt) {
+            return [null, new Error('stego-engine: options.useCarrierSalt or options.carrierSalt is required')];
         }
+        if (!password) {
+            return [null, new Error('stego-engine: password is required for extraction')];
+        }
+        const [carrierSalt, saltErr] = options.carrierSalt
+            ? [options.carrierSalt, null]
+            : await calculateCarrierSalt(blocks, options.qTables || (options.qTable ? [options.qTable] : null));
+        if (saltErr || !carrierSalt) {
+            return [null, saltErr || new Error('stego-engine: carrierSalt derivation failed')];
+        }
+        const [carrierKeys, cErr] = await deriveCarrierMasterKey(password, carrierSalt, options.kdfOpts);
+        if (cErr) return [null, cErr];
+        const stcSeedV41 = Array.from(carrierKeys.stcSeed, b => b.toString(16).padStart(2, '0')).join('');
+        for (const legacy of [false, true]) {
+            for (const bucket of candidateBuckets) {
+                const wireLen = SALT_BYTES + bucket + TAG_BYTES;
+                const messageBitLength = (wireLen + COMMITMENT_TAG_BYTES) * 8;
 
-        // 2. Format v4.0 Legacy Extraction Path Fallback
-        const stcSeedV40 = options.stcSeed || await this.resolveSTCSeed(effectivePassword, options);
-        const keyCache = new Map();
+                const extractedBits = stcExtract(stegoValues, messageBitLength, {
+                    h: 8,
+                    maxW: options.maxW,
+                    seed: stcSeedV41,
+                    legacyMatrix: legacy
+                });
+                const extractedWire = bitsToBytes(extractedBits);
+                const envelopeSalt = extractedWire.subarray(0, SALT_BYTES);
+                const ciphertext = extractedWire.subarray(SALT_BYTES, extractedWire.length - 32);
+                const commitment = extractedWire.subarray(extractedWire.length - 32);
 
-        for (const bucket of candidateBuckets) {
-            const wireLen = SALT_BYTES + bucket + TAG_BYTES;
-            const messageBitLength = wireLen * 8;
+                const [envKeys, envErr] = await deriveEnvelopeKeysV41(carrierKeys.masterKey, envelopeSalt);
+                if (envErr || !envKeys) continue;
 
-            const extractedBits = stcExtract(stegoValues, messageBitLength, {
-                h: 8,
-                maxW: options.maxW,
-                seed: stcSeedV40
-            });
-            const extractedWire = bitsToBytes(extractedBits);
-            const salt = extractedWire.subarray(0, SALT_BYTES);
-            const ciphertext = extractedWire.subarray(SALT_BYTES);
-
-            const saltHex = Array.from(salt, b => b.toString(16).padStart(2, '0')).join('');
-            let keys = keyCache.get(saltHex);
-            if (!keys) {
-                const [derivedKeys, kdfErr] = await deriveStegoKeys(effectivePassword, salt, options.kdfOpts);
-                if (kdfErr) continue;
-                keys = derivedKeys;
-                keyCache.set(saltHex, keys);
-            }
-
-            const [payload, unsealErr] = await unsealWithKeys(ciphertext, keys);
-            if (!unsealErr && payload) {
-                return [payload, null];
+                const [payload, unsealErr] = await unsealWithKeys(ciphertext, envKeys, commitment);
+                if (!unsealErr && payload) {
+                    return [payload, null];
+                }
             }
         }
 

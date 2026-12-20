@@ -10,6 +10,7 @@ import { JpegTranscoder } from './transcoder.js';
 import { BatchEmbedder } from '../information-theory/steganography/batch-embedder.js';
 import { StegoEngine } from '../information-theory/steganography/stego-engine.js';
 import { parseStegoPayload } from '../information-theory/steganography/stego-payload.js';
+import { calculateCarrierSalt } from '../information-theory/steganography/carrier-salt.js';
 
 initializeWorkerRuntime(async (action, payload) => {
     switch (action) {
@@ -40,6 +41,31 @@ initializeWorkerRuntime(async (action, payload) => {
                 capacity = BatchEmbedder.calculateCarrierCapacity(allBlocks, { ...options, ecc: false }, metadata);
             }
             return [{ capacity, blockCount: allBlocks.length }, null];
+        }
+
+        case 'compute-carrier-salt': {
+            const { jpegBytes } = payload;
+            if (!jpegBytes || !(jpegBytes instanceof Uint8Array)) {
+                return [null, new Error('carrier.worker: compute-carrier-salt requires Uint8Array jpegBytes')];
+            }
+            const decoder = new JpegDecoder();
+            const [info, decodeErr] = await decoder.decode(jpegBytes, { skipExtraction: true, coefficientsOnly: true });
+            if (decodeErr) return [null, decodeErr];
+            const allBlocks = [];
+            if (info && info.coefficients) {
+                for (const compId in info.coefficients) {
+                    const comp = info.coefficients[compId];
+                    if (comp && comp.blocks) {
+                        for (let i = 0; i < comp.blocks.length; i++) allBlocks.push(comp.blocks[i]);
+                    }
+                }
+            }
+            const qTables = info && info.quantizationTables
+                ? [...info.quantizationTables.entries()].sort((a, b) => a[0] - b[0]).map(([, t]) => t)
+                : null;
+            const [carrierSalt, saltErr] = await calculateCarrierSalt(allBlocks, qTables);
+            if (saltErr) return [null, saltErr];
+            return [carrierSalt, null, [carrierSalt.buffer]];
         }
 
         case 'transcode-embed': {

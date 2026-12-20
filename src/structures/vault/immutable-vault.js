@@ -1,23 +1,57 @@
 import { BatchEmbedder } from '../../information-theory/steganography/batch-embedder.js';
 import { BatchExtractor } from '../../information-theory/steganography/batch-extractor.js';
 import { SecureEntry } from './secure-record.js';
-import { KeyDerivation } from '../../information-theory/cryptography/pbkdf2.js';
+import { deriveArgon2id } from '../../vendor/argon2/index.js';
 import { Encryption } from '../../information-theory/cryptography/aes-gcm.js';
 import { normalizeTotpInput, buildOtpauthUri, codeFromOtpauthUri } from '../../information-theory/cryptography/totp.js';
 import { encodeBase32, decodeBase32 } from '../../utils/base32.js';
-import { randomUUID, getCrypto } from '../../information-theory/cryptography/crypto-provider.js';
+import { randomUUID, getCrypto, generateSalt } from '../../information-theory/cryptography/crypto-provider.js';
 import { utf8ToBytes, bytesToBase64, base64ToBytes } from '../../utils/encoding.js';
 
 export const EXPORT_FORMAT = 'ollie-export';
 export const EXPORT_VERSION = 2;
 export const EXPORT_TUPLE_LENGTH = 4;
 
-export const KDF_ALGO = 'PBKDF2-SHA256';
+export const KDF_ALGO = 'ARGON2ID';
+export const VAULT_KDF_PASSES = 3;
+export const VAULT_KDF_MEMORY_SIZE = 65536; // 64 MiB
+export const VAULT_KDF_PARALLELISM = 1;
 const SESSION_KEY_BYTES = 32;
 
 /**
+ * Derives the session-key wrapping key (KEK) from a password and salt via
+ * Argon2id. Stored parameters must meet the Format v4.1 floors; the
+ * vendor layer additionally clamps upward as a last resort.
+ *
+ * @param {string|Uint8Array} password
+ * @param {Uint8Array} saltBytes
+ * @param {{passes: number, memorySize: number, parallelism: number}} params
+ * @returns {Promise<[Uint8Array|null, Error|null]>} 32-byte KEK tuple
+ */
+async function deriveVaultKek(password, saltBytes, params) {
+    if (!params || !Number.isInteger(params.passes) || params.passes < VAULT_KDF_PASSES ||
+        !Number.isInteger(params.memorySize) || params.memorySize < VAULT_KDF_MEMORY_SIZE ||
+        !Number.isInteger(params.parallelism) || params.parallelism < 1) {
+        return [null, new Error('Vault KDF block has unsupported Argon2id parameters')];
+    }
+    try {
+        const kek = await deriveArgon2id({
+            password,
+            salt: saltBytes,
+            passes: params.passes,
+            memorySize: params.memorySize,
+            parallelism: params.parallelism,
+            tagLength: 32
+        });
+        return [kek, null];
+    } catch (e) {
+        return [null, e instanceof Error ? e : new Error(String(e))];
+    }
+}
+
+/**
  * Packs export envelope fields into a compact positional tuple per Rule 16:
- * [format, version, [algo, iterations, salt, iv], ciphertext]
+ * [format, version, [algo, passes, memorySize, parallelism, salt, iv, commitment], ciphertext]
  *
  * @param {Object} spec
  * @returns {[Array|null, Error|null]}
@@ -125,22 +159,8 @@ export function unpackExportEnvelope(input) {
     return [null, new Error('Invalid export envelope: expected array tuple or object')];
 }
 
-async function importSessionKey(rawBytes) {
-    try {
-        const [cryptoObj, cryptoErr] = getCrypto();
-        if (cryptoErr) return [null, cryptoErr];
-        const key = await cryptoObj.subtle.importKey(
-            'raw',
-            rawBytes,
-            { name: 'AES-GCM' },
-            false,
-            ['encrypt', 'decrypt']
-        );
-        return [key, null];
-    } catch (e) {
-        return [null, e];
-    }
-}
+// Session keys are raw 32-byte Uint8Arrays end-to-end; Encryption imports
+// them into non-extractable CryptoKey handles internally per operation.
 
 export class PasswordVault {
     #password = null;
@@ -270,7 +290,9 @@ export class PasswordVault {
      *
      * @param {string} newMasterPassword - New non-empty master password string
      * @param {Object} [options]
-     * @param {number} [options.iterations] - Custom PBKDF2 iterations (floor: 600,000)
+     * @param {number} [options.passes] - Argon2id passes (floor: 3)
+     * @param {number} [options.memorySize] - Argon2id memory in KiB (floor: 65536)
+     * @param {number} [options.parallelism] - Argon2id lanes (floor: 1)
      * @returns {Promise<[PasswordVault|null, Error|null]>}
      */
     async changeMasterPassword(newMasterPassword, options = {}) {

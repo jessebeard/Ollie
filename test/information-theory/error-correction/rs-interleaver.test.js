@@ -95,14 +95,14 @@ describe('ErrorCorrection (Property-Based Tests)', () => {
         expect(ErrorCorrection.calculateEncodedSize(224, 'Medium')).toBe(510);
     });
 
-    it('should handle legacy protect/recover (no profile)', () => {
+    it('protect/recover with the Low profile', () => {
         const data = new Uint8Array([10, 20, 30, 40, 50]);
-        const [encoded, protectErr] = ErrorCorrection.protect(data);
+        const [encoded, protectErr] = ErrorCorrection.protect(data, 'Low');
 
         expect(protectErr).toEqual(null);
-        expect(encoded.length).toBe(data.length + 4);
+        expect(encoded.encoded.length).toBe(255); // one RS(255, 251) block
 
-        const [recovered, recoverErr] = ErrorCorrection.recover(encoded);
+        const [recovered, recoverErr] = ErrorCorrection.recover(encoded.encoded, 'Low', data.length);
         expect(recoverErr).toEqual(null);
         expect(recovered.length).toBe(data.length);
         for (let i = 0; i < data.length; i++) {

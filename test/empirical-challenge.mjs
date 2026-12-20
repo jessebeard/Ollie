@@ -4,7 +4,7 @@ import { BatchEmbedder } from '../src/information-theory/steganography/batch-emb
 import { ChunkManager } from '../src/information-theory/steganography/chunk-manager.js';
 import { getCarrierPool } from '../src/codec/carrier-pool.js';
 import { bindChunkRecords } from '../src/information-theory/steganography/carrier-manifest.js';
-import { getKdfPool, deriveStegoKeys } from '../src/information-theory/cryptography/kdf-chain.js';
+import { getKdfPool, deriveStegoKeysV41 } from '../src/information-theory/cryptography/kdf-chain.js';
 import { StegoEngine } from '../src/information-theory/steganography/stego-engine.js';
 import { JpegEncoder } from '../src/codec/encoder.js';
 import { JpegDecoder } from '../src/codec/decoder.js';
@@ -104,7 +104,7 @@ capturedWorkerMessages = [];
 console.log('3. Dispatched KdfChain Argon2id derivation...');
 const salt = new Uint8Array(16);
 salt.fill(42);
-const [stegoKeys, kdfErr] = await deriveStegoKeys(testPassword, salt, { passes: 1, memorySize: 1024 });
+const [stegoKeys, kdfErr] = await deriveStegoKeysV41(testPassword, new Uint8Array(32).fill(0x33), new Uint8Array(16).fill(0x44));
 if (kdfErr) throw kdfErr;
 
 let kdfPasswordsFound = [];
@@ -172,8 +172,8 @@ console.log(`Carrier 0 stripe checksum: ${actualChecksum0} (manifest: ${dec0.sec
 console.log(`Carrier 1 tampered stripe checksum: ${actualChecksum1} (manifest: ${dec0.secretMetadata.manifest.entries[1].checksum})`);
 
 const recordsFromExtracted = [
-    { index: 0, checksum: actualChecksum0 },
-    { index: 1, checksum: actualChecksum1 }
+    { index: 0, data: dec0.secretData },
+    { index: 1, data: tamperedCarrier1Data }
 ];
 console.log('Calling bindChunkRecords manually with extracted stripe records:');
 const [, bindErr] = bindChunkRecords(recordsFromExtracted, dec0.secretMetadata.manifest, { subset: true });

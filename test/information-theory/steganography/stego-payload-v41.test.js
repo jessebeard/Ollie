@@ -102,7 +102,7 @@ describe('Format v4.1 Stego-Payload & Strong Parser (Rule 16)', () => {
         expect(err.message).toContain('header');
     });
 
-    it('strictly fails closed when version is not 41 and not legacy JSON', () => {
+    it('strictly fails closed when version is not 41', () => {
         const badVersion = new Uint8Array([99, 0, 0, 0, 1, 0, 5, 123, 125]);
         const [parsed, err] = parseStegoPayload(badVersion);
         expect(parsed).toBe(null);
@@ -134,16 +134,5 @@ describe('Format v4.1 Stego-Payload & Strong Parser (Rule 16)', () => {
         expect(err.message).toContain('checksum');
     });
 
-    it('maintains transparent backward compatibility with legacy v4.0 JSON objects', () => {
-        const legacyBytes = new TextEncoder().encode(JSON.stringify({
-            data: bytesToBase64(SAMPLE_RAW_DATA),
-            metadata: SAMPLE_METADATA
-        }));
 
-        const [parsed, err] = parseStegoPayload(legacyBytes);
-        expect(err).toBe(null);
-        expect(parsed !== null).toBe(true);
-        expect(Array.from(parsed.secretData)).toEqual(Array.from(SAMPLE_RAW_DATA));
-        expect(parsed.secretMetadata.filename).toBe('vault.json');
-    });
 });

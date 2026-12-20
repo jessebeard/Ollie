@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { crc32 } from '../src/utils/crc32.js';
-import { deriveStegoKeys, hkdfExpand } from '../src/information-theory/cryptography/kdf-chain.js';
+import { deriveStegoKeysV41, hkdfExpand } from '../src/information-theory/cryptography/kdf-chain.js';
 import { generateSubmatrix, stcEmbed, stcExtract } from '../src/information-theory/steganography/stc-matrix.js';
 import { packFramedPayload, selectBucketSize } from '../src/information-theory/steganography/opaque-container.js';
 
@@ -37,18 +37,16 @@ async function generateVectors() {
 
     // Layer 1: Argon2id + HKDF-Expand Domain-Separated Keys
     const testPassword = 'correct horse battery staple';
-    const testSalt = new Uint8Array(16);
-    for (let i = 0; i < 16; i++) testSalt[i] = (i * 17 + 5) & 0xFF;
+    const testCarrierSalt = new Uint8Array(32);
+    for (let i = 0; i < 32; i++) testCarrierSalt[i] = (i * 17 + 5) & 0xFF;
+    const testEnvelopeSalt = new Uint8Array(16).fill(0x42);
 
-    const [keys, kdfErr] = await deriveStegoKeys(testPassword, testSalt, {
-        memorySize: 64, // fast conformance parameter
-        passes: 1
-    });
+    const [keys, kdfErr] = await deriveStegoKeysV41(testPassword, testCarrierSalt, testEnvelopeSalt);
     if (kdfErr) throw kdfErr;
 
     vectors.kdf_chain = {
         password: testPassword,
-        salt_hex: toHex(testSalt),
+        salt_hex: toHex(testCarrierSalt),
         master_key_hex: toHex(keys.masterKey),
         aes_key_hex: toHex(keys.aesKey),
         aes_iv_hex: toHex(keys.aesIV),

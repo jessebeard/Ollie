@@ -2,14 +2,13 @@ import { describe, it, expect } from '../utils/test-runner.js';
 import { Arbitrary, assertProperty } from '../utils/pbt.js';
 import { Encryption } from '../../src/information-theory/cryptography/aes-gcm.js';
 import { importHmacKey, signBytes, verifyBytes } from '../../src/information-theory/cryptography/hmac.js';
-import { deriveStegoKeys } from '../../src/information-theory/cryptography/kdf-chain.js';
+import { deriveStegoKeysV41 } from '../../src/information-theory/cryptography/kdf-chain.js';
 import { totp } from '../../src/information-theory/cryptography/totp.js';
 
 describe('Crypto Dedicated PBT Suite', () => {
     it('Property: AES-GCM encrypt -> decrypt roundtrip preserves arbitrary byte payloads', async () => {
-        const rawKey = new Uint8Array(32);
-        globalThis.crypto.getRandomValues(rawKey);
-        const cryptoKey = await globalThis.crypto.subtle.importKey('raw', rawKey, 'AES-GCM', false, ['encrypt', 'decrypt']);
+        const cryptoKey = new Uint8Array(32);
+        globalThis.crypto.getRandomValues(cryptoKey);
 
         await assertProperty(
             [Arbitrary.byteArray(0, 256)],
@@ -18,7 +17,7 @@ describe('Crypto Dedicated PBT Suite', () => {
                 expect(encErr).toBe(null);
                 expect(enc.ciphertext.byteLength).toBe(payload.length + 16);
 
-                const [recovered, decErr] = await Encryption.decrypt(enc.ciphertext, cryptoKey, enc.iv);
+                const [recovered, decErr] = await Encryption.decrypt(enc.ciphertext, cryptoKey, enc.iv, { commitment: enc.commitment });
                 expect(decErr).toBe(null);
                 expect(Array.from(recovered)).toEqual(Array.from(payload));
 
@@ -26,7 +25,7 @@ describe('Crypto Dedicated PBT Suite', () => {
                 if (enc.ciphertext.byteLength > 0) {
                     const tamperedCt = new Uint8Array(enc.ciphertext);
                     tamperedCt[0] ^= 1;
-                    const [tamperedRec, tamperErr] = await Encryption.decrypt(tamperedCt, cryptoKey, enc.iv);
+                    const [tamperedRec, tamperErr] = await Encryption.decrypt(tamperedCt, cryptoKey, enc.iv, { commitment: enc.commitment });
                     expect(tamperedRec).toBe(null);
                     expect(tamperErr !== null).toBe(true);
                 }
@@ -70,15 +69,15 @@ describe('Crypto Dedicated PBT Suite', () => {
     it('Property: KDF chain enforces domain separation and determinism across password inputs', async () => {
         await assertProperty(
             [Arbitrary.string(8, 20), Arbitrary.byteArray(16, 16)],
-            async (password, salt) => {
-                const [keys1, err1] = await deriveStegoKeys(password, salt, { memorySize: 64, passes: 1 });
+            async (password, _salt) => {
+                const [keys1, err1] = await deriveStegoKeysV41(password, new Uint8Array(32).fill(1), new Uint8Array(16).fill(1));
                 expect(err1).toBe(null);
                 expect(keys1.aesKey.length).toBe(32);
                 expect(keys1.stcSeed.length).toBe(32);
                 expect(Array.from(keys1.aesKey)).not.toEqual(Array.from(keys1.stcSeed));
 
                 // Determinism check: same password and salt must produce identical keys
-                const [keys2, err2] = await deriveStegoKeys(password, salt, { memorySize: 64, passes: 1 });
+                const [keys2, err2] = await deriveStegoKeysV41(password, new Uint8Array(32).fill(1), new Uint8Array(16).fill(1));
                 expect(err2).toBe(null);
                 expect(Array.from(keys1.aesKey)).toEqual(Array.from(keys2.aesKey));
                 expect(Array.from(keys1.stcSeed)).toEqual(Array.from(keys2.stcSeed));

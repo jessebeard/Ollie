@@ -41,7 +41,8 @@ export class JpegTranscoder {
             metadata: options.metadata,
             password: options.password,
             sealedWire: options.sealedWire,
-            stcSeed: options.stcSeed
+            stcSeed: options.stcSeed,
+            preservedSegments: decoded.preservedSegments || null
         });
 
         try {

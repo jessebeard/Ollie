@@ -6,6 +6,7 @@ import { zigZag } from '../algebraic/mappings/forward-zigzag.js';
 import { encodeBlock, DC_LUMA_TABLE, AC_LUMA_TABLE } from '../automata/entropy-coding/huffman-encoder-fsm.js';
 import { BitWriter } from '../automata/bit-streams/bit-writer.js';
 import { StegoEngine } from '../information-theory/steganography/stego-engine.js';
+import { calculateCarrierSalt } from '../information-theory/steganography/carrier-salt.js';
 import { serializePayloadV41 } from '../information-theory/steganography/stego-payload.js';
 import { logger } from '../utils/logger.js';
 
@@ -24,6 +25,7 @@ export class JpegEncoder {
             password: options.password || null,
             sealedWire: options.sealedWire || null,
             stcSeed: options.stcSeed || null,
+            preservedSegments: options.preservedSegments || null,
             subsampling: options.subsampling || '4:4:4', // '4:4:4' or '4:2:0'
             restartInterval: options.restartInterval || 0
         };
@@ -82,10 +84,25 @@ export class JpegEncoder {
                 return [null, new Error(`Failed to serialize secret data: ${serErr.message}`)];
             }
 
+            // CarrierSalt path only (v4.1): derive the salt from the blocks
+            // being embedded (DCs are embedding-invariant) unless supplied.
+            let carrierSalt = this.options.carrierSalt;
+            if (!carrierSalt) {
+                // Canonicalization hashes the tables in their stored (zigzag)
+                // order, exactly as the decoder reads them from DQT.
+                const qTables = embedOpts.quantizationTables
+                    ? [...embedOpts.quantizationTables.entries()].sort((a, b) => a[0] - b[0]).map(([, tbl]) => tbl)
+                    : (qTable ? [zigZag(qTable)[0]] : null);
+                const [salt, saltErr] = await calculateCarrierSalt(allBlocks, qTables);
+                if (saltErr) return [null, saltErr];
+                carrierSalt = salt;
+            }
             [ok, embedErr] = await StegoEngine.embed(allBlocks, carrierPayload, this.options.password, {
                 qTable,
                 yBlockCount: embedOpts.yBlockCount,
-                chromaPenalty: 4.0
+                chromaPenalty: 4.0,
+                useCarrierSalt: true,
+                carrierSalt
             });
         }
         if (embedErr || !ok) {
@@ -615,6 +632,17 @@ export class JpegEncoder {
         const { writeByte, writeWord, writeArray } = this.createHeaderWriters();
 
         this.writeCommonHeaders(writeByte, writeWord, writeArray, width, height);
+
+        // Re-emit preserved APPn/COM segments verbatim (F-13). They carry
+        // no DCT data, so they do not affect stego capacity.
+        if (Array.isArray(this.options.preservedSegments)) {
+            for (const seg of this.options.preservedSegments) {
+                if (!seg || !Number.isInteger(seg.marker) || !(seg.data instanceof Uint8Array) || seg.data.length > 65533) continue;
+                writeWord(seg.marker);
+                writeWord(seg.data.length + 2);
+                writeArray(seg.data);
+            }
+        }
 
         const lumaTable = quantizationTables.get(0);
         const chromaTable = quantizationTables.get(1);

@@ -1,14 +1,11 @@
 /**
  * Unified Argon2id KDF Chain with HKDF Domain Separation.
  *
- * Implements Format v4 cryptographic key derivation:
- * MasterKey = Argon2id(password, salt, passes=3, memorySize=65536, parallelism=1)
+ * Implements Format v4.1 cryptographic key derivation:
+ * MasterKey = Argon2id(password, carrierSalt, passes=3, memorySize=65536, parallelism=1)
  *
- * Sub-keys are expanded via HKDF-Expand (RFC 5869 / HMAC-SHA-256):
- * - aesKey:     32 bytes (info: 'ollie/v4/aes-key')
- * - aesIV:      12 bytes (info: 'ollie/v4/aes-iv')
- * - stcSeed:    32 bytes (info: 'ollie/v4/stc-matrix')
- * - costSeed:   32 bytes (info: 'ollie/v4/cost-perturb')
+ * Sub-keys are expanded via HKDF-Expand (RFC 5869 / HMAC-SHA-256) under
+ * the 'ollie/v4.1/*' label family.
  */
 import { deriveArgon2id } from '../../vendor/argon2/index.js';
 import { importHmacKey, signBytes } from './hmac.js';
@@ -257,54 +254,3 @@ export async function deriveStegoKeysV41(password, carrierSalt, envelopeSalt = n
  * @param {boolean} [options.allowWorkerPassword]
  * @returns {Promise<[{masterKey: Uint8Array, aesKey: Uint8Array, aesIV: Uint8Array, stcSeed: Uint8Array, costSeed: Uint8Array}|null, Error|null]>}
  */
-export async function deriveStegoKeys(password, salt, options = {}) {
-    if (!password || (typeof password !== 'string' && !(password instanceof Uint8Array))) {
-        return [null, new Error('kdf-chain: valid password required')];
-    }
-    if (!(salt instanceof Uint8Array) || salt.length < 8) {
-        return [null, new Error('kdf-chain: salt must be at least 8 bytes')];
-    }
-
-    try {
-        const kdfPayload = {
-            password,
-            salt,
-            passes: options.passes || 3,
-            memorySize: options.memorySize || 65536,
-            parallelism: options.parallelism || 1,
-            tagLength: 32
-        };
-
-        let masterKey;
-        if (options.allowWorkerPassword && options.multithreaded !== false) {
-            const pool = getKdfPool();
-            const [kdfRes, kdfErr] = await pool.dispatch('derive-argon2id', kdfPayload);
-            if (kdfErr) return [null, kdfErr];
-            masterKey = kdfRes;
-        } else {
-            masterKey = await deriveArgon2id(kdfPayload);
-        }
-
-        const [aesKey, aesKeyErr] = await hkdfExpand(masterKey, 'ollie/v4/aes-key', 32);
-        if (aesKeyErr) return [null, aesKeyErr];
-
-        const [aesIV, aesIVErr] = await hkdfExpand(masterKey, 'ollie/v4/aes-iv', 12);
-        if (aesIVErr) return [null, aesIVErr];
-
-        const [stcSeed, stcSeedErr] = await hkdfExpand(masterKey, 'ollie/v4/stc-matrix', 32);
-        if (stcSeedErr) return [null, stcSeedErr];
-
-        const [costSeed, costSeedErr] = await hkdfExpand(masterKey, 'ollie/v4/cost-perturb', 32);
-        if (costSeedErr) return [null, costSeedErr];
-
-        return [{
-            masterKey,
-            aesKey,
-            aesIV,
-            stcSeed,
-            costSeed
-        }, null];
-    } catch (e) {
-        return [null, e instanceof Error ? e : new Error(String(e))];
-    }
-}

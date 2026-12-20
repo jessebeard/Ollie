@@ -252,3 +252,29 @@ describe('JPEG Transcoder (Lossless)', () => {
         expect(result.quantizationTables.get(1)).toBeDefined();
     });
 });
+describe('F-13: APPn/COM preservation on transcode', () => {
+    it('preserves APP1 (EXIF) and COM segments verbatim through updateSecret', async () => {
+        const width = 256, height = 256;
+        const data = new Uint8ClampedArray(width * height * 4);
+        for (let i = 0; i < width * height; i++) { data[i * 4] = Math.floor(Math.random() * 256); data[i * 4 + 1] = Math.floor(Math.random() * 256); data[i * 4 + 2] = Math.floor(Math.random() * 256); data[i * 4 + 3] = 255; }
+        const base = await new JpegEncoder(90).encode({ width, height, data });
+
+        // Inject an APP1 EXIF segment and a COM segment right after APP0
+        // (APP0 = FF E0 00 10 = 18 bytes after SOI).
+        const exif = new TextEncoder().encode('Exif\0\0OllieF13');
+        const app1 = new Uint8Array([0xFF, 0xE1, (exif.length + 2) >> 8, (exif.length + 2) & 0xFF, ...exif]);
+        const comText = new TextEncoder().encode('Ollie comment');
+        const com = new Uint8Array([0xFF, 0xFE, (comText.length + 2) >> 8, (comText.length + 2) & 0xFF, ...comText]);
+        const input = new Uint8Array(base.length + app1.length + com.length);
+        input.set(base.subarray(0, 20), 0);
+        input.set(app1, 20);
+        input.set(com, 20 + app1.length);
+        input.set(base.subarray(20), 20 + app1.length + com.length);
+
+        const [updated, err] = await new JpegTranscoder().updateSecret(input, new TextEncoder().encode('x'), { password: 'pw' });
+        expect(err).toBe(null);
+        const outText = new TextDecoder().decode(updated);
+        expect(outText.includes('OllieF13')).toBe(true);
+        expect(outText.includes('Ollie comment')).toBe(true);
+    });
+});

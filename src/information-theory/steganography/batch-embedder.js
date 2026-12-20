@@ -58,11 +58,19 @@ export class BatchEmbedder {
      * @param {boolean} [options.ecc=true] - Enable error correction
      * @param {{revision: number}} [options.manifest] - When present, sign and stamp an authenticated carrier manifest
      * @param {number} [options.threshold] - CSS mode: required unique carriers k of n; replicates sealed payload per carrier
+     * @param {Object} [options.kdfOpts] - Argon2id parameter overrides (subject to kdf-chain floors)
      * @param {number} [options.margin=512] - Safety margin (bytes) reserved during erasure allocation planning
      * @param {Function} [onProgress] - Callback (current, total, status)
      * @returns {Promise<[Array<{name: string, data: Uint8Array, sourceIndex: number}>|null, Error|null]>} Result tuple of [outputFiles, error]
      */
     async embed(data, imageFiles, options = {}, onProgress = null) {
+
+        // Sealing is carrierSalt-bound (v4.1 only) and the DEK shares live
+        // only in the password-signed manifest, so password-less output
+        // would be unrecoverable.
+        if (!options.password) {
+            return [null, new Error('BatchEmbedder.embed requires a password')];
+        }
 
         if (onProgress) onProgress(0, imageFiles.length, 'Normalizing images...');
 
@@ -351,27 +359,37 @@ export class BatchEmbedder {
                 metadata.manifest = manifestBlocks[i];
             }
 
-            let transcodeOpts;
-            if (options.password) {
-                const [carrierPayload, serErr] = serializePayloadV41(chunkData, metadata);
-                if (serErr) {
-                    throw new Error(`Failed to serialize payload: ${serErr.message}`);
-                }
-                const [sealedWire, sealErr] = await sealOpaque(carrierPayload, options.password);
-                if (sealErr) {
-                    throw new Error(`Failed to seal payload: ${sealErr.message}`);
-                }
-                const stcSeed = await StegoEngine.resolveSTCSeed(options.password);
-                transcodeOpts = {
-                    metadata,
-                    sealedWire,
-                    stcSeed
-                };
-            } else {
-                transcodeOpts = {
-                    metadata
-                };
+            const [carrierPayload, serErr] = serializePayloadV41(chunkData, metadata);
+            if (serErr) {
+                throw new Error(`Failed to serialize payload: ${serErr.message}`);
             }
+
+            // Salt action: the worker decodes the carrier and returns its
+            // carrierSalt; the password never leaves the main thread.
+            const isMultithreaded = (/** @type {any} */ (options)).multithreaded !== false;
+            const saltBuf = /** @type {ArrayBuffer} */ (imageInfo.jpegBytes.buffer.slice(
+                imageInfo.jpegBytes.byteOffset,
+                imageInfo.jpegBytes.byteOffset + imageInfo.jpegBytes.byteLength
+            ));
+            const [carrierSalt, saltErr] = isMultithreaded
+                ? await pool.dispatch('compute-carrier-salt', { jpegBytes: new Uint8Array(saltBuf) }, [saltBuf])
+                : await pool.fallbackHandler('compute-carrier-salt', { jpegBytes: imageInfo.jpegBytes });
+            if (saltErr || !carrierSalt) {
+                throw new Error(`Failed to compute carrier salt for ${imageInfo.file.name}: ${saltErr ? saltErr.message : 'no salt returned'}`);
+            }
+
+            const { deriveCarrierMasterKey } = await import('../cryptography/kdf-chain.js');
+            const [carrierKeys, kdfErr] = await deriveCarrierMasterKey(options.password, carrierSalt, options.kdfOpts);
+            if (kdfErr || !carrierKeys) {
+                throw new Error(`Failed to derive carrier keys for ${imageInfo.file.name}: ${kdfErr ? kdfErr.message : 'no keys returned'}`);
+            }
+            const stcSeed = Array.from(carrierKeys.stcSeed, b => b.toString(16).padStart(2, '0')).join('');
+
+            const [sealedWire, sealErr] = await sealOpaque(carrierPayload, options.password, { masterKey: carrierKeys.masterKey });
+            if (sealErr) {
+                throw new Error(`Failed to seal payload: ${sealErr.message}`);
+            }
+            const transcodeOpts = { metadata, sealedWire, stcSeed };
 
             let encodedBytes, transErr;
             if ((/** @type {any} */ (options)).multithreaded === false) {

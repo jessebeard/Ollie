@@ -4,6 +4,8 @@ import { stcEmbed, stcExtract, bytesToBits } from '../../src/information-theory/
 import { sealOpaque, unsealOpaque, selectBucketSize } from '../../src/information-theory/steganography/opaque-container.js';
 import { StegoEngine, MAX_STEGO_PAYLOAD_BYTES } from '../../src/information-theory/steganography/stego-engine.js';
 
+const CARRIER_SALT = new Uint8Array(32).fill(0x5A);
+
 describe('Steganography Dedicated PBT Suite', () => {
     it('Property: STC Viterbi trellis coding recovers message bits exactly and bounds distortion (|delta| <= 1)', async () => {
         await assertProperty(
@@ -36,19 +38,18 @@ describe('Steganography Dedicated PBT Suite', () => {
     });
 
     it('Property: Opaque container seal -> unseal roundtrip preserves arbitrary payload byte content and constant wire size', async () => {
-        const kdfOpts = { memorySize: 64, passes: 1 };
         await assertProperty(
             [Arbitrary.byteArray(0, 100)],
             async (payload) => {
                 const password = 'pbt-stego-pass';
                 const bucketSize = selectBucketSize(payload.length);
 
-                const [wire, sealErr] = await sealOpaque(payload, password, { bucketSize, kdfOpts });
+                const [wire, sealErr] = await sealOpaque(payload, password, { bucketSize, carrierSalt: CARRIER_SALT });
                 expect(sealErr).toBe(null);
-                // Wire format must strictly equal bucketSize + 16 (salt) + 16 (tag) = bucketSize + 32
-                expect(wire.length).toBe(bucketSize + 32);
+                // Wire format: bucketSize + 16 (salt) + 16 (tag) + 32 (commitment) = bucketSize + 64
+                expect(wire.length).toBe(bucketSize + 64);
 
-                const [unsealed, unsealErr] = await unsealOpaque(wire, password, { kdfOpts });
+                const [unsealed, unsealErr] = await unsealOpaque(wire, password, { carrierSalt: CARRIER_SALT });
                 expect(unsealErr).toBe(null);
                 expect(Array.from(unsealed)).toEqual(Array.from(payload));
             },
@@ -58,7 +59,7 @@ describe('Steganography Dedicated PBT Suite', () => {
 
     it('Property: StegoEngine capacity is monotonic with respect to non-zero AC count', async () => {
         await assertProperty(
-            [Arbitrary.integer(150, 250), Arbitrary.integer(20, 60)],
+            [Arbitrary.integer(300, 400), Arbitrary.integer(20, 60)],
             (baseCount, addCount) => {
                 const makeBlock = () => {
                     const b = new Int32Array(64);

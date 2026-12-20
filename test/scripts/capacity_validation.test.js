@@ -39,7 +39,7 @@ describe('Capacity Validation', () => {
         const imageData = createTestImage(256, 256);
         const smallSecret = new Uint8Array(10);
 
-        const encoder = new JpegEncoder(90, { secretData: smallSecret });
+        const encoder = new JpegEncoder(90, { secretData: smallSecret, password: 'capacity-pw' });
 
         let success = false;
         try {

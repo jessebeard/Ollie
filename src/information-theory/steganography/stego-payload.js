@@ -6,10 +6,9 @@
  * - Binary Slice Frame: [version: 1B = 41, checksum: 4B BE, metaLen: 2B BE, metaBytes, rawBytes].
  * - Compact positional array serialization for carrier chunk metadata.
  * - Strict fail-closed parsing with explicit boundary checks, zero-copy byte slicing,
- *   active CRC-32 verification, and transparent backward compatibility with legacy v4.0 objects.
+ *   active CRC-32 verification.
  */
 import { crc32 } from '../../utils/crc32.js';
-import { base64ToBytes } from '../../utils/encoding.js';
 import { packManifest, unpackManifest } from './carrier-manifest.js';
 
 export const STEGO_PAYLOAD_V41_VERSION = 41;
@@ -155,8 +154,8 @@ export function serializePayloadV41(chunkData, metadata = {}) {
 }
 
 /**
- * Parses and verifies a carrier steganographic payload, supporting both Format v4.1 binary
- * slice framing and legacy Format v4.0 JSON objects.
+ * Parses and verifies a carrier steganographic payload in Format v4.1
+ * binary slice framing.
  *
  * @param {Uint8Array} payload
  * @returns {[{ secretData: Uint8Array, secretMetadata: Object|null }|null, Error|null]}
@@ -228,31 +227,6 @@ export function parseStegoPayload(payload) {
         };
 
         return [{ secretData: rawChunkBytes, secretMetadata }, null];
-    }
-
-    // 2. Check for Legacy Format v4.0 JSON Object (starts with ASCII '{' = 0x7B)
-    if (payload.length > 0 && payload[0] === 0x7B) {
-        try {
-            const parsed = JSON.parse(new TextDecoder().decode(payload));
-            if (parsed && typeof parsed === 'object') {
-                if (parsed.data) {
-                    const [rawBytes, base64Err] = base64ToBytes(parsed.data);
-                    if (base64Err || !rawBytes) {
-                        return [null, base64Err || new Error('stego-payload: invalid base64 data')];
-                    }
-                    return [{
-                        secretData: rawBytes,
-                        secretMetadata: parsed.metadata || null
-                    }, null];
-                }
-                return [{
-                    secretData: payload,
-                    secretMetadata: parsed.metadata || null
-                }, null];
-            }
-        } catch {
-            // Fall through if not valid JSON
-        }
     }
 
     return [null, new Error(`stego-payload: unsupported version or payload format (first byte: 0x${payload.length > 0 ? payload[0].toString(16) : 'empty'})`)];

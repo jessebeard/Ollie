@@ -169,9 +169,7 @@ export async function sealOpaque(payload, password, options = {}) {
         if (kdfErr) return [null, kdfErr];
         keys = stegoKeys;
     } else {
-        const [stegoKeys, kdfErr] = await deriveStegoKeys(password, salt, options.kdfOpts);
-        if (kdfErr) return [null, kdfErr];
-        keys = stegoKeys;
+        return [null, new Error('opaque-container: options.masterKey or options.carrierSalt is required')];
     }
 
     const bucketSize = options.bucketSize || selectBucketSize(payload.length);

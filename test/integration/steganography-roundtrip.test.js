@@ -22,11 +22,11 @@ describe('Steganography Roundtrip', () => {
         const secretText = "This is a secret message hidden in the pixels!";
         const secretData = new TextEncoder().encode(secretText);
 
-        const encoder = new JpegEncoder(90, { secretData });
+        const encoder = new JpegEncoder(90, { secretData, password: 'roundtrip-pw' });
         const decoder = new JpegDecoder();
 
         const jpegBytes = await encoder.encode(original);
-        const [decoded, err] = await decoder.decode(jpegBytes);
+        const [decoded, err] = await decoder.decode(jpegBytes, { password: 'roundtrip-pw' });
         expect(err).toBeNull();
 
         expect(decoded.width).toBe(width);
@@ -46,7 +46,7 @@ describe('Steganography Roundtrip', () => {
 
         const secretData = new Uint8Array(100).fill(65);
 
-        const encoder = new JpegEncoder(90, { secretData });
+        const encoder = new JpegEncoder(90, { secretData, password: 'roundtrip-pw' });
 
         let errorThrown = false;
         try {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from '../utils/test-runner.js';
 import { crc32 } from '../../src/utils/crc32.js';
-import { deriveStegoKeys, hkdfExpand } from '../../src/information-theory/cryptography/kdf-chain.js';
+import { deriveStegoKeysV41, hkdfExpand } from '../../src/information-theory/cryptography/kdf-chain.js';
 import { generateSubmatrix, stcEmbed, stcExtract, bytesToBits, bitsToBytes } from '../../src/information-theory/steganography/stc-matrix.js';
 import { sealOpaque, unsealOpaque, packFramedPayload, unpackFramedPayload, selectBucketSize } from '../../src/information-theory/steganography/opaque-container.js';
 import { StegoEngine } from '../../src/information-theory/steganography/stego-engine.js';
@@ -15,9 +15,9 @@ describe('Format v4 Wire Format Conformance: CRC-32 Standard', () => {
 describe('Format v4 Wire Format Conformance: Cryptographic KDF Chain', () => {
     it('derives domain-separated keys deterministically via Argon2id + HKDF', async () => {
         const password = 'conformance-master-password';
-        const salt = new Uint8Array(16).fill(0x5A);
+        const _salt = new Uint8Array(16).fill(0x5A); void _salt;
 
-        const [keys, err] = await deriveStegoKeys(password, salt, { memorySize: 64, passes: 1 });
+        const [keys, err] = await deriveStegoKeysV41(password, new Uint8Array(32).fill(0x11), new Uint8Array(16).fill(0x22));
         expect(err).toBe(null);
         expect(keys.masterKey.length).toBe(32);
         expect(keys.aesKey.length).toBe(32);

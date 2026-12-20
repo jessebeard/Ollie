@@ -3,7 +3,6 @@ import { verifyManifest, deriveMacKey, bindChunkRecords } from './carrier-manife
 import { openEnvelope } from '../secret-sharing/css-envelope.js';
 import { base64ToBytes } from '../../utils/encoding.js';
 import { getCarrierPool } from '../../codec/carrier-pool.js';
-import { StegoEngine } from './stego-engine.js';
 import { unsealOpaque } from './opaque-container.js';
 import { parseStegoPayload } from './stego-payload.js';
 import { logger } from '../../utils/logger.js';
@@ -40,7 +39,24 @@ export class BatchExtractor {
                 const jpegBuffer = /** @type {ArrayBuffer} */ (arrayBuffer.slice(0));
                 const jpegBytes = new Uint8Array(jpegBuffer);
 
-                const stcSeed = await StegoEngine.resolveSTCSeed(password);
+                if (!password) return { file, result: null, error: new Error('BatchExtractor.extract requires a password') };
+
+                // Salt action: worker decodes and returns the carrierSalt;
+                // the main thread derives the STC seed (password never
+                // crosses postMessage), then the worker extracts candidates.
+                const saltBuf = /** @type {ArrayBuffer} */ (jpegBytes.buffer.slice(jpegBytes.byteOffset, jpegBytes.byteOffset + jpegBytes.byteLength));
+                const [carrierSalt, saltErr] = (options && options.multithreaded === false)
+                    ? await pool.fallbackHandler('compute-carrier-salt', { jpegBytes })
+                    : await pool.dispatch('compute-carrier-salt', { jpegBytes: new Uint8Array(saltBuf) }, [saltBuf]);
+                if (saltErr || !carrierSalt) {
+                    return { file, result: null, error: saltErr || new Error('Failed to compute carrier salt') };
+                }
+                const { deriveCarrierMasterKey } = await import('../cryptography/kdf-chain.js');
+                const [carrierKeys, kdfErr] = await deriveCarrierMasterKey(password, carrierSalt, options.kdfOpts);
+                if (kdfErr || !carrierKeys) {
+                    return { file, result: null, error: kdfErr || new Error('Failed to derive carrier keys') };
+                }
+                const stcSeed = Array.from(carrierKeys.stcSeed, b => b.toString(16).padStart(2, '0')).join('');
 
                 let outcome;
                 if (options && options.multithreaded === false) {
@@ -67,7 +83,7 @@ export class BatchExtractor {
 
                 if (result && result.candidateWires && result.candidateWires.length > 0) {
                     for (const wire of result.candidateWires) {
-                        const [payload, unsealErr] = await unsealOpaque(wire, password, options.kdfOpts);
+                        const [payload, unsealErr] = await unsealOpaque(wire, password, { carrierSalt, kdfOpts: options.kdfOpts });
                         if (!unsealErr && payload) {
                             const [parsed, parseErr] = parseStegoPayload(payload);
                             if (!parseErr && parsed) {

@@ -132,21 +132,11 @@ export function unpackManifest(input) {
     if (!Array.isArray(input)) {
         return [null, new Error('manifest: expected an array tuple')];
     }
-    if (input.length !== MANIFEST_TUPLE_LENGTH && input.length !== 12) {
+    if (input.length !== MANIFEST_TUPLE_LENGTH) {
         return [null, new Error(`manifest: invalid tuple length ${input.length}, expected ${MANIFEST_TUPLE_LENGTH}`)];
     }
 
-    let format, version, chunkSetId, total, revision, created, entriesRaw, kdfRaw, ecRaw, sharesRaw, mac;
-
-    if (input.length === 12) {
-        let shareRaw;
-        [format, version, chunkSetId, total, revision, created, entriesRaw, kdfRaw, ecRaw, sharesRaw, shareRaw, mac] = input;
-        if (!sharesRaw && shareRaw) {
-            sharesRaw = [shareRaw];
-        }
-    } else {
-        [format, version, chunkSetId, total, revision, created, entriesRaw, kdfRaw, ecRaw, sharesRaw, mac] = input;
-    }
+    const [format, version, chunkSetId, total, revision, created, entriesRaw, kdfRaw, ecRaw, sharesRaw, mac] = input;
 
     if (format !== MANIFEST_FORMAT) {
         return [null, new Error('manifest: unknown format')];

@@ -1,7 +1,8 @@
 import { describe, it, expect } from '../utils/test-runner.js';
 import { SecureEntry } from '../../src/structures/vault/secure-record.js';
 import { PasswordVault } from '../../src/structures/vault/immutable-vault.js';
-import { KeyDerivation } from '../../src/information-theory/cryptography/pbkdf2.js';
+import { generateSalt } from '../../src/information-theory/cryptography/crypto-provider.js';
+import { deriveArgon2id } from '../../src/vendor/argon2/index.js';
 import { Encryption } from '../../src/information-theory/cryptography/aes-gcm.js';
 
 const PASSWORD = 'wave-d-test-password';
@@ -33,7 +34,8 @@ describe('SecureEntry serialization hardening', () => {
         const b64Form = JSON.stringify(entry.toJSON()._encrypted);
         const legacyArrayForm = JSON.stringify({
             ciphertext: Array.from(entry._encrypted.ciphertext),
-            iv: Array.from(entry._encrypted.iv)
+            iv: Array.from(entry._encrypted.iv),
+            commitment: Array.from(entry._encrypted.commitment)
         });
 
         expect(b64Form.length).toBeLessThan(legacyArrayForm.length / 2);
@@ -144,12 +146,11 @@ describe('Master password containment', () => {
 
 describe('AES-GCM binding hygiene', () => {
 
-    it('derives non-extractable keys from PBKDF2', async () => {
-        const [, saltErr] = [null, null];
-        const [salt] = KeyDerivation.generateSalt();
-        const [key] = await KeyDerivation.deriveKey(PASSWORD, salt);
+    it('derives 32-byte raw key material from Argon2id', async () => {
+        const [salt] = generateSalt();
+        const key = await deriveArgon2id({ password: PASSWORD, salt, passes: 3, memorySize: 65536, parallelism: 1, tagLength: 32 });
 
-        expect(key.extractable).toBe(false);
+        expect(key instanceof Uint8Array && key.length).toBe(32);
     });
 
     it('rejects ciphertext transplanted onto a different entry identity', async () => {
@@ -163,7 +164,8 @@ describe('AES-GCM binding hygiene', () => {
         const impostorRecord = { ...JSON.parse(JSON.stringify(entryA.toJSON())), id: 'impostor-id' };
         impostorRecord._encrypted = {
             ciphertext: btoa(String.fromCharCode(...new Uint8Array(stolen.ciphertext))),
-            iv: btoa(String.fromCharCode(...stolen.iv))
+            iv: btoa(String.fromCharCode(...stolen.iv)),
+            commitment: btoa(String.fromCharCode(...entryA._encrypted.commitment))
         };
         const [impostor] = SecureEntry.fromJSON(impostorRecord);
 

@@ -8,6 +8,8 @@ import { sealOpaque, unsealOpaque, selectBucketSize } from '../../src/informatio
  *
  * @param {number} scale - Iteration multiplier (1 = CI smoke)
  */
+const CARRIER_SALT = new Uint8Array(32).fill(0x5A);
+
 export async function runStegoFuzz(scale = 1) {
     const iters = Math.max(10, Math.floor(25 * scale));
 
@@ -48,17 +50,16 @@ export async function runStegoFuzz(scale = 1) {
     );
 
     // 2. Opaque container seal/unseal roundtrip across variable payloads
-    const fastKdfOpts = { memorySize: 64, passes: 1 };
     await assertProperty(
         [Arbitrary.byteArray(0, 150)],
         async (payload) => {
             const password = 'fuzz-master-stego-pass';
             const bucketSize = selectBucketSize(payload.length);
 
-            const [wire, sealErr] = await sealOpaque(payload, password, { bucketSize, kdfOpts: fastKdfOpts });
+            const [wire, sealErr] = await sealOpaque(payload, password, { bucketSize, carrierSalt: CARRIER_SALT });
             if (sealErr) throw sealErr;
 
-            const [recovered, unsealErr] = await unsealOpaque(wire, password, { kdfOpts: fastKdfOpts });
+            const [recovered, unsealErr] = await unsealOpaque(wire, password, { carrierSalt: CARRIER_SALT });
             if (unsealErr) throw unsealErr;
 
             if (recovered.length !== payload.length) {
@@ -75,19 +76,19 @@ export async function runStegoFuzz(scale = 1) {
 
     // 3. Sealed envelope tampering fails closed
     const samplePayload = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]);
-    const [cleanWire] = await sealOpaque(samplePayload, 'pass', { bucketSize: 256, kdfOpts: fastKdfOpts });
+    const [cleanWire] = await sealOpaque(samplePayload, 'pass', { bucketSize: 256, carrierSalt: CARRIER_SALT });
 
     // Flip bit in ciphertext
     const tampered = new Uint8Array(cleanWire);
     tampered[tampered.length - 5] ^= 0x01;
-    const [recTampered, errTampered] = await unsealOpaque(tampered, 'pass', { kdfOpts: fastKdfOpts });
+    const [recTampered, errTampered] = await unsealOpaque(tampered, 'pass', { carrierSalt: CARRIER_SALT });
     if (recTampered !== null || !errTampered) {
         throw new Error('Tampered ciphertext was accepted or did not produce typed error');
     }
 
     // Truncate envelope
     const truncated = cleanWire.slice(0, cleanWire.length - 20);
-    const [recTrunc, errTrunc] = await unsealOpaque(truncated, 'pass', { kdfOpts: fastKdfOpts });
+    const [recTrunc, errTrunc] = await unsealOpaque(truncated, 'pass', { carrierSalt: CARRIER_SALT });
     if (recTrunc !== null || !errTrunc) {
         throw new Error('Truncated envelope was accepted or did not produce typed error');
     }

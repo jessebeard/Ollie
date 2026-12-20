@@ -163,7 +163,7 @@ export function decodeErasure(chunks, options) {
         if (!Number.isInteger(index) || index < 0 || index >= n) {
             return [null, new Error('cauchy-ec: chunk index out of range')];
         }
-        if (!(chunk.data instanceof Uint8Array) || chunk.data.length < stripeLen) {
+        if (!(chunk.data instanceof Uint8Array) || chunk.data.length !== stripeLen) {
             return [null, new Error('cauchy-ec: chunk data length must equal ceil(size / k)')];
         }
         seen.add(index);
@@ -210,8 +210,8 @@ export function decodeErasure(chunks, options) {
  *    parity blocks to carrier i proportional to its usable capacity. Any subset
  *    of carriers supplying at least k blocks can reconstruct the payload.
  *
- * 2. Legacy Spread-First Mode (When fixed threshold is explicitly provided without proportional flag):
- *    Assigns at most one stripe per carrier to satisfy file-count quorum tests.
+ * 2. Threshold Mode (When fixed threshold is explicitly provided without proportional flag):
+ *    Assigns at most one stripe per carrier to satisfy file-count quorum semantics.
  *
  * @param {number[]} capacities
  * @param {{threshold?: number, margin?: number, payloadSize?: number, proportional?: boolean}} options

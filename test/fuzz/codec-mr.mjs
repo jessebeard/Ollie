@@ -95,11 +95,11 @@ export async function runCodecMrfuzz(scale = 1) {
         async (secret) => {
             const size = 128;
             const img = makeImage(size, 4242, 'noise');
-            const encoder = new JpegEncoder(90, { subsampling: '4:4:4', metadata: {}, secretData: secret });
+            const encoder = new JpegEncoder(90, { subsampling: '4:4:4', metadata: {}, secretData: secret, password: 'codec-mr-pw' });
             const jpegBytes = await encoder.encode(img);
 
             const decoder = new JpegDecoder();
-            const [decoded, decErr] = await decoder.decode(jpegBytes, {});
+            const [decoded, decErr] = await decoder.decode(jpegBytes, { password: 'codec-mr-pw' });
             if (decErr) throw new Error(`decode failed: ${decErr.message}`);
             if (!decoded || !decoded.secretData) throw new Error('secret lost');
             if (decoded.secretData.join() !== secret.join()) {
