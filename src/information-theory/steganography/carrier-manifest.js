@@ -612,38 +612,41 @@ export function bindChunkRecords(records, manifest, options = {}) {
     if (!Array.isArray(records)) {
         return [null, new Error('manifest: expected an array of chunk records')];
     }
-    if (!subset && records.length !== manifest.total) {
-        return [null, new Error(`manifest: expected ${manifest.total} chunk records, got ${records.length}`)];
-    }
     if (records.length > manifest.total) {
         return [null, new Error(`manifest: ${records.length} records exceed the ${manifest.total} coded chunks`)];
     }
 
     const byIndex = new Map();
     for (const r of records) {
-        if (!r || !Number.isInteger(r.index) || !isUint32(r.checksum)) {
+        if (!r || !Number.isInteger(r.index) || r.index < 0 || r.index >= manifest.total ||
+            !(r.data instanceof Uint8Array)) {
             return [null, new Error('manifest: malformed chunk record')];
         }
         if (byIndex.has(r.index)) {
             return [null, new Error(`manifest: duplicate chunk record for index ${r.index}`)];
         }
-        byIndex.set(r.index, r.checksum);
+        byIndex.set(r.index, r.data);
     }
 
-    // Strict mode demands full coverage; subset mode only requires that
-    // whatever IS present matches its manifest entry exactly.
-    const entriesToCheck = subset
-        ? manifest.entries.filter(e => byIndex.has(e.index))
-        : manifest.entries;
-
-    for (const entry of entriesToCheck) {
-        const actual = byIndex.get(entry.index);
-        if (actual === undefined) {
-            return [null, new Error(`manifest: missing chunk record for index ${entry.index}`)];
+    for (const entry of manifest.entries) {
+        const stripes = [];
+        let complete = true;
+        for (let s = entry.startIndex; s < entry.startIndex + entry.count; s++) {
+            if (!byIndex.has(s)) { complete = false; break; }
+            stripes.push(byIndex.get(s));
         }
+        if (!complete) {
+            if (subset) continue;
+            return [null, new Error(`manifest: missing stripes for carrier range ${entry.startIndex}..${entry.startIndex + entry.count - 1}`)];
+        }
+        const totalLen = stripes.reduce((n, s) => n + s.length, 0);
+        const buffer = new Uint8Array(totalLen);
+        let offset = 0;
+        for (const s of stripes) { buffer.set(s, offset); offset += s.length; }
+        const actual = crc32(buffer);
         if (actual !== entry.checksum) {
             return [null, new Error(
-                `manifest: chunk ${entry.index} checksum ${actual} does not match manifest entry ${entry.checksum}`
+                `manifest: carrier range ${entry.startIndex}..${entry.startIndex + entry.count - 1} checksum ${actual} does not match manifest entry ${entry.checksum}`
             )];
         }
     }
