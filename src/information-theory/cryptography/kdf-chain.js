@@ -63,16 +63,17 @@ function validateKdfFloors(options) {
  * @returns {Promise<[Uint8Array|null, Error|null]>}
  */
 export async function hkdfExpand(prk, info, length) {
-    if (!(prk instanceof Uint8Array) || prk.length < 16) {
-        return [null, new Error('hkdf-expand: PRK must be at least 16 bytes')];
+    if (!(prk instanceof Uint8Array) || prk.length < 32) {
+        return [null, new Error('hkdf-expand: PRK must be at least 32 bytes')];
     }
     if (!Number.isInteger(length) || length <= 0 || length > 255 * HASH_LEN) {
         return [null, new Error('hkdf-expand: invalid length')];
     }
+    if (typeof info !== 'string' && !(info instanceof Uint8Array)) {
+        return [null, new Error('hkdf-expand: info must be a string or Uint8Array (fail closed; no silent coercion)')];
+    }
 
-    const infoBytes = typeof info === 'string'
-        ? new TextEncoder().encode(info)
-        : (info instanceof Uint8Array ? info : new Uint8Array(0));
+    const infoBytes = typeof info === 'string' ? new TextEncoder().encode(info) : info;
 
     const [hmacKey, keyErr] = await importHmacKey(prk);
     if (keyErr) return [null, keyErr];
