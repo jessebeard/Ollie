@@ -118,4 +118,16 @@ describe('gf-shamir combination', () => {
             40
         );
     });
+
+    it('zeroizes polynomial coefficients after splitting (F-16 residue)', async () => {
+        const drawn = [];
+        const wrapped = (n) => { const b = new Uint8Array(n).fill(0xAB); drawn.push(b); return b; };
+        const secret = new Uint8Array([1, 2, 3, 4]);
+        const [shares, err] = await splitSecret(secret, { threshold: 3, total: 5, random: wrapped });
+        expect(err).toBe(null);
+        expect(shares).toHaveLength(5);
+        const coeffBuf = drawn.find(b => b.length === 8);
+        expect(coeffBuf).toBeDefined();
+        expect(Array.from(coeffBuf)).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+    });
 });

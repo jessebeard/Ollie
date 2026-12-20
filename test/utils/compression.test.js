@@ -103,4 +103,15 @@ describe('Compression & Decompression (Deflate/Inflate Streams)', () => {
         expect(decompressed).toBe(null);
         expect(infErr instanceof Error).toBe(true);
     });
+
+    it('F-06: inflate rejects decompressed output above the cap', async () => {
+        const big = new Uint8Array(17 * 1024 * 1024); // 17 MiB of zeros compresses tiny
+        const [compressed, defErr] = await deflate(big);
+        expect(defErr).toBe(null);
+        expect(compressed.length).toBeLessThan(100000);
+        const [decompressed, infErr] = await inflate(compressed);
+        expect(decompressed).toBe(null);
+        expect(infErr instanceof Error).toBe(true);
+        expect(infErr.message).toContain('cap');
+    });
 });

@@ -8,6 +8,24 @@ import { decodeBase32 } from '../../utils/base32.js';
 import { getCrypto } from './crypto-provider.js';
 
 /**
+ * Fixed-time string comparison: XOR-accumulates over the longer length so
+ * the comparison time does not depend on the first differing character.
+ * Length difference is folded into the accumulator (no early exit).
+ *
+ * @param {string} a
+ * @param {string} b
+ * @returns {boolean}
+ */
+function constantTimeStringEqual(a, b) {
+    const len = Math.max(a.length, b.length);
+    let diff = a.length ^ b.length;
+    for (let i = 0; i < len; i++) {
+        diff |= a.charCodeAt(i) ^ (i < b.length ? b.charCodeAt(i) : 0);
+    }
+    return diff === 0;
+}
+
+/**
  * Generates an HMAC-based one-time password.
  *
  * @param {Uint8Array} key - Shared secret bytes
@@ -129,7 +147,7 @@ export async function verifyTotp(key, code, options = {}) {
         if (counter < 0) continue;
         const [expected, err] = await hotp(key, counter, options);
         if (err) return [null, err];
-        if (expected === code) {
+        if (constantTimeStringEqual(expected, code)) {
             return [{ valid: true, matchedOffset: offset }, null];
         }
     }

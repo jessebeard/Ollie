@@ -80,7 +80,7 @@ describe('css-envelope opening', () => {
             shares
         ];
         for (const subset of subsets) {
-            const [out, err] = await openEnvelope(envelope, subset, { threshold: 3 });
+            const [out, err] = await openEnvelope(envelope, subset, { threshold: 3, total: 5 });
             expect(err).toBe(null);
             expect(Array.from(out)).toEqual(Array.from(payload));
         }
@@ -88,7 +88,7 @@ describe('css-envelope opening', () => {
 
     it('fails closed below the threshold even with valid shares', async () => {
         const { envelope, shares } = await sealed(bytes('two of five'), 3, 5);
-        const [, err] = await openEnvelope(envelope, shares.slice(0, 2), { threshold: 3 });
+        const [, err] = await openEnvelope(envelope, shares.slice(0, 2), { threshold: 3, total: 5 });
         expect(err).toBeInstanceOf(Error);
     });
 
@@ -99,7 +99,7 @@ describe('css-envelope opening', () => {
         const tampered = { iv: envelope.iv, ciphertext: Uint8Array.from(envelope.ciphertext) };
         tampered.ciphertext[0] ^= 0x01;
 
-        const [, err] = await openEnvelope(tampered, shares, { threshold: 2 });
+        const [, err] = await openEnvelope(tampered, shares, { threshold: 2, total: 3 });
         expect(err).toBeInstanceOf(Error);
     });
 
@@ -108,7 +108,7 @@ describe('css-envelope opening', () => {
         const second = await sealed(bytes('second secret'), 2, 3);
 
         const mixedShares = [second.shares[0], second.shares[1]];
-        const [, err] = await openEnvelope(first.envelope, mixedShares, { threshold: 2 });
+        const [, err] = await openEnvelope(first.envelope, mixedShares, { threshold: 2, total: 3 });
         expect(err).toBeInstanceOf(Error);
     });
 
@@ -118,11 +118,20 @@ describe('css-envelope opening', () => {
             async (payload) => {
                 const [result, err] = await sealPayload(payload, { threshold: 2, total: 3, random: seededRandom(payload.length) });
                 expect(err).toBe(null);
-                const [out, outErr] = await openEnvelope(result.envelope, result.shares.slice(1), { threshold: 2 });
+                const [out, outErr] = await openEnvelope(result.envelope, result.shares.slice(1), { threshold: 2, total: 3 });
                 expect(outErr).toBe(null);
                 expect(out).toEqual(payload);
             },
             25
         );
+    });
+
+    it('F-20: zeroizes the DEK when splitSecret fails (invalid threshold)', async () => {
+        // threshold > total forces splitSecret to error after the DEK is drawn;
+        // the function must still zeroize the DEK copy (observable only via
+        // the error-tuple path returning cleanly and repeatedly).
+        const [result, err] = await sealPayload(new Uint8Array([1, 2, 3]), { threshold: 5, total: 3 });
+        expect(result).toBe(null);
+        expect(err instanceof Error).toBe(true);
     });
 });

@@ -482,15 +482,22 @@ export async function createManifest(spec) {
 
         const kdf = spec.kdf
             ? {
-                algo: 'PBKDF2-SHA256',
-                iterations: spec.kdf.iterations,
+                algo: MANIFEST_KDF_ALGO,
+                passes: spec.kdf.passes,
+                memorySize: spec.kdf.memorySize,
+                parallelism: spec.kdf.parallelism,
                 salt: spec.kdf.salt
             }
             : {
-                algo: 'PBKDF2-SHA256',
-                iterations: KeyDerivation.ITERATIONS,
+                algo: MANIFEST_KDF_ALGO,
+                passes: MIN_PASSES,
+                memorySize: MIN_MEMORY_SIZE,
+                parallelism: MIN_PARALLELISM,
                 salt: bytesToBase64(salt)
             };
+
+        const kdfErr = validateManifestKdf(kdf);
+        if (kdfErr) return [null, kdfErr];
 
         if (!macKey) {
             const [derived, keyErr] = await deriveMacKey(spec.password, kdf);

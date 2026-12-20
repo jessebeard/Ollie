@@ -91,4 +91,12 @@ describe('Format v4.1 Cauchy MDS Invariant (Any k-Subset Quorum)', () => {
         expect(recovered !== null).toBe(true);
         expect(Array.from(recovered)).toEqual(Array.from(testData));
     });
+
+    it('F-17: decodeErasure rejects over-long stripe data', () => {
+        const payload = new Uint8Array(100).fill(7);
+        const [encoded] = encodeErasure(payload, { k: 2, n: 3 });
+        const overLong = encoded.map(c => ({ index: c.index, data: new Uint8Array(c.data.length + 1) }));
+        const [, err] = decodeErasure(overLong, { k: 2, n: 3, size: payload.length });
+        expect(err instanceof Error).toBe(true);
+    });
 });

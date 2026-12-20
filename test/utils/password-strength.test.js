@@ -82,4 +82,15 @@ describe('PasswordStrength Utility (Unit Tests)', () => {
         }
         expect(set.size).toBe(20);
     });
+
+    it('F-15: generates passwords only from the CSPRNG charset at the requested length', () => {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()-_=+[]{}|;:,.<>?';
+        for (const len of [8, 20, 64]) {
+            const pw = generateStrongPassword(len);
+            expect(pw.length).toBe(len);
+            expect([...pw].every(c => chars.includes(c))).toBe(true);
+        }
+        // Repeated draws differ (CSPRNG, not a deterministic fallback)
+        expect(generateStrongPassword(32)).not.toBe(generateStrongPassword(32));
+    });
 });

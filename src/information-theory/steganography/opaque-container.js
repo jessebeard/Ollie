@@ -153,6 +153,12 @@ export async function unpackFramedPayload(plaintext) {
  * @returns {Promise<[Uint8Array|null, Error|null]>} Wire bytes tuple
  */
 export async function sealOpaque(payload, password, options = {}) {
+    if (!(payload instanceof Uint8Array)) {
+        return [null, new Error('opaque-container: payload must be a Uint8Array')];
+    }
+    if (options.bucketSize !== undefined && (!Number.isInteger(options.bucketSize) || options.bucketSize < LENGTH_HEADER_BYTES)) {
+        return [null, new Error('opaque-container: invalid bucket size')];
+    }
     const [cryptoObj, cryptoErr] = getCrypto();
     if (cryptoErr) return [null, cryptoErr];
 

@@ -280,4 +280,16 @@ describe('normalizeTotpInput (entry authoring helper)', () => {
             );
         });
     });
+
+    it('F-14: verifyTotp accepts the exact code and rejects near-misses', async () => {
+        const key = new Uint8Array(32).fill(0x42);
+        const now = 1700000000000;
+        const [gen] = await totp(key, { now });
+        expect(gen).toBeDefined();
+        const [ok] = await verifyTotp(key, gen, { now });
+        expect(ok.valid).toBe(true);
+        const nearMiss = gen.slice(0, -1) + (gen.endsWith('0') ? '1' : '0');
+        const [bad] = await verifyTotp(key, nearMiss, { now });
+        expect(bad.valid).toBe(false);
+    });
 });

@@ -62,17 +62,21 @@ export async function splitSecret(secret, options) {
     }
 
     const shares = [];
-    for (let index = 1; index <= total; index++) {
-        const data = new Uint8Array(length);
-        for (let p = 0; p < length; p++) {
-            const base = p * span;
-            let acc = span > 0 ? coefficients[base + span - 1] : 0;
-            for (let k = span - 1; k >= 1; k--) {
-                acc = gfMultiply(acc, index) ^ coefficients[base + k - 1];
+    try {
+        for (let index = 1; index <= total; index++) {
+            const data = new Uint8Array(length);
+            for (let p = 0; p < length; p++) {
+                const base = p * span;
+                let acc = span > 0 ? coefficients[base + span - 1] : 0;
+                for (let k = span - 1; k >= 1; k--) {
+                    acc = gfMultiply(acc, index) ^ coefficients[base + k - 1];
+                }
+                data[p] = gfMultiply(acc, index) ^ secret[p];
             }
-            data[p] = gfMultiply(acc, index) ^ secret[p];
+            shares.push({ index, data });
         }
-        shares.push({ index, data });
+    } finally {
+        if (coefficients) coefficients.fill(0);
     }
     return [shares, null];
 }

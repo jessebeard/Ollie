@@ -46,20 +46,20 @@ export function calculatePasswordStrength(pass) {
  */
 export function generateStrongPassword(length = 20) {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()-_=+[]{}|;:,.<>?';
-    const bytes = new Uint8Array(length);
-
-    if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
-        crypto.getRandomValues(bytes);
-    } else {
-        // Fallback for non-browser/non-webcrypto testing environments
-        for (let i = 0; i < length; i++) {
-            bytes[i] = Math.floor(Math.random() * 256);
-        }
+    if (typeof crypto === 'undefined' || !crypto.getRandomValues) {
+        throw new Error('generateStrongPassword: CSPRNG unavailable (crypto.getRandomValues required)');
     }
-
+    // Rejection sampling: accept only bytes < limit so every character is
+    // equally likely (plain `byte % chars.length` is modulo-biased).
+    const limit = 256 - (256 % chars.length);
     let result = '';
-    for (let i = 0; i < length; i++) {
-        result += chars[bytes[i] % chars.length];
+    while (result.length < length) {
+        const batch = new Uint8Array(length - result.length + 8);
+        crypto.getRandomValues(batch);
+        for (const b of batch) {
+            if (result.length >= length) break;
+            if (b < limit) result += chars[b % chars.length];
+        }
     }
     return result;
 }
