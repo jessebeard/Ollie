@@ -127,7 +127,7 @@ function generateNote(index, s) {
     if (index % 10 === 0) {
         return `### Security & Operational Policy — ${s.title}
 - **Account Classification:** Tier-1 Critical Production Infrastructure.
-- **Rotation Schedule:** Semi-annually rotated under PBKDF2-HMAC-SHA256 standards.
+- **Rotation Schedule:** Semi-annually rotated under Argon2id (t=3, m=64 MiB, p=1) standards.
 - **MFA Enforcement:** Strict Hardware FIDO2 + TOTP fallback.
 - **Emergency Break-Glass:** Retrieve hardware token from Safe #3, Slot B-${(index % 12) + 1}.
 - **Recovery Token:** \`RECOVERY-TOKEN-${index + 1}-9941-F8B2\`

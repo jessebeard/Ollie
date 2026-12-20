@@ -1,6 +1,6 @@
 import { ChunkManager } from './chunk-manager.js';
 import { createManifest, deriveMacKey } from './carrier-manifest.js';
-import { KeyDerivation } from '../cryptography/pbkdf2.js';
+import { generateSalt } from '../cryptography/crypto-provider.js';
 import { bytesToBase64 } from '../../utils/encoding.js';
 import { getCarrierPool } from '../../codec/carrier-pool.js';
 

@@ -100,7 +100,7 @@ export async function runSteganographyMrFuzz(scale = 1) {
     // MR-stego-4: Manifest HMAC tamper
     const [manifest] = await createManifest({
         chunkSetId: '00000000-0000-4000-8000-000000000002',
-        records: [{ index: 0, checksum: 12345 }],
+        records: [{ startIndex: 0, count: 1, checksum: 12345 }],
         revision: 1,
         password: 'stego-mr-password'
     });

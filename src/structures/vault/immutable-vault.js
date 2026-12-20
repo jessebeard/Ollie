@@ -67,28 +67,32 @@ export function packExportEnvelope(spec) {
         return [null, new Error('export-envelope: kdf spec required')];
     }
     const algo = k.algo || KDF_ALGO;
-    const iterations = k.iterations || KeyDerivation.ITERATIONS;
-    if (!Number.isInteger(iterations) || iterations < 1) {
-        return [null, new Error('export-envelope: iterations must be an integer >= 1')];
+    const passes = k.passes ?? VAULT_KDF_PASSES;
+    const memorySize = k.memorySize ?? VAULT_KDF_MEMORY_SIZE;
+    const parallelism = k.parallelism ?? VAULT_KDF_PARALLELISM;
+    if (algo !== KDF_ALGO || !Number.isInteger(passes) || passes < VAULT_KDF_PASSES ||
+        !Number.isInteger(memorySize) || memorySize < VAULT_KDF_MEMORY_SIZE ||
+        !Number.isInteger(parallelism) || parallelism < 1) {
+        return [null, new Error('export-envelope: unsupported Argon2id KDF parameters')];
     }
-    if (typeof k.salt !== 'string' || typeof k.iv !== 'string') {
-        return [null, new Error('export-envelope: salt and iv must be base64 strings')];
+    if (typeof k.salt !== 'string' || typeof k.iv !== 'string' || typeof k.commitment !== 'string') {
+        return [null, new Error('export-envelope: salt, iv and commitment must be base64 strings')];
     }
     const ciphertext = spec.ciphertext || k.ciphertext;
     if (typeof ciphertext !== 'string' || ciphertext.length === 0) {
         return [null, new Error('export-envelope: ciphertext must be a non-empty base64 string')];
     }
 
-    const kdfTuple = [algo, iterations, k.salt, k.iv];
+    const kdfTuple = [algo, passes, memorySize, parallelism, k.salt, k.iv, k.commitment];
     return [[format, version, kdfTuple, ciphertext], null];
 }
 
 /**
  * Unpacks and strictly validates an export envelope per Rule 16.
- * Accepts canonical positional tuples and legacy dictionary objects.
+ * Accepts canonical positional tuples only (dictionary-object envelopes removed in the legacy purge).
  *
  * @param {string|Array|Object} input
- * @returns {[{format: string, version: number, kdf: {algo: string, iterations: number, salt: string, iv: string, ciphertext: string}, ciphertext: string}|null, Error|null]}
+ * @returns {[{format: string, version: number, kdf: {algo: string, passes: number, memorySize: number, parallelism: number, salt: string, iv: string, commitment: string, ciphertext: string}, ciphertext: string}|null, Error|null]}
  */
 export function unpackExportEnvelope(input) {
     if (!input) {
@@ -114,11 +118,14 @@ export function unpackExportEnvelope(input) {
         if (version !== 1 && version !== 2) {
             return [null, new Error(`Invalid export envelope: unsupported version ${version}`)];
         }
-        if (!Array.isArray(kdfRaw) || kdfRaw.length !== 4) {
+        if (!Array.isArray(kdfRaw) || kdfRaw.length !== 7) {
             return [null, new Error('Invalid export envelope: malformed KDF tuple')];
         }
-        const [algo, iterations, salt, iv] = kdfRaw;
-        if (algo !== KDF_ALGO || !Number.isInteger(iterations) || typeof salt !== 'string' || typeof iv !== 'string') {
+        const [algo, passes, memorySize, parallelism, salt, iv, commitment] = kdfRaw;
+        if (algo !== KDF_ALGO || !Number.isInteger(passes) || passes < VAULT_KDF_PASSES ||
+            !Number.isInteger(memorySize) || memorySize < VAULT_KDF_MEMORY_SIZE ||
+            !Number.isInteger(parallelism) || parallelism < 1 ||
+            typeof salt !== 'string' || typeof iv !== 'string' || typeof commitment !== 'string') {
             return [null, new Error('Invalid export envelope: malformed KDF block')];
         }
         if (typeof ciphertext !== 'string' || ciphertext.length === 0) {
@@ -127,31 +134,7 @@ export function unpackExportEnvelope(input) {
         return [{
             format,
             version,
-            kdf: { algo, iterations, salt, iv, ciphertext },
-            ciphertext
-        }, null];
-    }
-
-    if (parsed && typeof parsed === 'object') {
-        if (parsed.format !== EXPORT_FORMAT) {
-            return [null, new Error(`Invalid export envelope: expected ${EXPORT_FORMAT}`)];
-        }
-        if (parsed.version !== 1 && parsed.version !== 2) {
-            return [null, new Error(`Invalid export envelope: unsupported version ${parsed.version}`)];
-        }
-        const k = parsed.kdf;
-        if (!k || typeof k !== 'object' || k.algo !== KDF_ALGO || !Number.isInteger(k.iterations) ||
-            typeof k.salt !== 'string' || typeof k.iv !== 'string') {
-            return [null, new Error('Invalid export envelope: malformed KDF block')];
-        }
-        const ciphertext = typeof k.ciphertext === 'string' ? k.ciphertext : parsed.ciphertext;
-        if (typeof ciphertext !== 'string' || ciphertext.length === 0) {
-            return [null, new Error('Invalid export envelope: missing ciphertext')];
-        }
-        return [{
-            format: parsed.format,
-            version: parsed.version,
-            kdf: { algo: k.algo, iterations: k.iterations, salt: k.salt, iv: k.iv, ciphertext },
+            kdf: { algo, passes, memorySize, parallelism, salt, iv, commitment, ciphertext },
             ciphertext
         }, null];
     }
@@ -301,12 +284,15 @@ export class PasswordVault {
             return [null, new Error('New master password must be a non-empty string')];
         }
 
-        const iterations = options.iterations !== undefined
-            ? options.iterations
-            : (this.metadata.kdf?.iterations || KeyDerivation.ITERATIONS);
-        const validIterations = KeyDerivation.resolveIterations(iterations);
-        if (validIterations instanceof Error) {
-            return [null, validIterations];
+        const newParams = {
+            passes: options.passes ?? this.metadata.kdf?.passes ?? VAULT_KDF_PASSES,
+            memorySize: options.memorySize ?? this.metadata.kdf?.memorySize ?? VAULT_KDF_MEMORY_SIZE,
+            parallelism: options.parallelism ?? this.metadata.kdf?.parallelism ?? VAULT_KDF_PARALLELISM
+        };
+        if (!Number.isInteger(newParams.passes) || newParams.passes < VAULT_KDF_PASSES ||
+            !Number.isInteger(newParams.memorySize) || newParams.memorySize < VAULT_KDF_MEMORY_SIZE ||
+            !Number.isInteger(newParams.parallelism) || newParams.parallelism < 1) {
+            return [null, new Error('changeMasterPassword: Argon2id parameters below the Format v4.1 floors')];
         }
 
         const [sessionKey, , keyErr] = await this._resolveSessionKey();
@@ -318,13 +304,14 @@ export class PasswordVault {
             const [saltBytes, sErr] = base64ToBytes(existing.salt);
             const [ivBytes, iErr] = base64ToBytes(existing.wrapIV);
             const [wrappedBytes, wErr] = base64ToBytes(existing.wrappedSessionKey);
-            if (sErr || iErr || wErr || !saltBytes || !ivBytes || !wrappedBytes) {
+            const [commitmentBytes, cErr] = base64ToBytes(existing.wrapCommitment);
+            if (sErr || iErr || wErr || cErr || !saltBytes || !ivBytes || !wrappedBytes || !commitmentBytes) {
                 return [null, new Error('Corrupted existing KDF block')];
             }
 
-            const [kek, kekErr] = await KeyDerivation.deriveKey(this._password(), saltBytes, { iterations: existing.iterations, allowLegacy: true });
+            const [kek, kekErr] = await deriveVaultKek(this._password(), saltBytes, existing);
             if (kekErr) return [null, kekErr];
-            const [raw, unwrapErr] = await Encryption.decrypt(wrappedBytes, kek, ivBytes);
+            const [raw, unwrapErr] = await Encryption.decrypt(wrappedBytes, kek, ivBytes, { commitment: commitmentBytes });
             if (unwrapErr) return [null, unwrapErr];
             rawSessionKey = raw;
         } else {
@@ -334,12 +321,12 @@ export class PasswordVault {
             cryptoObj.getRandomValues(rawSessionKey);
         }
 
-        const [newSalt, saltErr] = await KeyDerivation.generateSalt();
+        const [newSalt, saltErr] = await generateSalt();
         if (saltErr) {
             rawSessionKey.fill(0);
             return [null, saltErr];
         }
-        const [newKek, kekErr] = await KeyDerivation.deriveKey(newMasterPassword, newSalt, { iterations: validIterations });
+        const [newKek, kekErr] = await deriveVaultKek(newMasterPassword, newSalt, newParams);
         if (kekErr) {
             rawSessionKey.fill(0);
             return [null, kekErr];
@@ -351,10 +338,13 @@ export class PasswordVault {
 
         const newKdfBlock = {
             algo: KDF_ALGO,
-            iterations: validIterations,
+            passes: newParams.passes,
+            memorySize: newParams.memorySize,
+            parallelism: newParams.parallelism,
             salt: bytesToBase64(newSalt),
             wrapIV: bytesToBase64(wrapResult.iv),
             wrappedSessionKey: bytesToBase64(new Uint8Array(wrapResult.ciphertext)),
+            wrapCommitment: bytesToBase64(wrapResult.commitment),
             lastRotated: new Date().toISOString()
         };
 
@@ -536,8 +526,8 @@ export class PasswordVault {
      * @param {Object} data - Serialized vault document
      * @param {boolean|string} [isUnlocked=false] - Whether unlocked, or password string
      * @param {string|null} [masterPassword=null]
-     * @param {CryptoKey|null} [sessionKey=null]
-     * @returns {Promise<[PasswordVault|null, Error|null]>|[PasswordVault|null, Error|null]}
+     * @param {Uint8Array|null} [sessionKey=null] - Raw 32-byte session key
+     * @returns {Promise<[PasswordVault|null, Error|null]> | [PasswordVault|null, Error|null]}
      */
     static fromJSON(data, isUnlocked = false, masterPassword = null, sessionKey = null) {
         if (!data || typeof data !== 'object') {
@@ -569,30 +559,30 @@ export class PasswordVault {
             const password = isUnlocked;
             return (async () => {
                 const k = data.metadata.kdf;
-                if (!k || typeof k !== 'object' || k.algo !== KDF_ALGO || !Number.isInteger(k.iterations) ||
-                    typeof k.salt !== 'string' || typeof k.wrapIV !== 'string' || typeof k.wrappedSessionKey !== 'string') {
+                if (!k || typeof k !== 'object' || k.algo !== KDF_ALGO ||
+                    !Number.isInteger(k.passes) || !Number.isInteger(k.memorySize) || !Number.isInteger(k.parallelism) ||
+                    typeof k.salt !== 'string' || typeof k.wrapIV !== 'string' || typeof k.wrappedSessionKey !== 'string' ||
+                    typeof k.wrapCommitment !== 'string') {
                     return [null, new Error('Vault unlock failed: malformed KDF block')];
                 }
 
                 const [saltBytes, sErr] = base64ToBytes(k.salt);
                 const [ivBytes, iErr] = base64ToBytes(k.wrapIV);
                 const [wrappedBytes, wErr] = base64ToBytes(k.wrappedSessionKey);
-                if (sErr || iErr || wErr || !saltBytes || !ivBytes || !wrappedBytes) {
+                const [commitmentBytes, cErr] = base64ToBytes(k.wrapCommitment);
+                if (sErr || iErr || wErr || cErr || !saltBytes || !ivBytes || !wrappedBytes || !commitmentBytes) {
                     return [null, new Error('Vault unlock failed: corrupted KDF key material')];
                 }
 
-                const [kek, kekErr] = await KeyDerivation.deriveKey(password, saltBytes, { iterations: k.iterations, allowLegacy: true });
+                const [kek, kekErr] = await deriveVaultKek(password, saltBytes, k);
                 if (kekErr) return [null, kekErr];
 
-                const [rawSessionKey, unwrapErr] = await Encryption.decrypt(wrappedBytes, kek, ivBytes);
+                const [rawSessionKey, unwrapErr] = await Encryption.decrypt(wrappedBytes, kek, ivBytes, { commitment: commitmentBytes });
                 if (unwrapErr) {
                     return [null, new Error('Vault unlock failed: invalid password or corrupted key material')];
                 }
 
-                const [sessionKeyObj, importErr] = await importSessionKey(rawSessionKey);
-                if (importErr) return [null, importErr];
-
-                return [new PasswordVault(secureEntries, data.metadata, true, password, sessionKeyObj), null];
+                return [new PasswordVault(secureEntries, data.metadata, true, password, rawSessionKey), null];
             })();
         }
 
@@ -640,6 +630,9 @@ export class PasswordVault {
         return [results, null];
     }
 
+    /**
+     * @returns {Promise<[PasswordVault|null, Error|null]>}
+     */
     static async load(imageFiles, password, onProgress = null) {
         const extractor = new BatchExtractor();
         const [result, extractErr] = await extractor.extract(imageFiles, password, onProgress);
@@ -677,10 +670,11 @@ export class PasswordVault {
             kdf &&
             typeof kdf === 'object' &&
             kdf.algo === KDF_ALGO &&
-            Number.isInteger(kdf.iterations) &&
+            Number.isInteger(kdf.passes) && Number.isInteger(kdf.memorySize) && Number.isInteger(kdf.parallelism) &&
             typeof kdf.salt === 'string' &&
             typeof kdf.wrapIV === 'string' &&
-            typeof kdf.wrappedSessionKey === 'string';
+            typeof kdf.wrappedSessionKey === 'string' &&
+            typeof kdf.wrapCommitment === 'string';
         if (!validKdf) {
             return [null, new Error('Vault document is missing a valid KDF wrap block')];
         }
@@ -688,19 +682,17 @@ export class PasswordVault {
         const [saltBytes] = base64ToBytes(kdf.salt);
         const [ivBytes] = base64ToBytes(kdf.wrapIV);
         const [wrappedBytes] = base64ToBytes(kdf.wrappedSessionKey);
+        const [commitmentBytes] = base64ToBytes(kdf.wrapCommitment);
 
-        const [kek, kekErr] = await KeyDerivation.deriveKey(password, saltBytes, { iterations: kdf.iterations, allowLegacy: true });
+        const [kek, kekErr] = await deriveVaultKek(password, saltBytes, kdf);
         if (kekErr) return [null, kekErr];
 
-        const [rawSessionKey, unwrapErr] = await Encryption.decrypt(wrappedBytes, kek, ivBytes);
+        const [rawSessionKey, unwrapErr] = await Encryption.decrypt(wrappedBytes, kek, ivBytes, { commitment: commitmentBytes });
         if (unwrapErr) {
             return [null, new Error('Vault unlock failed: invalid password or corrupted key material')];
         }
 
-        const [sessionKey, importErr] = await importSessionKey(rawSessionKey);
-        if (importErr) return [null, importErr];
-
-        return PasswordVault.fromJSON(vaultJson, true, password, sessionKey);
+        return PasswordVault.fromJSON(vaultJson, true, password, rawSessionKey);
     }
 
     /**
@@ -874,7 +866,7 @@ export class PasswordVault {
     /**
      * Serializes the vault into a password-encrypted, self-contained
      * envelope. Format adheres to Rule 16 as a compact positional tuple:
-     * [format, version, [algo, iterations, salt, iv], ciphertext]
+     * [format, version, [algo, passes, memorySize, parallelism, salt, iv, commitment], ciphertext]
      *
      * @param {string} [password] - Defaults to the vault's own credential
      * @returns {Promise<[string|null, Error|null]>} Tuple of [envelopeJson, error]
@@ -892,10 +884,12 @@ export class PasswordVault {
         };
         const docBytes = utf8ToBytes(JSON.stringify(doc));
 
-        const [salt, saltErr] = await KeyDerivation.generateSalt();
+        const [salt, saltErr] = await generateSalt();
         if (saltErr) return [null, saltErr];
 
-        const [key, deriveErr] = await KeyDerivation.deriveKey(masterPassword, salt);
+        const [key, deriveErr] = await deriveVaultKek(masterPassword, salt, {
+            passes: VAULT_KDF_PASSES, memorySize: VAULT_KDF_MEMORY_SIZE, parallelism: VAULT_KDF_PARALLELISM
+        });
         if (deriveErr) return [null, deriveErr];
 
         const version = EXPORT_VERSION;
@@ -908,9 +902,12 @@ export class PasswordVault {
             version,
             kdf: {
                 algo: KDF_ALGO,
-                iterations: KeyDerivation.ITERATIONS,
+                passes: VAULT_KDF_PASSES,
+                memorySize: VAULT_KDF_MEMORY_SIZE,
+                parallelism: VAULT_KDF_PARALLELISM,
                 salt: bytesToBase64(salt),
-                iv: bytesToBase64(enc.iv)
+                iv: bytesToBase64(enc.iv),
+                commitment: bytesToBase64(enc.commitment)
             },
             ciphertext: bytesToBase64(new Uint8Array(enc.ciphertext))
         });
@@ -921,7 +918,7 @@ export class PasswordVault {
 
     /**
      * Rehydrates a vault from an encrypted export envelope.
-     * Accepts Rule 16 positional tuples and legacy dictionary envelopes.
+     * Accepts Rule 16 positional tuples only.
      *
      * @param {string|Array|Object} envelopeJson
      * @param {string} password
@@ -939,14 +936,16 @@ export class PasswordVault {
         if (saltErr) return [null, saltErr];
         const [ivBytes, ivErr] = base64ToBytes(envelope.kdf.iv);
         if (ivErr) return [null, ivErr];
+        const [commitmentBytes, comErr] = base64ToBytes(envelope.kdf.commitment);
+        if (comErr) return [null, comErr];
         const [cipherBytes, cipherErr] = base64ToBytes(envelope.ciphertext);
         if (cipherErr) return [null, cipherErr];
 
-        const [key, deriveErr] = await KeyDerivation.deriveKey(password, saltBytes, { iterations: envelope.kdf.iterations });
+        const [key, deriveErr] = await deriveVaultKek(password, saltBytes, envelope.kdf);
         if (deriveErr) return [null, deriveErr];
 
         const bindingData = utf8ToBytes(`${envelope.format}/v${envelope.version}`);
-        const [docBytes, decErr] = await Encryption.decrypt(cipherBytes, key, ivBytes, { additionalData: bindingData });
+        const [docBytes, decErr] = await Encryption.decrypt(cipherBytes, key, ivBytes, { additionalData: bindingData, commitment: commitmentBytes });
         if (decErr) {
             return [null, new Error('Import failed: wrong password or corrupted envelope')];
         }

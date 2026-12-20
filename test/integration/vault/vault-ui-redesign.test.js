@@ -98,7 +98,7 @@ if (typeof document === 'undefined') {
 describe('Vault UI Redesign & Modal Controls', () => {
 
     it('VaultView creates clean card without inline qr-scan-toggle checkbox', async () => {
-        const sessionKey = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+        const sessionKey = new Uint8Array(32); crypto.getRandomValues(sessionKey);
         const [secureEntry] = await SecureEntry.create({
             id: 'test-card-id',
             title: 'Test Service',

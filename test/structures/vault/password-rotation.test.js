@@ -1,6 +1,5 @@
 import { describe, it, expect } from '../../utils/test-runner.js';
 import { PasswordVault } from '../../../src/structures/vault/immutable-vault.js';
-import { KeyDerivation } from '../../../src/information-theory/cryptography/pbkdf2.js';
 import { Arbitrary, assertProperty } from '../../utils/pbt.js';
 
 describe('PasswordVault: Master Password & Salt Rotation', () => {
@@ -68,15 +67,16 @@ describe('PasswordVault: Master Password & Salt Rotation', () => {
         expect(failErr.message.toLowerCase()).toContain('password');
     });
 
-    it('honors custom high iteration counts (>= 600,000)', async () => {
+    it('honors custom high Argon2id parameters (>= floors)', async () => {
         const pw = 'custom-iter-password';
         const newPw = 'new-custom-iter-password';
-        const customIterations = 1000000;
 
         const vault = new PasswordVault([], null, true, pw);
-        const [rotatedVault, err] = await vault.changeMasterPassword(newPw, { iterations: customIterations });
+        const [rotatedVault, err] = await vault.changeMasterPassword(newPw, { passes: 4, memorySize: 131072, parallelism: 2 });
         expect(err).toBe(null);
-        expect(rotatedVault.metadata.kdf?.iterations).toBe(customIterations);
+        expect(rotatedVault.metadata.kdf?.passes).toBe(4);
+        expect(rotatedVault.metadata.kdf?.memorySize).toBe(131072);
+        expect(rotatedVault.metadata.kdf?.parallelism).toBe(2);
 
         // Verify successful unlock with custom iteration count
         const serialized = rotatedVault.toJSON();
@@ -87,21 +87,20 @@ describe('PasswordVault: Master Password & Salt Rotation', () => {
         expect(unlocked.isUnlocked).toBe(true);
     });
 
-    it('strictly rejects iteration counts below 600,000', async () => {
+    it('strictly rejects Argon2id parameters below the floors', async () => {
         const pw = 'pass';
         const vault = new PasswordVault([], null, true, pw);
 
-        const [, badErr1] = await vault.changeMasterPassword('new-pass', { iterations: 599999 });
+        const [, badErr1] = await vault.changeMasterPassword('new-pass', { passes: 2 });
         expect(badErr1).toBeInstanceOf(Error);
-        expect(badErr1.message).toMatch(/600,?000/);
 
-        const [, badErr2] = await vault.changeMasterPassword('new-pass', { iterations: 100000 });
+        const [, badErr2] = await vault.changeMasterPassword('new-pass', { memorySize: 65535 });
         expect(badErr2).toBeInstanceOf(Error);
 
-        const [, badErr3] = await vault.changeMasterPassword('new-pass', { iterations: 0 });
+        const [, badErr3] = await vault.changeMasterPassword('new-pass', { parallelism: 0 });
         expect(badErr3).toBeInstanceOf(Error);
 
-        const [, badErr4] = await vault.changeMasterPassword('new-pass', { iterations: 10000001 });
+        const [, badErr4] = await vault.changeMasterPassword('new-pass', { passes: 0 });
         expect(badErr4).toBeInstanceOf(Error);
     });
 
@@ -129,8 +128,10 @@ describe('PasswordVault: Master Password & Salt Rotation', () => {
             revision: 1,
             created: pastDate,
             kdf: {
-                algo: 'PBKDF2-SHA256',
-                iterations: 600000,
+                algo: 'ARGON2ID',
+                passes: 3,
+                memorySize: 65536,
+                parallelism: 1,
                 salt: 'dGVzdHNhbHQ=',
                 wrapIV: 'dGVzdGl2',
                 wrappedSessionKey: 'dGVzdGtleQ==',

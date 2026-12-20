@@ -20,8 +20,10 @@ describe('Vault Key-Wrapping v3', () => {
 
         expect(k1).not.toEqual(null);
         expect(k2).not.toEqual(null);
-        expect(k1.algo).toBe('PBKDF2-SHA256');
-        expect(k1.iterations).toBeGreaterThan(0);
+        expect(k1.algo).toBe('ARGON2ID');
+        expect(k1.passes).toBe(3);
+        expect(k1.memorySize).toBe(65536);
+        expect(k1.parallelism).toBe(1);
         expect(k1.salt).not.toBe(k2.salt);
         expect(k1.wrappedSessionKey).not.toEqual(null);
         expect(k1.wrapIV).not.toEqual(null);
@@ -54,5 +56,17 @@ describe('Vault Key-Wrapping v3', () => {
         expect(typeof parsed.metadata.kdf.salt).toBe('string');
         expect(typeof parsed.metadata.kdf.wrapIV).toBe('string');
         expect(typeof parsed.metadata.kdf.wrappedSessionKey).toBe('string');
+    });
+
+    it('F-25: unlocks after Argon2id wrap and rejects a wrong password', async () => {
+        let v = new PasswordVault([], null, true, PASSWORD);
+        [v] = await v.addEntry(makeEntry('argon-wrap'));
+        const [json, expErr] = await v.exportEncrypted();
+        expect(expErr).toBe(null);
+        const [imported, impErr] = await PasswordVault.importEncrypted(json, PASSWORD);
+        expect(impErr).toBe(null);
+        expect(imported.entries).toHaveLength(1);
+        const [, wrongErr] = await PasswordVault.importEncrypted(json, 'wrong-password');
+        expect(wrongErr instanceof Error).toBe(true);
     });
 });

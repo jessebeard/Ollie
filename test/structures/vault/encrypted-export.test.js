@@ -27,7 +27,7 @@ describe('Encrypted export/import envelope', () => {
         expect(tuple[0]).toBe('ollie-export');
         expect(tuple[1]).toBe(2);
         expect(Array.isArray(tuple[2])).toBe(true);
-        expect(tuple[2].length).toBe(4);
+        expect(tuple[2].length).toBe(7); // [algo, passes, memorySize, parallelism, salt, iv, commitment]
         expect(typeof tuple[3]).toBe('string');
 
         // Schema unpacker parses tuple into normalized record
@@ -37,8 +37,12 @@ describe('Encrypted export/import envelope', () => {
         expect(envelope.version).toBe(2);
         expect(typeof envelope.kdf.salt).toBe('string');
         expect(typeof envelope.kdf.iv).toBe('string');
+        expect(typeof envelope.kdf.commitment).toBe('string');
         expect(typeof envelope.kdf.ciphertext).toBe('string');
-        expect(Number.isInteger(envelope.kdf.iterations)).toBe(true);
+        expect(envelope.kdf.algo).toBe('ARGON2ID');
+        expect(envelope.kdf.passes).toBe(3);
+        expect(envelope.kdf.memorySize).toBe(65536);
+        expect(envelope.kdf.parallelism).toBe(1);
         expect(json.includes('alpha-secret')).toBe(false);
         expect(json.includes('bank')).toBe(false);
     });
@@ -111,42 +115,12 @@ describe('Encrypted export/import envelope', () => {
         expect(e3.message.toLowerCase()).toContain('tuple length');
     });
 
-    it('imports legacy Format v1 dictionary envelopes (backward compatibility)', async () => {
-        // Construct a valid v1 dictionary envelope
-        const vault = await makeVault();
-        const [, kdfBlock] = await vault._resolveSessionKey();
-        const doc = {
-            metadata: { ...vault.metadata, ...(kdfBlock ? { kdf: kdfBlock } : {}) },
-            entries: vault.entries.map(e => e.toJSON())
-        };
-        const { utf8ToBytes, bytesToBase64 } = await import('../../../src/utils/encoding.js');
-        const { KeyDerivation } = await import('../../../src/information-theory/cryptography/pbkdf2.js');
-        const { Encryption } = await import('../../../src/information-theory/cryptography/aes-gcm.js');
-
-        const docBytes = utf8ToBytes(JSON.stringify(doc));
-        const [salt] = await KeyDerivation.generateSalt();
-        const [key] = await KeyDerivation.deriveKey(PASSWORD, salt);
-        const bindingData = utf8ToBytes('ollie-export/v1');
-        const [enc] = await Encryption.encrypt(docBytes, key, { additionalData: bindingData });
-
-        const legacyEnvelope = {
-            format: 'ollie-export',
-            version: 1,
-            kdf: {
-                algo: 'PBKDF2-SHA256',
-                iterations: KeyDerivation.ITERATIONS,
-                salt: bytesToBase64(salt),
-                iv: bytesToBase64(enc.iv),
-                ciphertext: bytesToBase64(new Uint8Array(enc.ciphertext))
-            }
-        };
-
-        const [restored, importErr] = await PasswordVault.importEncrypted(JSON.stringify(legacyEnvelope), PASSWORD);
-        expect(importErr).toBe(null);
-        expect(restored.entries.length).toBe(2);
-
-        const [plaintext] = await restored.getPlaintextJSON();
-        const data = JSON.parse(plaintext);
-        expect(data.entries[0].password).toBe('alpha-secret');
+    it('rejects dictionary-object envelopes (legacy purge)', () => {
+        const [, err] = PasswordVault.unpackExportEnvelope(JSON.stringify({
+            format: 'ollie-export', version: 1,
+            kdf: { algo: 'ARGON2ID', passes: 3, memorySize: 65536, parallelism: 1, salt: 'AAAAAAAAAAAAAAAAAAAAAA==', iv: 'AAAAAAAAAAAAAAAA', commitment: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=' },
+            ciphertext: 'AAAAAAAAAAAAAAAAAAAAAA=='
+        }));
+        expect(err instanceof Error).toBe(true);
     });
 });

@@ -8,7 +8,6 @@ import { logger } from '../../../src/utils/logger.js';
 import { writeAllWithRollback } from '../../../src/utils/atomic-writer.js';
 import { codeFromOtpauthUri, normalizeTotpInput, buildOtpauthUri } from '../../../src/information-theory/cryptography/totp.js';
 import { decodeQR } from '../../../src/codec/qr-decoder.js';
-import { KeyDerivation } from '../../../src/information-theory/cryptography/pbkdf2.js';
 import { encodeBase32 } from '../../../src/utils/base32.js';
 import { getCrypto } from '../../../src/information-theory/cryptography/crypto-provider.js';
 import { importFromCsv } from '../../../src/structures/vault/csv-import.js';
@@ -328,7 +327,6 @@ export class VaultUI {
     async createVault() {
         if (this.modals && typeof this.modals.showOnboardingWizard === 'function') {
             const result = await this.modals.showOnboardingWizard({
-                onBenchmark: () => KeyDerivation.benchmark(),
                 generateQr: () => this.generateTempTotp()
             });
 
@@ -388,10 +386,7 @@ export class VaultUI {
     async changeMasterPasswordFlow() {
         if (!this.vault || !this.vault.isUnlocked) return;
 
-        const result = await this.modals.showChangePasswordModal({
-            currentIterations: this.vault.metadata.kdf?.iterations || 600000,
-            onBenchmark: () => KeyDerivation.benchmark()
-        });
+        const result = await this.modals.showChangePasswordModal({});
 
         if (!result) return;
 
@@ -402,7 +397,6 @@ export class VaultUI {
 
         this.showLoading(true, 'Rotating master password & salt...');
         const [newVault, rotErr] = await this.vault.changeMasterPassword(result.newPassword, {
-            iterations: result.iterations
         });
         this.showLoading(false);
 

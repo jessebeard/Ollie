@@ -98,6 +98,7 @@ export const TEST_FILES = [
     "test/integration/steganography-roundtrip.test.js",
     "test/scripts/auto_detection_roundtrip.test.js",
     "test/scripts/capacity_validation.test.js",
+    "test/scripts/dev-server.test.js",
     "test/codec/encoder/coefficients.test.js",
     "test/codec/transcoder.test.js",
     "test/codec/orchestration/orchestrator.test.js",

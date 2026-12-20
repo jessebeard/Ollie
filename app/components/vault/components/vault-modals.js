@@ -9,12 +9,10 @@ export class ChangePasswordModal {
         this.modals = modalManager;
     }
 
-    show(options = {}) {
+    show(_options = {}) {
         return new Promise((resolve) => {
             const modal = document.createElement('div');
             modal.className = 'modal-dialog modal-lg';
-
-            let chosenIterations = options.currentIterations || 600000;
 
             modal.innerHTML = `
                 <div class="modal-header">
@@ -35,18 +33,7 @@ export class ChangePasswordModal {
                             <label>Confirm New Master Password</label>
                             <input type="password" id="cpConfirm" class="form-control" required>
                         </div>
-                        <div class="kdf-iteration-section">
-                            <label>PBKDF2 Iteration Count</label>
-                            <div class="iteration-pills">
-                                <button type="button" class="iter-pill ${chosenIterations === 600000 ? 'active' : ''}" data-iter="600000">600k (OWASP)</button>
-                                <button type="button" class="iter-pill ${chosenIterations === 1000000 ? 'active' : ''}" data-iter="1000000">1M (Enhanced)</button>
-                                <button type="button" class="iter-pill ${chosenIterations === 2500000 ? 'active' : ''}" data-iter="2500000">2.5M (Paranoid)</button>
-                            </div>
-                            <div class="benchmark-container">
-                                <button type="button" class="btn btn-secondary cp-benchmark-btn">⚡ Benchmark My Device</button>
-                                <span class="benchmark-status" style="font-size: 0.8rem; color: var(--text-muted); margin-left: 0.5rem;"></span>
-                            </div>
-                        </div>
+                        <p style="font-size: 0.8rem; color: var(--text-muted);">Key derivation uses Argon2id (t=3, m=64 MiB, p=1) with a fresh random salt.</p>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary cancel-btn">Cancel</button>
@@ -56,33 +43,6 @@ export class ChangePasswordModal {
             `;
 
             this.modals.show(modal);
-
-            const iterPills = modal.querySelectorAll('.iter-pill');
-            iterPills.forEach(pill => {
-                pill.onclick = () => {
-                    iterPills.forEach(p => p.classList.remove('active'));
-                    pill.classList.add('active');
-                    chosenIterations = parseInt(pill.getAttribute('data-iter'), 10);
-                };
-            });
-
-            const benchBtn = modal.querySelector('.cp-benchmark-btn');
-            const benchStatus = modal.querySelector('.benchmark-status');
-            if (benchBtn && options.onBenchmark) {
-                benchBtn.onclick = async () => {
-                    benchBtn.disabled = true;
-                    if (benchStatus) benchStatus.textContent = 'Benchmarking...';
-                    const [result, err] = await options.onBenchmark();
-                    benchBtn.disabled = false;
-                    if (err) {
-                        if (benchStatus) benchStatus.textContent = 'Error: ' + err.message;
-                    } else {
-                        chosenIterations = result.recommendedIterations;
-                        if (benchStatus) benchStatus.textContent = `Recommended: ${chosenIterations.toLocaleString()} iterations (~${result.estimatedUnlockMs}ms)`;
-                        iterPills.forEach(p => p.classList.remove('active'));
-                    }
-                };
-            }
 
             const form = modal.querySelector('form');
             if (form) {
@@ -108,8 +68,7 @@ export class ChangePasswordModal {
                     this.modals.hide();
                     resolve({
                         currentPassword: current,
-                        newPassword: next,
-                        iterations: chosenIterations
+                        newPassword: next
                     });
                 };
             }

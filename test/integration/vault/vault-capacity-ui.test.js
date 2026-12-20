@@ -151,7 +151,7 @@ describe('Vault Capacity UI Integration', () => {
             created: '2026-01-01T00:00:00.000Z',
             modified: '2026-01-01T00:00:00.000Z',
             tags: [],
-            _encrypted: { ciphertext: 'AAAA', iv: 'AAAA' }
+            _encrypted: { ciphertext: 'AAAAAAAAAAAAAAAAAAAAAA==', iv: 'AAAAAAAAAAAAAAAA', commitment: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=' }
         })[0];
 
         expect(mockSecureEntry).not.toEqual(null);

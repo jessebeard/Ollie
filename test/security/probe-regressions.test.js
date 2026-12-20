@@ -19,7 +19,6 @@ describe('Format v4 Probe Regressions & False Extraction Rejection', () => {
         for (const count of [20, 80, 200]) {
             const blocks = createMockBlocks(count);
             const [extracted, err] = await StegoEngine.extract(blocks, 'any-password', {
-                kdfOpts: { memorySize: 64, passes: 1 }
             });
             expect(extracted).toBe(null);
             expect(err instanceof Error).toBe(true);

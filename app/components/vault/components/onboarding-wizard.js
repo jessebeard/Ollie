@@ -20,7 +20,6 @@ export class OnboardingWizard {
         return new Promise((resolve) => {
             let currentStep = 1;
             let chosenPassword = '';
-            let chosenIterations = 600000;
             let enableTotp = false;
             let enrolledSecret = null;
             let enrolledUri = null;
@@ -48,18 +47,7 @@ export class OnboardingWizard {
                                 <label>Confirm Master Password</label>
                                 <input type="password" id="wzConfirmPass" class="form-control" placeholder="Re-enter your master password">
                             </div>
-                            <div class="kdf-iteration-section">
-                                <label>PBKDF2 Iteration Count (Cryptographic Work Factor)</label>
-                                <div class="iteration-pills">
-                                    <button type="button" class="iter-pill active" data-iter="600000">600k (OWASP)</button>
-                                    <button type="button" class="iter-pill" data-iter="1000000">1M (Enhanced)</button>
-                                    <button type="button" class="iter-pill" data-iter="2500000">2.5M (Paranoid)</button>
-                                </div>
-                                <div class="benchmark-container">
-                                    <button type="button" class="btn btn-secondary wz-benchmark-btn">⚡ Benchmark My Device</button>
-                                    <span class="benchmark-status" style="font-size: 0.8rem; color: var(--text-muted); margin-left: 0.5rem;"></span>
-                                </div>
-                            </div>
+                            <p style="font-size: 0.8rem; color: var(--text-muted);">Key derivation uses Argon2id (t=3, m=64 MiB, p=1) with a fresh random salt.</p>
                         </div>
                     `;
                 } else if (currentStep === 2) {
@@ -128,32 +116,6 @@ export class OnboardingWizard {
                         };
                     }
 
-                    const iterPills = modal.querySelectorAll('.iter-pill');
-                    iterPills.forEach(pill => {
-                        pill.onclick = () => {
-                            iterPills.forEach(p => p.classList.remove('active'));
-                            pill.classList.add('active');
-                            chosenIterations = parseInt(pill.getAttribute('data-iter'), 10);
-                        };
-                    });
-
-                    const benchBtn = modal.querySelector('.wz-benchmark-btn');
-                    const benchStatus = modal.querySelector('.benchmark-status');
-                    if (benchBtn && options.onBenchmark) {
-                        benchBtn.onclick = async () => {
-                            benchBtn.disabled = true;
-                            benchStatus.textContent = 'Benchmarking CPU...';
-                            const [result, err] = await options.onBenchmark();
-                            benchBtn.disabled = false;
-                            if (err) {
-                                benchStatus.textContent = 'Benchmark error: ' + err.message;
-                            } else {
-                                chosenIterations = result.recommendedIterations;
-                                benchStatus.textContent = `Recommended: ${chosenIterations.toLocaleString()} iterations (~${result.estimatedUnlockMs}ms)`;
-                                iterPills.forEach(p => p.classList.remove('active'));
-                            }
-                        };
-                    }
                 }
 
                 // Wire Step 2 controls
@@ -223,7 +185,6 @@ export class OnboardingWizard {
                         this.modals.hide();
                         resolve({
                             password: chosenPassword,
-                            iterations: chosenIterations,
                             enableTotp,
                             totpSecret: enrolledSecret,
                             totpUri: enrolledUri,
@@ -239,7 +200,6 @@ export class OnboardingWizard {
                         this.modals.hide();
                         resolve({
                             password: chosenPassword,
-                            iterations: chosenIterations,
                             enableTotp,
                             totpSecret: enrolledSecret,
                             totpUri: enrolledUri,

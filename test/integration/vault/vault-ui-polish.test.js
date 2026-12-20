@@ -303,7 +303,7 @@ describe('UI Polish: Card Selection, Display Modes, Tag Occurrence & Security Ga
     });
 
     it('VaultUI sorts tags by occurrence frequency by default', async () => {
-        const sessionKey = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+        const sessionKey = new Uint8Array(32); crypto.getRandomValues(sessionKey);
         const [e1] = await SecureEntry.create({ title: 'T1', tags: ['common', 'rare'] }, sessionKey);
         const [e2] = await SecureEntry.create({ title: 'T2', tags: ['common', 'frequent'] }, sessionKey);
         const [e3] = await SecureEntry.create({ title: 'T3', tags: ['common', 'frequent'] }, sessionKey);

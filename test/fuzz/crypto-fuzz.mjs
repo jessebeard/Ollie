@@ -1,6 +1,5 @@
 import { assertProperty, Arbitrary } from '../utils/pbt.js';
 import { sha256 } from '../../src/information-theory/cryptography/crypto-provider.js';
-import { KeyDerivation } from '../../src/information-theory/cryptography/pbkdf2.js';
 import { Encryption } from '../../src/information-theory/cryptography/aes-gcm.js';
 import { importHmacKey, signBytes, verifyBytes } from '../../src/information-theory/cryptography/hmac.js';
 
@@ -11,9 +10,7 @@ function hex(bytes) {
 async function aesKey() {
     const raw = new Uint8Array(32);
     globalThis.crypto.getRandomValues(raw);
-    const [cryptoObj] = (function () { return [globalThis.crypto]; })();
-    const key = await cryptoObj.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
-    return key;
+    return raw;
 }
 
 /**
@@ -44,7 +41,7 @@ export async function runCryptoFuzz(scale = 1) {
     if (encEmptyErr) throw encEmptyErr;
     if (new Uint8Array(encEmpty.ciphertext).length !== 16) throw new Error('empty plaintext must yield exactly the GCM tag');
     {
-        const [pt, decErr] = await Encryption.decrypt(encEmpty.ciphertext, key, encEmpty.iv);
+        const [pt, decErr] = await Encryption.decrypt(encEmpty.ciphertext, key, encEmpty.iv, { commitment: encEmpty.commitment });
         if (decErr || pt.length !== 0) throw new Error('empty plaintext roundtrip failed');
         void emptyIv;
     }
@@ -57,7 +54,7 @@ export async function runCryptoFuzz(scale = 1) {
             if (new Uint8Array(enc.ciphertext).length !== payload.length + 16) {
                 throw new Error('ciphertext must be payload + 16-byte tag');
             }
-            const [pt, decErr] = await Encryption.decrypt(enc.ciphertext, key, enc.iv);
+            const [pt, decErr] = await Encryption.decrypt(enc.ciphertext, key, enc.iv, { commitment: enc.commitment });
             if (decErr || pt.join() !== payload.join()) throw new Error('roundtrip mismatch');
         },
         20 * scale
@@ -68,9 +65,9 @@ export async function runCryptoFuzz(scale = 1) {
         const payload = new TextEncoder().encode('aad binding check');
         const [enc, err] = await Encryption.encrypt(payload, key, { additionalData: new TextEncoder().encode('entry-id-a') });
         if (err) throw err;
-        const [, wrongAad] = await Encryption.decrypt(enc.ciphertext, key, enc.iv, { additionalData: new TextEncoder().encode('entry-id-b') });
+        const [, wrongAad] = await Encryption.decrypt(enc.ciphertext, key, enc.iv, { additionalData: new TextEncoder().encode('entry-id-b'), commitment: enc.commitment });
         if (!(wrongAad instanceof Error)) throw new Error('cross-AAD decryption accepted');
-        const [okPt, okErr] = await Encryption.decrypt(enc.ciphertext, key, enc.iv, { additionalData: new TextEncoder().encode('entry-id-a') });
+        const [okPt, okErr] = await Encryption.decrypt(enc.ciphertext, key, enc.iv, { additionalData: new TextEncoder().encode('entry-id-a'), commitment: enc.commitment });
         if (okErr || okPt.join() !== payload.join()) throw new Error('matching-AAD roundtrip failed');
     }
 
@@ -85,16 +82,11 @@ export async function runCryptoFuzz(scale = 1) {
         }
     }
 
-    // -- PBKDF2 bounds --
-    for (const bad of /** @type {any} */ ([-1, 0, 1.5, 'x'])) {
-        const [, err] = await KeyDerivation.deriveRawBits('pw', new Uint8Array(16), { iterations: bad });
-        if (!(err instanceof Error)) throw new Error(`accepted iterations=${bad}`);
-    }
-    {
-        // Sub-minimum bit lengths fall back to the documented 256 default.
-        const [raw] = await KeyDerivation.deriveRawBits('pw', new Uint8Array(16), { iterations: 100, bits: 200 });
-        if (raw.length !== 32) throw new Error('bits fallback to 256 broken');
-    }
+    // -- Argon2id floor clamping (F-01/F-25): weak params clamp upward --
+    const { deriveArgon2id } = await import('../../src/vendor/argon2/index.js');
+    const weak = await deriveArgon2id({ password: 'pw', salt: new Uint8Array(16).fill(1), passes: 1, memorySize: 64, parallelism: 1, tagLength: 16 });
+    const real = await deriveArgon2id({ password: 'pw', salt: new Uint8Array(16).fill(1), passes: 3, memorySize: 65536, parallelism: 1, tagLength: 32 });
+    if (Array.from(weak).join() !== Array.from(real).join()) throw new Error('Argon2id floor clamping broken');
 
     // -- HMAC adversarial inputs (long-run registry body; light here too) --
     const [hk] = await importHmacKey(new TextEncoder().encode('crypto-fuzz-key'));

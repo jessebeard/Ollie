@@ -1,14 +1,16 @@
 import { describe, it, expect } from '../../utils/test-runner.js';
 import { Encryption } from '../../../src/information-theory/cryptography/aes-gcm.js';
-import { KeyDerivation } from '../../../src/information-theory/cryptography/pbkdf2.js';
 import { Arbitrary, assertProperty } from '../../utils/pbt.js';
 
 describe('Encryption (Property-Based Tests)', () => {
 
+    // Fixed test key (KDF-agnostic): these suites exercise AES/entry logic,
+    // not key derivation. Derive from the inputs so distinct inputs still
+    // exercise distinct keys.
     async function getTestKey(password, saltBytes) {
-        const [key, kErr] = await KeyDerivation.deriveKey(password, saltBytes);
-        if (kErr) throw kErr;
-        return key;
+        const { sha256 } = await import('../../../src/information-theory/cryptography/crypto-provider.js');
+        const digest = await sha256(new TextEncoder().encode(password), saltBytes);
+        return digest;
     }
 
     it('Property: Symmetry (encrypt then decrypt yields original data)', async () => {
@@ -21,7 +23,7 @@ describe('Encryption (Property-Based Tests)', () => {
                 const [encrypted, encErr] = await Encryption.encrypt(plaintextBytes, key);
                 expect(encErr).toEqual(null);
 
-                const [decrypted, decErr] = await Encryption.decrypt(encrypted.ciphertext, key, encrypted.iv);
+                const [decrypted, decErr] = await Encryption.decrypt(encrypted.ciphertext, key, encrypted.iv, { commitment: encrypted.commitment });
                 expect(decErr).toEqual(null);
 
                 // Ensure data hasn't mutated
@@ -49,7 +51,7 @@ describe('Encryption (Property-Based Tests)', () => {
                 expect(encErr).toEqual(null);
 
                 // Using wrong key should strictly return an error tuple, not throw.
-                const [decrypted, error] = await Encryption.decrypt(encrypted.ciphertext, key2, encrypted.iv);
+                const [decrypted, error] = await Encryption.decrypt(encrypted.ciphertext, key2, encrypted.iv, { commitment: encrypted.commitment });
                 expect(decrypted).toEqual(null);
                 expect(error !== null).toBe(true);
 
@@ -74,7 +76,7 @@ describe('Encryption (Property-Based Tests)', () => {
                 tampered[tamperIndex] ^= 0xFF; // Flip all bits
 
                 // AES-GCM must strictly reject tampered ciphertexts via the error tuple
-                const [decrypted, error] = await Encryption.decrypt(tampered, key, encrypted.iv);
+                const [decrypted, error] = await Encryption.decrypt(tampered, key, encrypted.iv, { commitment: encrypted.commitment });
                 expect(decrypted).toEqual(null);
                 expect(error !== null).toBe(true);
 
@@ -106,8 +108,8 @@ describe('Encryption (Property-Based Tests)', () => {
                 expect(ivMatch).toBe(false);
 
                 // But both must decrypt identically back to the source plaintext
-                const [dec1, errDec1] = await Encryption.decrypt(enc1.ciphertext, key, enc1.iv);
-                const [dec2, errDec2] = await Encryption.decrypt(enc2.ciphertext, key, enc2.iv);
+                const [dec1, errDec1] = await Encryption.decrypt(enc1.ciphertext, key, enc1.iv, { commitment: enc1.commitment });
+                const [dec2, errDec2] = await Encryption.decrypt(enc2.ciphertext, key, enc2.iv, { commitment: enc2.commitment });
 
                 expect(errDec1).toBeNull();
                 expect(errDec2).toBeNull();
