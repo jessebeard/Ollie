@@ -137,7 +137,6 @@ export const UNIT_FILES = [
     "test/integration/vault/vault-e2e-crypto-boundary.test.js",
     "test/integration/vault/vault-e2e-ecc.test.js",
     "test/integration/vault/vault-e2e-empty.test.js",
-    "test/integration/vault/vault-e2e-multigen.test.js",
     "test/integration/vault/vault-capacity-ui.test.js",
     "test/integration/vault/vault-save-permission.test.js",
     "test/integration/vault/vault-csv-import-ui.test.js",
@@ -182,6 +181,7 @@ export const LONG_FILES = [
     "test/pbt/vault.pbt.js",
     "test/pbt/utils.pbt.js",
     "test/pbt/stego-payload-v41.pbt.js",
+    "test/integration/vault/vault-e2e-multigen.test.js", // heavy multi-generation property test (60s+ under load)
 ];
 
 // All files, in suite order (unit, e2e, long).
