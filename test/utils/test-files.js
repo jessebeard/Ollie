@@ -54,6 +54,7 @@ export const UNIT_FILES = [
     "test/information-theory/cryptography/key-commitment.test.js",
     "test/information-theory/cryptography/hmac.test.js",
     "test/security/carrier-manifest.test.js",
+    "test/security/qr-decoder-regression.test.js",
     "test/security/manifest-enforcement.test.js",
     "test/security/gf-shamir.test.js",
     "test/security/css-envelope.test.js",
