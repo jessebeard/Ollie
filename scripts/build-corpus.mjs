@@ -10,11 +10,14 @@
  *   --curate [--count N] [--category NAME]
  *       Search Commons for public-domain/CC0 JPEGs (original width >= 2048)
  *       and (re)write scripts/corpus-list.json. Metadata only, no downloads.
- *   (default) [--category NAME]
- *       Download each curated source at 256/512/1024/2048 px via
- *       Special:FilePath, validate (SOI + JpegDecoder decode + stego
- *       capacity), and write test/fixtures/corpus/corpus-manifest.json.
- *       Idempotent: existing valid files are kept.
+ *   (default) [--category NAME] [--tier WIDTH]
+ *       Download each curated source via Special:FilePath (all of
+ *       256/512/1024/2048 px, or only --tier WIDTH), validate (SOI +
+ *       JpegDecoder decode + stego capacity), and write
+ *       test/fixtures/corpus/corpus-manifest.json. Idempotent: existing
+ *       valid files are kept. CI uses --tier 1024 for the E2E job and the
+ *       full set for the long job, with actions/cache keyed on the
+ *       curated list, so Commons is hit at most once per list change.
  *
  * Only CC0 / public-domain files are accepted (strict LicenseShortName
  * filter). The round-trip test uses the generated manifest; when the
@@ -48,11 +51,12 @@ export const CATEGORIES = [
 ];
 
 function parseArgs(argv) {
-    const args = { curate: false, count: 20, category: null };
+    const args = { curate: false, count: 20, category: null, tier: null };
     for (let i = 0; i < argv.length; i++) {
         if (argv[i] === '--curate') args.curate = true;
         if (argv[i] === '--count') args.count = parseInt(argv[++i], 10);
         if (argv[i] === '--category') args.category = argv[++i];
+        if (argv[i] === '--tier') args.tier = parseInt(argv[++i], 10);
     }
     return args;
 }
@@ -177,9 +181,11 @@ async function main() {
     for (const [categoryName, sources] of categories) {
         const outDir = path.join(OUT_DIR, categoryName);
         fs.mkdirSync(outDir, { recursive: true });
+        const widths = args.tier ? [args.tier] : WIDTHS;
+        if (args.tier && !WIDTHS.includes(args.tier)) throw new Error(`unknown tier: ${args.tier} (expected one of ${WIDTHS.join(', ')})`);
         for (const source of sources) {
             const slug = source.title.replace(/^File:\s*/, '').replace(/\.jpe?g$/i, '').replace(/[^\w-]+/g, '_').replace(/^-+/, '').slice(0, 60);
-            for (const width of WIDTHS) {
+            for (const width of widths) {
                 const fileName = `${slug}-${width}px.jpg`;
                 const relPath = `corpus/${categoryName}/${fileName}`;
                 const dest = path.join(OUT_DIR, categoryName, fileName);
