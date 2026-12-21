@@ -106,7 +106,7 @@ async function runTests(testFiles, timeoutMs) {
 
 /**
  * Run mutation testing over the given targets.
- * @param {{targets?: object[], timeoutMs?: number, limit?: number, verbose?: boolean}} [options]
+ * @param {{targets?: object[], timeoutMs?: number, limit?: number, concurrency?: number, verbose?: boolean}} [options]
  * @returns {Promise<{perFile: object[], total: number, killed: number, survived: number, score: number}>}
  */
 export async function runMutation(options = {}) {
