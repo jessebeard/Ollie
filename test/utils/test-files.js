@@ -100,6 +100,7 @@ export const TEST_FILES = [
     "test/integration/corpus-roundtrip.test.js",
     "test/integration/corpus-batch-e2e.test.js",
     "test/scripts/auto_detection_roundtrip.test.js",
+    "test/scripts/lint.test.js",
     "test/scripts/capacity_validation.test.js",
     "test/scripts/dev-server.test.js",
     "test/scripts/sample-vault-script.test.js",

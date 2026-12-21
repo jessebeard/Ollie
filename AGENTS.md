@@ -68,7 +68,7 @@ app/ UI → structures/vault → information-theory → algebraic + automata →
 ## Useful commands
 ```bash
 npm test                    # full suite (node test/runner.js)
-npm run lint                # eslint (0 errors, ~85 warnings tolerated)
+npm run lint                    # bespoke linter scripts/lint.mjs (0 errors)
 npm run typecheck           # tsc -p tsconfig.json (src/**/*.js only)
 npm run vectors             # regenerate golden vectors (git diff = freshness check)
 npm run outline:check       # detailed-outline freshness (src/specs/detailed-outline/)
