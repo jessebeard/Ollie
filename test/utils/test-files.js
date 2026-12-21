@@ -166,6 +166,7 @@ export const UNIT_FILES = [
 export const E2E_FILES = [
     "test/integration/corpus-roundtrip.test.js",
     "test/integration/corpus-batch-e2e.test.js",
+    "test/integration/corpus-batch-combinatorial.test.js",
 ];
 
 // Long suite: all property-based tests. Manual/nightly only.
