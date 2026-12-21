@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<detailed-outline version="2.0" generated-at="2026-12-21T02:52:58.182Z" commit="331e9fc" sources="src/specs/outline.xml" policy="target=700 max=1000 files=8">
+<detailed-outline version="2.0" generated-at="2026-12-21T04:03:29.401Z" commit="ad9bd29" sources="src/specs/outline.xml" policy="target=700 max=1000 files=8">
   <provenance>
-    <generated-at>2026-12-21T02:52:58.182Z</generated-at>
-    <commit>331e9fc</commit>
+    <generated-at>2026-12-21T04:03:29.401Z</generated-at>
+    <commit>ad9bd29</commit>
     <source>src/specs/outline.xml</source>
     <policy>target=700 max=1000 files=8</policy>
     <files>84 (82 documented + 2 summary-only)</files>
