@@ -183,7 +183,23 @@ async function main() {
                 const fileName = `${slug}-${width}px.jpg`;
                 const relPath = `corpus/${categoryName}/${fileName}`;
                 const dest = path.join(OUT_DIR, categoryName, fileName);
-                if (fs.existsSync(dest) && byPath.has(relPath)) continue; // already built
+                if (fs.existsSync(dest)) {
+                    // Already downloaded (possibly by a run whose manifest
+                    // write was lost): revalidate and adopt into the manifest
+                    // instead of re-downloading.
+                    if (byPath.has(relPath)) continue;
+                    const validated = await validateCorpusFile(dest);
+                    if (!validated) { fs.unlinkSync(dest); continue; }
+                    byPath.set(relPath, {
+                        path: relPath, category: categoryName,
+                        width: validated.width, height: validated.height,
+                        capacity: validated.capacity, bytes: fs.statSync(dest).size,
+                        sourceTitle: source.title, sourceUrl: source.sourceUrl,
+                        license: source.license, originalWidth: source.originalWidth,
+                        originalHeight: source.originalHeight,
+                    });
+                    continue;
+                }
                 try {
                     await download(thumbUrlAtWidth(source.title, width), dest);
                     const validated = await validateCorpusFile(dest);
