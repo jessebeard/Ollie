@@ -16,7 +16,9 @@
     "outline:validate": "node scripts/outline/validate-segment.mjs",
     "outline:assemble": "node scripts/outline/assemble.mjs assemble",
     "outline:check": "node scripts/outline/assemble.mjs check",
-    "outline:check:ci": "node scripts/outline/assemble.mjs check-ci"
+    "outline:check:ci": "node scripts/outline/assemble.mjs check-ci",
+    "corpus:build": "node scripts/build-corpus.mjs",
+    "corpus:curate": "node scripts/build-corpus.mjs --curate"
   },
   "engines": {
     "node": ">=22"

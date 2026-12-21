@@ -163,7 +163,7 @@
             </directory>
             <file name="roundtrip.test.js" description="Full JPEG encode-decode roundtrip." />
             <file name="steganography-roundtrip.test.js" description="End-to-end steganographic embed-extract roundtrip." />
-            <file name="corpus-roundtrip.test.js" description="Corpus round-trip: Wikimedia CC0/public domain JPGs by texture category x 3 sizes; byte-exact StegoEngine embed/extract at 25%/75% capacity fill (CORPUS_FULL=1 runs all tiers)." />
+            <file name="corpus-roundtrip.test.js" description="Corpus round-trip: generated (gitignored) Wikimedia CC0/public domain JPGs by texture category x 4 sizes (256/512/1024/2048); byte-exact StegoEngine embed/extract at 25%/75% capacity fill. Default: 3 per category at 1024px; CORPUS_FULL=1 runs all. Build with npm run corpus:build." />
         </directory>
         <directory name="pbt">
             <file name="algebraic.pbt.js" description="Dedicated algebraic PBT suite: colorspace, DCT, zigzag, and quantization error bounds." />
