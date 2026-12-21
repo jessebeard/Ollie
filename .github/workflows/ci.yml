@@ -172,3 +172,8 @@ jobs:
 
       - name: Extended fuzz pass (fixed seed)
         run: node scripts/fuzz.mjs --seed=20260823 --scale=10
+
+      # Report-only until a baseline score is established; survivors are
+      # triaged from the log. Gate with --threshold once stable.
+      - name: Mutation testing (security-critical modules)
+        run: npm run test:mutation
