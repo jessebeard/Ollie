@@ -1,5 +1,5 @@
 import { describe, it, expect } from '../utils/test-runner.js';
-import { writeAllWithRollback } from '../../src/utils/atomic-writer.js';
+import { writeAllWithRollback } from '../../src/workflow/atomic-writer.js';
 
 function makeHandle(name, store) {
     return {
