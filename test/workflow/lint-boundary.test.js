@@ -1,13 +1,13 @@
 import { describe, it, expect } from '../utils/test-runner.js';
 import { lintSource } from '../../scripts/lint.mjs';
 
-describe('lint import-direction boundary rules (Phase 1: warnings)', () => {
+describe('lint import-direction boundary rules (strict: errors)', () => {
     it('flags app/ importing a Layer 1 codec directly', () => {
         const src = "import { StegoEngine } from '../../../src/information-theory/steganography/stego-engine.js';";
         const diags = lintSource(src, 'app/components/vault/vault-ui.js');
         const boundary = diags.filter((d) => d.rule === 'layer-boundary');
         expect(boundary.length).toBe(1);
-        expect(boundary[0].severity).toBe('warning');
+        expect(boundary[0].severity).toBe('error');
     });
 
     it('allows app/ importing src/workflow/', () => {

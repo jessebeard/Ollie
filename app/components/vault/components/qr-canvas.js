@@ -1,4 +1,5 @@
-import { encodeQR } from '../../../../src/codec/qr-encoder.js';
+import { Workflow } from '../../../../src/workflow/workflow-api.js';
+const wf = new Workflow();
 
 /**
  * Renders an arbitrary URI or byte payload as an aligned, scaled QR code onto a canvas.
@@ -9,7 +10,7 @@ export function renderQrOnCanvas(canvas, uri) {
     if (!canvas || !uri) return;
     try {
         const bytes = typeof uri === 'string' ? new TextEncoder().encode(uri) : uri;
-        const { size, modules } = encodeQR(bytes);
+        const { size, modules } = wf.qr.encode(bytes);
         if (!size || !modules) return;
 
         const quietZone = 2;
