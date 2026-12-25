@@ -21,7 +21,8 @@
     "corpus:curate": "node scripts/build-corpus.mjs --curate",
     "test:e2e": "node test/runner.js --suite=e2e",
     "test:long": "node test/runner.js --suite=long",
-    "test:all": "node test/runner.js --suite=all"
+    "test:all": "node test/runner.js --suite=all",
+    "test:mutation": "node scripts/mutation.mjs"
   },
   "engines": {
     "node": ">=22"

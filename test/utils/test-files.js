@@ -99,6 +99,7 @@ export const UNIT_FILES = [
     "test/integration/roundtrip.test.js",
     "test/integration/steganography-roundtrip.test.js",
     "test/scripts/auto_detection_roundtrip.test.js",
+    "test/scripts/mutation.test.js",
     "test/scripts/lint.test.js",
     "test/scripts/capacity_validation.test.js",
     "test/scripts/dev-server.test.js",

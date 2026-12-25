@@ -75,12 +75,12 @@ function layerFor(relPath) {
  * Regex detection uses the standard heuristic: '/' opens a regex unless
  * the previous significant token can end an expression.
  */
-function tokenize(src) {
+export function tokenize(src) {
     const tokens = [];
     let i = 0;
     let line = 1;
     const n = src.length;
-    const push = (type, value) => tokens.push({ type, value, line });
+    const push = (type, value, start = i) => tokens.push({ type, value, line, start, end: start + (value === '0' || value === 're' ? 1 : value.length) });
 
     const canEndExpression = (t) => {
         if (!t) return false;
@@ -166,6 +166,7 @@ function tokenize(src) {
         if (c === '/') {
             const prev = tokens[tokens.length - 1];
             if (!canEndExpression(prev)) {
+                const startIdx = i;
                 i++;
                 let inClass = false;
                 while (i < n && src[i] !== '\n') {
@@ -176,7 +177,7 @@ function tokenize(src) {
                     i++;
                 }
                 while (i < n && /[a-z]/i.test(src[i])) i++;
-                push('regex', '/re/');
+                push('regex', src.slice(startIdx, i), startIdx);
                 continue;
             }
             if (src[i + 1] === '=') { push('punct', '/='); i += 2; continue; }
@@ -184,19 +185,20 @@ function tokenize(src) {
         }
         // Numbers
         if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(src[i + 1] || ''))) {
+            const startIdx = i;
             while (i < n && /[0-9a-fA-FxXoObB._eE+-]/.test(src[i])) {
                 // Stop a +/- that is not part of an exponent
                 if ((src[i] === '+' || src[i] === '-') && !/[eE]/.test(src[i - 1])) break;
                 i++;
             }
-            push('number', '0');
+            push('number', src.slice(startIdx, i), startIdx);
             continue;
         }
         // Identifiers / keywords
         if (/[A-Za-z_$]/.test(c)) {
             let j = i;
             while (j < n && /[A-Za-z0-9_$]/.test(src[j])) j++;
-            push('ident', src.slice(i, j));
+            push('ident', src.slice(i, j), i);
             i = j;
             continue;
         }
@@ -204,12 +206,12 @@ function tokenize(src) {
         const three = src.slice(i, i + 3);
         const two = src.slice(i, i + 2);
         if (['===', '!==', '>>>', '**=', '<<=', '>>=', '&&=', '||=', '??='].includes(three)) {
-            push('punct', three); i += 3; continue;
+            push('punct', three, i); i += 3; continue;
         }
         if (['==', '!=', '<=', '>=', '&&', '||', '??', '?.', '++', '--', '+=', '-=', '*=', '/=', '%=', '<<', '>>', '=>'].includes(two)) {
-            push('punct', two); i += 2; continue;
+            push('punct', two, i); i += 2; continue;
         }
-        push('punct', c);
+        push('punct', c, i);
         i++;
     }
     return tokens;
