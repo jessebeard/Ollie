@@ -262,6 +262,7 @@ export function findFindersRef(img) {
     found.sort((a, b) => a.module - b.module);
     const dist2 = (p, q) => (p.x - q.x) ** 2 + (p.y - q.y) ** 2;
     let bestScore = Infinity;
+    let bestHyp = -1;
     let best = null;
     for (let i = 0; i < flen - 2; i++) {
         const fi = found[i];
@@ -273,8 +274,13 @@ export function findFindersRef(img) {
                 if (fk.module > fi.module * 1.4) continue;
                 const arr = [square0, dist2(fj, fk), dist2(fi, fk)].sort((a, b) => a - b);
                 const score = Math.abs(arr[2] - 2 * arr[1]) + Math.abs(arr[2] - 2 * arr[0]);
-                if (score >= bestScore) continue; // ties keep first (reference)
+                // Ties: prefer the largest triangle. Real finders span the
+                // symbol; spurious data-region patterns form smaller
+                // right-isosceles triangles that tie on score alone.
+                if (score > bestScore) continue;
+                if (score === bestScore && arr[2] <= bestHyp) continue;
                 bestScore = score;
+                bestHyp = arr[2];
                 best = [fi, fj, fk];
             }
         }
