@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-24T23:30:40.254Z",
-  "commit": "b714882",
+  "generatedAt": "2026-12-25T04:40:35.429Z",
+  "commit": "b0f406f",
   "policy": {
     "targetLoc": 700,
     "maxLoc": 1000,
@@ -943,7 +943,7 @@
             "createAegisFeistel"
           ],
           "isBarrel": false,
-          "sha256": "074b13a7170f22081b6241c943c153b25cf200bd2cc189c71598d06a78e62a1b"
+          "sha256": "6122d9835b06a1b219064bdbc5975bf96839846c8bdcdf684b09633d5a005231"
         },
         {
           "relPath": "src/information-theory/secret-sharing/css-envelope.js",

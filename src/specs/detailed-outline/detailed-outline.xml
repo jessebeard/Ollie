@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<detailed-outline version="2.0" generated-at="2026-12-25T00:24:59.307Z" commit="b714882" sources="src/specs/outline.xml" policy="target=700 max=1000 files=8">
+<detailed-outline version="2.0" generated-at="2026-12-25T04:42:43.404Z" commit="b0f406f" sources="src/specs/outline.xml" policy="target=700 max=1000 files=8">
   <provenance>
-    <generated-at>2026-12-25T00:24:59.307Z</generated-at>
-    <commit>b714882</commit>
+    <generated-at>2026-12-25T04:42:43.404Z</generated-at>
+    <commit>b0f406f</commit>
     <source>src/specs/outline.xml</source>
     <policy>target=700 max=1000 files=8</policy>
     <files>111 (109 documented + 2 summary-only)</files>
@@ -7129,293 +7129,287 @@
 
   <!-- batch-20 · information-theory · 5 file(s) -->
   <file name="aegis-polish.js" path="src/information-theory/steganography/aegis-polish.js" loc="197">
-      <module-summary>Stage 5 of the AEGIS-DCT encoder that polishes an already embedded quantized DCT grid against a simulated single recompression pass. It simulates the whole grid through output quantization, spatial rounding and clamping, and simulated recompression quantization, then nudges only weak tuples by discrete steps on their heaviest coordinate, subject to an own-margin improvement and a sibling non-interference gate. The module is the final numerical refinement before JPEG emission, which the caller performs, and it modifies the supplied grid in place while returning a count of committed nudges.</module-summary>
+      <module-summary>Stage 5 of the AEGIS-DCT encoder, which refines an already embedded quantized DCT grid by simulating one channel recompression pass and then making small discrete nudges to vulnerable tuples so their lattice margins survive recompression. It works on polish records supplied by the encoder, which describe each tuple by its blocks, coordinate, step size, signs, dither, embedded bit, weights, and unit scale, and it modifies the grid in place before the caller emits JPEG output. The module combines DCT simulation, lattice-margin evaluation, and a sibling non-interference gate so that improving one tuple does not damage other tuples sharing a block, and it finishes by requantizing the whole grid to the output quality table.</module-summary>
       <imports>
-        <import from="../../utils/aegis-math.js">Provides roundNearestEven, the ties-to-even rounding used for spatial samples and for lattice distance calculations.</import>
-        <import from="../../algebraic/discrete-cosine/aegis-constants.js">Provides Q_OUT_92_LUMA, the output quantization table for luma, and Q_SIM_68, the simulated recompression quantization table.</import>
-        <import from="../../algebraic/discrete-cosine/aegis-dct-bpoa.js">Provides fdct8x8 and idct8x8 for forward and inverse discrete cosine transforms, plus quantizeBlockNearestEven and dequantizeBlock for ties-to-even quantization and its inverse.</import>
-        <import from="./aegis-lattice.js">Provides latticeTarget, which computes the nearest lattice projection target used to determine the direction and size of a needed correction.</import>
+        <import from="../../utils/aegis-math.js">Provides roundNearestEven, the ties-to-even rounding used when converting simulated spatial samples back to integer values.</import>
+        <import from="../../algebraic/discrete-cosine/aegis-constants.js">Provides Q_OUT_92_LUMA, the output quantization table for the emitted quality, and Q_SIM_68, the coarser table used to simulate recompression.</import>
+        <import from="../../algebraic/discrete-cosine/aegis-dct-bpoa.js">Provides fdct8x8 and idct8x8 for forward and inverse transforms, quantizeBlockNearestEven for ties-to-even quantization, and dequantizeBlock for unquantizing a block.</import>
+        <import from="./aegis-lattice.js">Provides latticeTarget, which computes the nearest lattice point target for a simulated projection.</import>
       </imports>
       <variables><none/></variables>
       <functions>
-        <function name="extractBlock" kind="internal" signature="function extractBlock(grid, b)" returns="Float64Array" line="31">
-          <description>Copies one 64-coefficient block out of the flat DCT grid into a standalone array.</description>
-          <algorithm>It allocates a new 64-element floating point array and copies each coefficient from the flat offset formed by shifting the block index by six bits and adding the coefficient position.</algorithm>
+        <function name="extractBlock" kind="internal" signature="function extractBlock(grid, b)" returns="Float64Array of 64 coefficients for block b" line="31">
+          <description>Extracts one 64-coefficient block from a flat DCT grid at the offset determined by the block index.</description>
+          <algorithm>Allocates a new Float64Array of length 64 and copies each coefficient from the flat grid using the block index shifted by six bits, which multiplies by 64, plus the within-block coefficient index.</algorithm>
           <internal-variables>
-            <variable name="block">The newly allocated 64-element array that receives the block coefficients before being returned.</variable>
-            <variable name="r">The loop counter iterating over the 64 coefficient positions within the block.</variable>
+            <variable name="block">The freshly allocated 64-entry array holding the extracted coefficients.</variable>
+            <variable name="r">The loop index over the 64 coefficients within the block.</variable>
           </internal-variables>
-          <api-notes>Called by the simulation and final quantization paths whenever a single block must be processed independently of the flat grid.</api-notes>
+          <api-notes>Internal helper used by the simulation and final quantization passes. It assumes the block index is valid for the grid and does not validate either argument.</api-notes>
         </function>
         <function name="writeBlock" kind="internal" signature="function writeBlock(grid, b, block)" returns="void" line="37">
-          <description>Writes a 64-coefficient block back into the flat DCT grid.</description>
-          <algorithm>It iterates over all 64 coefficient positions and assigns each value from the block array into the flat grid at the offset formed by the block index shifted by six bits plus the coefficient position.</algorithm>
+          <description>Writes one 64-coefficient block back into a flat DCT grid at the offset determined by the block index.</description>
+          <algorithm>Iterates over the 64 coefficient positions and copies each value from the supplied block into the flat grid at the shifted block offset plus the within-block index.</algorithm>
           <internal-variables>
-            <variable name="r">The loop counter iterating over the 64 coefficient positions within the block.</variable>
+            <variable name="r">The loop index over the 64 coefficients within the block.</variable>
           </internal-variables>
-          <api-notes>Used both to populate simulated grids and to write polished or requantized blocks back into the working grid.</api-notes>
+          <api-notes>Internal helper paired with extractBlock. It mutates the grid in place and assumes the block has exactly 64 entries and the block index is valid.</api-notes>
         </function>
-        <function name="simulateBlock" kind="internal" signature="function simulateBlock(block)" returns="Float64Array" line="49">
-          <description>Simulates one block through the Stage 5 recompression channel and returns its simulated quantized coefficients.</description>
-          <algorithm>It quantizes and dequantizes the input with the output table, applies an inverse transform, shifts by 128, rounds ties-to-even and clamps to the byte range, shifts back by 128, applies a forward transform, then quantizes and dequantizes with the simulated table. Any transform error is thrown to the caller.</algorithm>
+        <function name="simulateBlock" kind="internal" signature="function simulateBlock(block)" returns="Float64Array of 64 simulated coefficients" line="49">
+          <description>Simulates one block through the Stage 5 recompression channel, quantizing, transforming to the spatial domain, rounding and clamping, transforming back, and quantizing again to the simulated quality.</description>
+          <algorithm>First quantizes and dequantizes the block with the output table, runs the inverse DCT, offsets by 128, rounds each sample to the nearest even integer and clamps to the valid byte range, subtracts 128, runs the forward DCT, and finally quantizes and dequantizes with the simulated quality table. Any transform error is thrown rather than converted to a result tuple.</algorithm>
           <internal-variables>
-            <variable name="spatial">The inverse-transform result paired with its error value, representing the block in spatial domain before rounding.</variable>
-            <variable name="idctErr">The error value returned alongside the inverse transform, thrown immediately when present.</variable>
-            <variable name="rounded">The 64-element array holding the rounded and clamped spatial samples shifted back by 128.</variable>
-            <variable name="fd">The forward-transform result paired with its error value, representing the recompressed block in frequency domain.</variable>
-            <variable name="fdctErr">The error value returned alongside the forward transform, thrown immediately when present.</variable>
-            <variable name="i">The loop counter iterating over the 64 coefficient positions during rounding and clamping.</variable>
+            <variable name="spatial">The inverse-DCT output tuple holding the spatial samples and a possible error.</variable>
+            <variable name="idctErr">The error value from the inverse DCT, thrown if present.</variable>
+            <variable name="rounded">The 64-entry array of rounded, clamped spatial samples offset back by 128.</variable>
+            <variable name="i">The loop index over the 64 coefficients for rounding and clamping.</variable>
+            <variable name="fd">The forward-DCT output tuple holding the transformed coefficients and a possible error.</variable>
+            <variable name="fdctErr">The error value from the forward DCT, thrown if present.</variable>
           </internal-variables>
-          <api-notes>Callers treat thrown transform errors as fatal for the polish pass; the function assumes a well-formed 64-element input block.</api-notes>
+          <api-notes>Internal helper called once per block for the whole-grid simulation and once per tentative nudge. It throws on transform failure, unlike the public entry point which returns error tuples.</api-notes>
         </function>
-        <function name="tupleProjection" kind="internal" signature="function tupleProjection(cSim, tuple, override = null)" returns="{pSim: number, margin: number}" line="68">
-          <description>Computes a tuple's simulated projection and its margin between the embedded bit and the rival bit under the lattice model.</description>
-          <algorithm>It sums the simulated coefficient values at each tuple block and coefficient position, weighted by the tuple signs and unit scale, substituting the override block when present. It then forms the lattice centers for the embedded bit and the rival bit, measures the distance of the projection to each center using ties-to-even lattice rounding, and returns the projection together with the rival distance minus the own distance.</algorithm>
+        <function name="tupleProjection" kind="internal" signature="function tupleProjection(cSim, tuple, override = null)" returns="{ pSim: number, margin: number }" line="68">
+          <description>Computes a tuple's simulated signed projection and its lattice margin, the difference between the rival bit distance and the own bit distance.</description>
+          <algorithm>Sums the simulated coefficient at the tuple coordinate across all its blocks, weighted by the tuple sign and unit scale, optionally substituting an override block value for one block. Then computes the own-bit and rival-bit lattice centres from the dither, bit, and step size, measures the distance of the projection from each centre after rounding to the nearest lattice multiple, and returns the projection together with the rival minus own distance.</algorithm>
           <internal-variables>
-            <variable name="pSim">The accumulated weighted projection of the tuple over its blocks under the simulated grid.</variable>
-            <variable name="i">The loop counter iterating over the tuple's blocks.</variable>
+            <variable name="pSim">The accumulated signed projection of the tuple over its blocks.</variable>
+            <variable name="i">The loop index over the tuple's blocks.</variable>
             <variable name="b">The block index for the current tuple entry.</variable>
-            <variable name="value">The simulated coefficient value used for the current entry, taken from the override block when one matches or from the simulated grid otherwise.</variable>
-            <variable name="d_m">The lattice center corresponding to the embedded bit, formed from the dither and half the delta.</variable>
-            <variable name="eOwn">The distance from the projection to the nearest lattice point of the embedded bit's coset.</variable>
-            <variable name="d_rival">The lattice center corresponding to the rival bit, formed from the dither and the complementary bit.</variable>
-            <variable name="eRival">The distance from the projection to the nearest lattice point of the rival bit's coset.</variable>
+            <variable name="value">The simulated coefficient used for the current block, either from the override when it matches or from the simulated grid.</variable>
+            <variable name="d_m">The lattice centre for the embedded bit.</variable>
+            <variable name="eOwn">The absolute lattice distance of the projection from the own-bit centre.</variable>
+            <variable name="d_rival">The lattice centre for the opposite bit.</variable>
+            <variable name="eRival">The absolute lattice distance of the projection from the rival-bit centre.</variable>
           </internal-variables>
-          <api-notes>The margin is positive when the embedded bit is closer than the rival bit, and the function is pure with respect to its inputs so it can be evaluated tentatively with an override before committing.</api-notes>
+          <api-notes>Internal helper used for initial margin checks, tentative nudge evaluation, and sibling gate checks. A positive margin means the embedded bit is closer than the rival bit; callers compare it against fractions of the tuple step size.</api-notes>
         </function>
-        <function name="validateTuple" kind="internal" signature="function validateTuple(tuple, numBlocks, index)" returns="Error|null" line="82">
-          <description>Validates one polish record exhaustively and returns an error describing the first defect found, or null when valid.</description>
-          <algorithm>It checks that the record is an object, that blocks is a Uint32Array of length four or eight with every index below the block count, that the coefficient position is an integer in the range one through sixty-three, that delta is a positive finite number, that signs is a matching Float64Array of plus or minus one, that the dither is finite, that the bit is zero or one, that the weight array is a matching Float64Array of finite non-negative values, and that the unit scale is a positive finite number.</algorithm>
+        <function name="validateTuple" kind="internal" signature="function validateTuple(tuple, numBlocks, index)" returns="Error or null" line="82">
+          <description>Validates one polish record exhaustively and returns an Error describing the first defect, or null when the record is well formed.</description>
+          <algorithm>Checks that the record is an object, that its blocks are a Uint32Array of length 4 or 8 with all indices below the block count, that the coordinate is an integer in 1 through 63, that the step size is positive and finite, that signs are a matching Float64Array of plus or minus one, that the dither is finite, that the bit is 0 or 1, that the weights are a matching Float64Array of finite non-negative values, and that the unit scale is positive and finite, returning an indexed error at the first failed check.</algorithm>
           <internal-variables>
-            <variable name="fail">A closure that builds an indexed error message naming the tuple position and the defect.</variable>
-            <variable name="b">The block index currently being range-checked.</variable>
-            <variable name="i">The loop counter used while checking sign and weight entries.</variable>
+            <variable name="fail">A local factory that builds an Error prefixed with the tuple index and a defect message.</variable>
+            <variable name="b">The current block index during the bounds check over tuple blocks.</variable>
+            <variable name="i">The loop index over signs and weights during their checks.</variable>
           </internal-variables>
-          <api-notes>Returns an error value rather than throwing, so the exported entry point can report the first invalid tuple as a result tuple failure.</api-notes>
+          <api-notes>Internal validation used for every tuple before any grid mutation. Returning an Error instead of throwing lets the public entry point fail with a result tuple before changing state.</api-notes>
         </function>
         <function name="applyStage5Polish" kind="export" signature="export function applyStage5Polish(cGrid, blocksW, blocksH, tuples)" returns="[{nudges: number}|null, Error|null]" line="126">
-          <description>Applies Stage 5 lookahead polish to an embedded grid, nudging weak tuples under a non-interference gate and finally requantizing the whole grid to the output table.</description>
-          <algorithm>It validates the grid shape and tuple array, validates every tuple, builds a reverse index from each block to the tuples touching it, and simulates the entire grid through the recompression channel once. For each tuple it makes up to three attempts: if the current margin is at or above twelve percent of delta it stops, otherwise it selects the heaviest coordinate, computes the lattice target correction, takes one discrete step of one output quantization interval in the direction indicated by the correction sign, sign and unit scale, simulates the tentative block, and commits only when the own margin improves and every sibling tuple sharing the block retains at least fifteen percent of its delta as margin, refreshing the simulation after each commit. Finally it requantizes every block with the output table using ties-to-even rounding and returns the number of committed nudges.</algorithm>
+          <description>Applies Stage 5 lookahead polish to a Stage 4-embedded DCT grid, nudging vulnerable tuples by single output-quantization steps where that improves their simulated margin without harming sibling tuples.</description>
+          <algorithm>Validates the grid shape and every tuple, builds a reverse index from each block to the tuples touching it, and simulates the entire grid once through the recompression channel. For each tuple it makes up to three attempts: it computes the current simulated margin and stops when it reaches at least 0.12 of the step size, picks the max-weight coordinate, computes the projection needed to reach the lattice target, and derives a single step in the output quantization step for that coordinate. It tentatively applies the step, simulates the affected block, and accepts the nudge only if the tuple margin strictly improves and every sibling tuple sharing the block keeps a margin of at least 0.15 of its own step size; on acceptance it updates both the grid and the simulated grid and counts the nudge. Finally it requantizes the whole grid with the output table using ties-to-even rounding and returns the nudge count.</algorithm>
           <internal-variables>
-            <variable name="numBlocks">The total block count derived from the grid width and height, used for validation and the reverse index.</variable>
-            <variable name="i">The loop counter used while validating tuples and initializing the reverse index.</variable>
-            <variable name="err">The validation error from the current tuple, returned immediately when present.</variable>
-            <variable name="blockToTuples">An array indexed by block holding the indices of all tuples that touch that block, used for the sibling gate.</variable>
-            <variable name="cSim">The simulated grid produced by running every block through the recompression simulation, kept current after each committed nudge.</variable>
-            <variable name="b">The loop counter iterating over blocks while building the index and simulation.</variable>
-            <variable name="nudges">The running count of committed discrete steps, returned at the end.</variable>
-            <variable name="ti">The loop counter iterating over tuples.</variable>
+            <variable name="numBlocks">The total block count, blocksW times blocksH.</variable>
+            <variable name="i">The loop index validating tuples and building the block index.</variable>
+            <variable name="err">The validation error for the current tuple, if any.</variable>
+            <variable name="blockToTuples">An array mapping each block index to the list of tuple indices touching that block.</variable>
+            <variable name="b">The loop index over blocks for the reverse index and whole-grid simulation.</variable>
+            <variable name="cSim">The simulated grid obtained by passing every block through the recompression simulation once.</variable>
+            <variable name="nudges">The count of committed nudges.</variable>
+            <variable name="ti">The loop index over tuples.</variable>
             <variable name="tuple">The polish record currently being polished.</variable>
-            <variable name="attempt">The loop counter limiting each tuple to at most three discrete steps.</variable>
-            <variable name="pSim">The simulated projection of the current tuple from the latest margin evaluation.</variable>
-            <variable name="margin">The current simulated margin of the tuple, compared against the weakness threshold.</variable>
-            <variable name="iStar">The index of the heaviest coordinate in the tuple's weight array, selected as the nudge location.</variable>
-            <variable name="bStar">The block index corresponding to the heaviest coordinate.</variable>
-            <variable name="d_m">The lattice center for the embedded bit used to compute the needed projection correction.</variable>
-            <variable name="dpNeeded">The difference between the lattice target projection and the current projection, whose zero value stops further attempts.</variable>
-            <variable name="step">The signed single quantization-interval step applied to the heaviest coefficient.</variable>
-            <variable name="tentativeBlock">A copy of the target block with the candidate step applied, used only for simulation.</variable>
+            <variable name="attempt">The attempt number for the current tuple, up to three.</variable>
+            <variable name="pSim">The current simulated projection for the tuple.</variable>
+            <variable name="margin">The current simulated margin for the tuple.</variable>
+            <variable name="iStar">The index of the max-weight coordinate in the tuple.</variable>
+            <variable name="bStar">The block index of the max-weight coordinate.</variable>
+            <variable name="d_m">The lattice centre for the tuple's embedded bit.</variable>
+            <variable name="dpNeeded">The projection change needed to reach the lattice target.</variable>
+            <variable name="step">The signed output quantization step applied to the max-weight coordinate.</variable>
+            <variable name="tentativeBlock">A copy of the target block with the tentative step applied.</variable>
             <variable name="simBlock">The simulated version of the tentative block.</variable>
-            <variable name="override">The tentative simulated block supplied to margin evaluations so candidate effects can be tested without committing.</variable>
-            <variable name="gateOk">A flag recording whether all sibling tuples remain above their non-interference margin floor for the candidate.</variable>
-            <variable name="siblingIndex">The index of a sibling tuple sharing the target block, skipped when it is the current tuple.</variable>
-            <variable name="sibling">The sibling polish record being checked against the margin floor.</variable>
+            <variable name="override">A tentative replacement description used to evaluate margins without committing.</variable>
+            <variable name="gateOk">Whether every sibling tuple passes the non-interference gate.</variable>
+            <variable name="siblingIndex">The index of a sibling tuple sharing the target block.</variable>
+            <variable name="sibling">The sibling tuple being gate-checked.</variable>
           </internal-variables>
-          <api-notes>Failures are reported as result tuples and the grid is modified in place on success. Transform errors raised by simulation propagate as exceptions. Callers must supply polish records consistent with the Stage 4 embedding, including the unit scale appropriate to bootstrap and payload tuples.</api-notes>
+          <api-notes>Mutates cGrid in place and returns a result tuple; on validation failure the grid is not modified. Callers supply tuples from the encoder, and the final requantization makes the grid an exact multiple of the output table regardless of earlier inter-pass synchronisation.</api-notes>
         </function>
       </functions>
       <invariants>
-        <invariant>Every committed nudge improves the target tuple's own simulated margin and leaves every sibling tuple sharing the block at or above fifteen percent of its delta.</invariant>
-        <invariant>Each tuple receives at most three discrete steps, and a tuple whose margin reaches at least twelve percent of its delta receives no further steps.</invariant>
-        <invariant>The returned grid is quantized with ties-to-even rounding to the output table regardless of the state it arrived in.</invariant>
-        <invariant>Tuple validation rejects any record whose block, sign, weight, delta, bit, dither, or unit scale fields violate the polish record contract before any grid modification occurs.</invariant>
+        <invariant>Every accepted nudge strictly improves the affected tuple's simulated margin.</invariant>
+        <invariant>Every accepted nudge leaves every sibling tuple sharing the touched block with a simulated margin of at least 0.15 times its own step size.</invariant>
+        <invariant>Each tuple receives at most three discrete step attempts, and the whole grid is requantized to the output table before returning.</invariant>
       </invariants>
       <exports>
         <export name="applyStage5Polish"/>
       </exports>
     </file>
     <file name="aegis-decoder.js" path="src/information-theory/steganography/aegis-decoder.js" loc="191">
-      <module-summary>Zero-IDCT soft-decision decoder for AEGIS-DCT carriers that recovers an encrypted plaintext shard directly from the quantized luma DCT grid without running inverse or forward transforms or spatial filters. It unquantizes the received grid, probes the sixteen possible bootstrap slots with lattice log-likelihood ratios and Polar CA-SCL8 decoding, and then tries each header candidate through payload projection, channel de-interleaving, Turbo Log-MAP decoding, and AEAD verification, treating the AEAD tag as the authority when several slots pass header authentication. The module sits at the extraction entry point of the steganography layer and hands sensitive subkeys to a finally block that zeroizes them.</module-summary>
+      <module-summary>The AEGIS-DCT decoder, which extracts a plaintext shard directly from a quantized luma DCT grid without any inverse or forward transform. It first unquantizes the received grid, probes the sixteen possible bootstrap slots, recovers each candidate header with soft lattice log-likelihood ratios and Polar CA-SCL8 decoding, and then tries payload extraction for each CRC-passing candidate until the authenticated payload opens. Payload recovery projects the grid onto the encoder tuples to form log-likelihood ratios, de-interleaves the channel bits with a Feistel permutation, Turbo-decodes, and hands the result to the framing layer for AEAD verification.</module-summary>
       <imports>
-        <import from="../../utils/zeroize.js">Provides zeroizeBytes, used to wipe derived bootstrap and payload subkeys when they are no longer needed.</import>
-        <import from="../../algebraic/discrete-cosine/aegis-constants.js">Provides AEGIS_PROFILES for profile lookup, ZIGZAG_TO_RASTER for mapping zigzag positions to raster indices, Q_FLOOR_QF66_RASTER for per-position quantization floors, MIN_BLOCKS for carrier size validation, BOOT_L and BOOT_TUPLES for bootstrap tuple geometry, deltaBoot for the bootstrap lattice spacing, and ERR_CARRIER_TOO_SMALL as the error code for undersized carriers.</import>
-        <import from="../cryptography/aegis-key-schedule.js">Provides deriveAegisBootstrapKey and deriveAegisPayloadKeys, which derive the bootstrap subkey and the payload subkeys from the master key and carrier salt.</import>
-        <import from="../cryptography/aegis-chacha.js">Provides drbgSigns and drbgDither for per-tuple projection signs and lattice dithers, and drbgSignsAndDither for generating both together for bootstrap slots.</import>
-        <import from="./aegis-framing.js">Provides decodePayload for Turbo and AEAD payload recovery and parseBootstrapHeader for authenticating the recovered header.</import>
-        <import from="./aegis-polar.js">Provides decodePolarCA_SCL8, the Polar CA-SCL8 decoder used to recover each bootstrap header candidate from soft values.</import>
-        <import from="./aegis-turbo.js">Provides turboCodedLength, which computes coded length parameters for a given information length and profile.</import>
-        <import from="./aegis-lattice.js">Provides computeLatticeLlr, which converts a lattice projection into a soft log-likelihood ratio for a bit.</import>
-        <import from="../cryptography/feistel-permutation.js">Provides createCycleWalkingFeistel, the permutation used to invert the encoder channel bit interleaver.</import>
-        <import from="./aegis-tuples.js">Provides buildBootReservation for locating bootstrap blocks and buildAegisTuples for constructing payload tuples by zigzag zone.</import>
+        <import from="../../utils/zeroize.js">Provides zeroizeBytes, used to overwrite sensitive subkeys after they are no longer needed.</import>
+        <import from="../../algebraic/discrete-cosine/aegis-constants.js">Provides AEGIS_PROFILES for profile lookup, ZIGZAG_TO_RASTER for mapping zigzag positions to raster coordinates, Q_FLOOR_QF66_RASTER for the quality floor used in step-size derivation, MIN_BLOCKS for the minimum carrier size, BOOT_L and BOOT_TUPLES for bootstrap tuple geometry, deltaBoot for the bootstrap step size, and ERR_CARRIER_TOO_SMALL for the undersized-carrier error code.</import>
+        <import from="../cryptography/aegis-key-schedule.js">Provides deriveAegisBootstrapKey and deriveAegisPayloadKeys for deriving the bootstrap subkey and the payload subkeys from the master key.</import>
+        <import from="../cryptography/aegis-chacha.js">Provides drbgSigns, drbgDither, and drbgSignsAndDither for regenerating the encoder sign and dither sequences deterministically from subkeys.</import>
+        <import from="./aegis-framing.js">Provides decodePayload for Turbo decoding and AEAD opening, and parseBootstrapHeader for authenticating the recovered header bytes.</import>
+        <import from="./aegis-polar.js">Provides decodePolarCA_SCL8 for decoding the bootstrap header from soft log-likelihood ratios.</import>
+        <import from="./aegis-turbo.js">Provides turboCodedLength for computing the coded length for a given plaintext length and profile.</import>
+        <import from="./aegis-lattice.js">Provides computeLatticeLlr for turning a lattice projection into a soft decision value.</import>
+        <import from="../cryptography/feistel-permutation.js">Provides createCycleWalkingFeistel for the shared cycle-walking Feistel permutation used to de-interleave the channel bits.</import>
+        <import from="./aegis-tuples.js">Provides buildBootReservation for reserving bootstrap blocks and buildAegisTuples for reconstructing the payload tuple layout.</import>
       </imports>
       <variables><none/></variables>
       <functions>
-        <function name="decodeAegisGrid" kind="async" signature="export async function decodeAegisGrid(qGrid, qTable, blocksW, blocksH, masterKey)" returns="Promise&lt;[Uint8Array|null, Error|null]&gt;" line="43">
-          <description>Extracts the plaintext shard from a quantized luma DCT grid, validating inputs, unquantizing the grid, and delegating to the bootstrap-probing core.</description>
-          <algorithm>It validates that the grid is an Int32Array of the expected length, that the quantization table has sixty-four entries, that the block count meets the minimum, and that the master key is thirty-two bytes. It then unquantizes each grid coefficient by multiplying it by the corresponding table entry, derives the bootstrap key, and calls the internal core inside a try block whose finally block zeroizes the bootstrap key.</algorithm>
+        <function name="decodeAegisGrid" kind="export" signature="export async function decodeAegisGrid(qGrid, qTable, blocksW, blocksH, masterKey)" returns="Promise&lt;[Uint8Array|null, Error|null]&gt;" line="43">
+          <description>Extracts the plaintext shard from a quantized luma DCT grid using the master key, validating inputs, unquantizing the grid, deriving the bootstrap key, and delegating extraction while zeroizing the bootstrap key afterwards.</description>
+          <algorithm>Validates that the quantized grid is an Int32Array of the expected length, that the quality table has 64 entries, that the carrier has at least the minimum block count, and that the master key is a 32-byte array. It then unquantizes every coefficient by multiplying by the corresponding quality-table entry, derives the bootstrap key, and calls the core extraction inside a try block whose finally block zeroizes the bootstrap key, returning the core result.</algorithm>
           <internal-variables>
-            <variable name="numBlocks">The total block count derived from the grid dimensions, used for the minimum-size check and passed to the core.</variable>
-            <variable name="err">The coded error for an undersized carrier, carrying the carrier-too-small code.</variable>
-            <variable name="cRx">The floating point unquantized grid built from the quantized values and the received quantization table.</variable>
-            <variable name="i">The loop counter iterating over grid coefficients during unquantization.</variable>
-            <variable name="K_boot">The derived bootstrap subkey, zeroized in the finally block after extraction completes or fails.</variable>
-            <variable name="bootErr">The error value returned alongside bootstrap key derivation, propagated when derivation fails.</variable>
+            <variable name="numBlocks">The total block count, blocksW times blocksH.</variable>
+            <variable name="err">An error object carrying the carrier-too-small code when the grid is below the minimum block count.</variable>
+            <variable name="cRx">The unquantized received grid, one Float64Array entry per quantized coefficient.</variable>
+            <variable name="i">The loop index over grid entries during unquantization.</variable>
+            <variable name="K_boot">The derived bootstrap subkey, zeroized in the finally block.</variable>
+            <variable name="bootErr">The error from bootstrap key derivation, if any.</variable>
           </internal-variables>
-          <api-notes>Returns result tuples throughout; the only coded failure raised at this layer is for carriers below the minimum block count. The caller retains ownership of the master key, while this function owns and wipes the derived bootstrap key.</api-notes>
+          <api-notes>Returns a promise of a result tuple and never throws for predictable failures. The bootstrap key is owned by this function and zeroized even when extraction fails, and callers must supply the exact quality table received with the carrier.</api-notes>
         </function>
-        <function name="decodeWithBootKey" kind="async" signature="async function decodeWithBootKey(cRx, qTable, blocksW, blocksH, numBlocks, masterKey, K_boot)" returns="Promise&lt;[Uint8Array|null, Error|null]&gt;" line="86">
-          <description>Probes the sixteen bootstrap slots, collects every header candidate that passes Polar decoding and header authentication, and tries each candidate through payload decoding until AEAD verification succeeds.</description>
-          <algorithm>It iterates the sixteen candidate slots in order, builds a boot reservation for each, generates signs and dither per bootstrap tuple, forms a lattice projection from the first coefficient of each reserved block weighted by half the signs, converts each projection to a log-likelihood ratio, and Polar-decodes the reused log-likelihood array. Candidates whose Polar decode or header parse fails are skipped, and successful ones are stored in order. If no candidate survives, it returns a header-authentication failure. Otherwise it tries each candidate in slot order, deriving payload keys from the master key and candidate carrier salt, decoding payload projections, and returning on the first successful decode, zeroizing all four payload subkeys in a finally block for each attempt and remembering the last error when all fail.</algorithm>
+        <function name="decodeWithBootKey" kind="internal" signature="async function decodeWithBootKey(cRx, qTable, blocksW, blocksH, numBlocks, masterKey, K_boot)" returns="Promise&lt;[Uint8Array|null, Error|null]&gt;" line="86">
+          <description>Probes all sixteen bootstrap slots, collects every candidate whose header passes Polar decoding and header authentication, and tries payload extraction for each candidate in slot order until the AEAD check succeeds.</description>
+          <algorithm>For each candidate slot it builds the bootstrap reservation, regenerates the signs and dither for each bootstrap tuple, projects the received grid at the reserved coordinate to form log-likelihood ratios, Polar-decodes them, and parses the resulting header. Candidates that pass are collected rather than accepted immediately, because a wrong slot can pass the CRC by chance. Each candidate is then tried in order: payload keys are derived from the master key and the candidate carrier salt, payload projection decoding is attempted, and the payload keys are zeroized in a finally block. The first successful decryption returns; if none succeed, the last error or a header-authentication error is returned.</algorithm>
           <internal-variables>
-            <variable name="delta">The bootstrap lattice spacing obtained from deltaBoot.</variable>
-            <variable name="candidates">The ordered list of header candidates that passed Polar decoding and header authentication.</variable>
-            <variable name="headerLlrs">A reusable floating point array of bootstrap log-likelihood ratios overwritten for each slot.</variable>
-            <variable name="candidate">The loop counter probing bootstrap slots zero through fifteen.</variable>
-            <variable name="reservation">The boot reservation locating the bootstrap blocks for the current slot.</variable>
-            <variable name="resErr">The error value returned alongside reservation construction, propagated immediately when present.</variable>
-            <variable name="t">The loop counter iterating over bootstrap tuples for the current slot.</variable>
-            <variable name="signs">The generated sign array for the current bootstrap tuple.</variable>
-            <variable name="dither">The generated lattice dither for the current bootstrap tuple.</variable>
-            <variable name="pHat">The accumulated lattice projection over the tuple's blocks at coefficient one.</variable>
-            <variable name="i">The loop counter iterating over the blocks of the current bootstrap tuple.</variable>
-            <variable name="candidateBytes">The header bytes produced by Polar decoding for the current slot, or null on failure.</variable>
-            <variable name="polarErr">The error value returned alongside Polar decoding; a failure skips the slot rather than aborting.</variable>
-            <variable name="candidateParsed">The parsed header produced from the decoded bytes, or null when parsing fails.</variable>
-            <variable name="headerErr">The error value returned alongside header parsing; a failure skips the slot.</variable>
-            <variable name="slotId">The slot index of the candidate currently being tried.</variable>
-            <variable name="headerBytes">The authenticated header bytes of the candidate being tried.</variable>
-            <variable name="parsed">The parsed header fields of the candidate being tried.</variable>
-            <variable name="lastErr">The most recent payload error, returned when every candidate fails.</variable>
-            <variable name="payloadKeys">The four payload subkeys derived from the candidate carrier salt, zeroized after each attempt.</variable>
-            <variable name="payloadErr">The error value returned alongside payload key derivation, recorded and skipped when present.</variable>
-            <variable name="dec">The decoded plaintext from the current candidate attempt.</variable>
-            <variable name="decErr">The error value returned alongside payload projection decoding.</variable>
+            <variable name="delta">The bootstrap step size from deltaBoot.</variable>
+            <variable name="candidates">The list of collected candidates, each holding the slot id, header bytes, and parsed header.</variable>
+            <variable name="headerLlrs">A reusable array of bootstrap log-likelihood ratios, one per bootstrap tuple.</variable>
+            <variable name="candidate">The loop index over the sixteen bootstrap slots.</variable>
+            <variable name="reservation">The bootstrap block reservation for the current slot.</variable>
+            <variable name="resErr">The error from building the current reservation, if any.</variable>
+            <variable name="t">The loop index over bootstrap tuples for the current slot.</variable>
+            <variable name="signs">The regenerated signs for the current bootstrap tuple.</variable>
+            <variable name="dither">The regenerated dither for the current bootstrap tuple.</variable>
+            <variable name="pHat">The accumulated projection for the current bootstrap tuple.</variable>
+            <variable name="i">The loop index over the bootstrap tuple's blocks during projection.</variable>
+            <variable name="candidateBytes">The Polar-decoded header bytes for the current slot, if decoding succeeded.</variable>
+            <variable name="polarErr">The error from Polar decoding for the current slot, if any.</variable>
+            <variable name="candidateParsed">The parsed header for the current slot, if authentication succeeded.</variable>
+            <variable name="headerErr">The error from header parsing for the current slot, if any.</variable>
+            <variable name="lastErr">The most recent payload attempt error, returned if no candidate succeeds.</variable>
+            <variable name="slotId">The bootstrap slot id of the candidate currently being tried.</variable>
+            <variable name="headerBytes">The authenticated header bytes of the candidate currently being tried.</variable>
+            <variable name="parsed">The parsed header of the candidate currently being tried.</variable>
+            <variable name="payloadKeys">The payload subkeys derived for the current candidate.</variable>
+            <variable name="payloadErr">The error from payload key derivation for the current candidate, if any.</variable>
+            <variable name="dec">The decrypted plaintext from a successful payload attempt.</variable>
+            <variable name="decErr">The error from payload projection decoding for the current candidate, if any.</variable>
           </internal-variables>
-          <api-notes>The AEAD check inside payload decoding is the authority for accepting a candidate, since a wrong slot can pass the header checksum by chance. Payload subkeys are owned and zeroized by this function, while the bootstrap key remains the caller's responsibility.</api-notes>
+          <api-notes>Internal core owned by decodeAegisGrid; payload subkeys are zeroized per candidate in a finally block. The AEAD tag is the authority for choosing among CRC-passing candidates, and a false-positive slot simply falls through to the next candidate.</api-notes>
         </function>
-        <function name="decodePayloadProjections" kind="async" signature="async function decodePayloadProjections(cRx, qTable, blocksW, blocksH, parsed, headerBytes, K_boot, payloadKeys, slotId)" returns="Promise&lt;[Uint8Array|null, Error|null]&gt;" line="156">
-          <description>Recovers payload log-likelihood ratios from lattice projections, de-interleaves them, and hands them to framing for Turbo decoding and AEAD verification.</description>
-          <algorithm>It looks up the profile, computes Turbo coded lengths for the parsed ciphertext length, and builds payload tuples for the profile, bootstrap key, Feistel key, and probed slot. It checks that the total tuple capacity across zones reaches the coded length, then iterates zones and tuples, generating signs and dither per tuple, forming a projection over eight blocks at the zone's raster coefficient scaled by the inverse square root of eight, and storing the resulting log-likelihood ratio in interleaved order. It then creates the channel Feistel permutation with the Feistel key and tweak 0xFF, scatters each interleaved value into coded order by the permutation, and calls decodePayload with the coded log-likelihood ratios, header bytes, and AEAD key.</algorithm>
+        <function name="decodePayloadProjections" kind="internal" signature="async function decodePayloadProjections(cRx, qTable, blocksW, blocksH, parsed, headerBytes, K_boot, payloadKeys, slotId)" returns="Promise&lt;[Uint8Array|null, Error|null]&gt;" line="156">
+          <description>Computes payload log-likelihood ratios from grid projections, de-interleaves the channel bits, and hands the coded log-likelihood ratios to the framing layer for Turbo decoding and AEAD opening.</description>
+          <algorithm>Looks up the profile for the parsed profile id, computes the Turbo coded length for the ciphertext length, and rebuilds the payload tuples using the bootstrap key, Feistel key, and slot id. It sums the tuple capacities and rejects the carrier if they fall below the coded length. For each zigzag position up to the profile maximum it derives the step size from the profile gamma and the quality floor, regenerates signs and dither per tuple, projects the received grid over the eight blocks of each tuple, and converts the projection to a log-likelihood ratio. It then inverts the encoder channel interleaver by writing each interleaved log-likelihood ratio at the position given by a cycle-walking Feistel permutation with tweak 0xFF, and finally decodes the payload.</algorithm>
           <internal-variables>
-            <variable name="profile">The profile record for the parsed profile identifier, rejected when unknown.</variable>
-            <variable name="lengths">The Turbo coded length parameters, including the coded length, for the parsed ciphertext length.</variable>
-            <variable name="lenErr">The error value returned alongside Turbo length computation.</variable>
-            <variable name="tuples">The constructed payload tuple set organized by zigzag zone, or null on failure.</variable>
-            <variable name="tuplesErr">The error value returned alongside tuple construction.</variable>
-            <variable name="capacityBits">The total tuple capacity summed over all zones, checked against the coded length.</variable>
-            <variable name="z">The loop counter iterating over zigzag zones from one through the profile maximum.</variable>
-            <variable name="interleavedLlrs">The floating point array of log-likelihood ratios in channel-interleaved order.</variable>
-            <variable name="invSqrt8">The scaling factor one over the square root of eight applied to each projection.</variable>
-            <variable name="bitIdx">The running index into the interleaved log-likelihood array.</variable>
-            <variable name="r">The raster coefficient index for the current zone obtained through the zigzag-to-raster mapping.</variable>
-            <variable name="deltaZ">The lattice spacing for the current zone, formed from the profile gamma and the quantization floor at the raster position.</variable>
-            <variable name="arr">The flat block-index array of tuples for the current zone, eight entries per tuple.</variable>
-            <variable name="j">The loop counter iterating over tuples within the current zone.</variable>
-            <variable name="signs">The generated sign array for the current payload tuple.</variable>
-            <variable name="dither">The generated lattice dither for the current payload tuple.</variable>
-            <variable name="pHat">The accumulated lattice projection over the current tuple's eight blocks.</variable>
-            <variable name="i">The loop counter iterating over the eight blocks of the current tuple during projection and during de-interleaving.</variable>
-            <variable name="channelFeistel">The cycle-walking Feistel permutation used to invert the encoder's channel interleaver.</variable>
-            <variable name="codedLlrs">The floating point array of log-likelihood ratios restored to coded order.</variable>
+            <variable name="profile">The AEGIS profile for the parsed profile id.</variable>
+            <variable name="lengths">The Turbo coded length results for the ciphertext length and profile.</variable>
+            <variable name="lenErr">The error from the Turbo length computation, if any.</variable>
+            <variable name="tuples">The rebuilt payload tuple layout.</variable>
+            <variable name="tuplesErr">The error from tuple construction, if any.</variable>
+            <variable name="capacityBits">The total payload capacity summed over all zigzag positions.</variable>
+            <variable name="z">The loop index over zigzag positions from 1 to the profile maximum.</variable>
+            <variable name="interleavedLlrs">The array of log-likelihood ratios in interleaved channel order.</variable>
+            <variable name="invSqrt8">The unit scale factor, one over the square root of eight, for eight-block tuples.</variable>
+            <variable name="bitIdx">The running index into the interleaved log-likelihood ratio array.</variable>
+            <variable name="r">The raster coordinate for the current zigzag position.</variable>
+            <variable name="deltaZ">The step size for the current zigzag position.</variable>
+            <variable name="arr">The flat block array for tuples at the current zigzag position.</variable>
+            <variable name="j">The loop index over tuples at the current zigzag position.</variable>
+            <variable name="signs">The regenerated signs for the current tuple.</variable>
+            <variable name="dither">The regenerated dither for the current tuple.</variable>
+            <variable name="pHat">The accumulated projection for the current tuple.</variable>
+            <variable name="i">The loop index over the eight blocks of the current tuple during projection.</variable>
+            <variable name="channelFeistel">The cycle-walking Feistel permutation used to invert the channel interleaver.</variable>
+            <variable name="codedLlrs">The array of log-likelihood ratios restored to coded order.</variable>
           </internal-variables>
-          <api-notes>Projections are weight-independent by the oblique-shift identity, so tuple weights are not consulted here. Capacity shortfalls fail before any projection work, and framing decoding failures are returned unchanged.</api-notes>
+          <api-notes>Internal helper called once per candidate header. It fails closed on unknown profiles, length failures, tuple construction failures, and insufficient capacity, and it assumes the caller zeroizes payloadKeys afterwards.</api-notes>
         </function>
       </functions>
       <invariants>
-        <invariant>The decoder never runs an inverse or forward DCT or a spatial filter; all extraction works on the quantized grid unquantized by the received table.</invariant>
-        <invariant>Every bootstrap slot is probed and every header-authenticated candidate is attempted in slot order, with AEAD verification deciding acceptance.</invariant>
-        <invariant>Derived bootstrap and payload subkeys are zeroized in finally blocks regardless of success or failure.</invariant>
-        <invariant>Payload capacity is checked against the Turbo coded length before any projection log-likelihood ratios are computed.</invariant>
+        <invariant>The decoder never runs an inverse or forward DCT, extracting decisions only from the quantized grid and the received quality table.</invariant>
+        <invariant>All sixteen bootstrap slots are probed and every CRC-passing candidate is retained, with AEAD authentication deciding which candidate is genuine.</invariant>
+        <invariant>Payload subkeys are zeroized after each candidate attempt, and the bootstrap key is zeroized when the public entry point returns.</invariant>
       </invariants>
       <exports>
         <export name="decodeAegisGrid"/>
       </exports>
     </file>
     <file name="aegis-framing.js" path="src/information-theory/steganography/aegis-framing.js" loc="170">
-      <module-summary>Wire framing for AEGIS-DCT payloads, defining the fixed twenty-one-byte bootstrap header and the Turbo-coded ChaCha20-Poly1305 payload envelope. The header binds a sixteen-byte carrier salt, a version and profile byte, and a little-endian ciphertext length with a CRC-16 trailer, while payload bits are produced by sealing the plaintext shard with a zero nonce and header-derived additional data, expanding the ciphertext most-significant-bit first, and Turbo-encoding it without chunking. The module pairs every packer with a strict fail-closed unpacker and sits between the decoder and encoder layers and the Turbo and ChaCha primitives.</module-summary>
+      <module-summary>Wire framing for AEGIS-DCT, defining the 21-byte bootstrap header and the Turbo-coded payload format that sits above the steganographic channel. The header carries a carrier salt, a version and profile nibble, the ciphertext length, and a CRC, while the payload seals a plaintext shard with ChaCha20-Poly1305 under a zero nonce with the first nineteen header bytes as associated data and then Turbo-encodes the resulting ciphertext bits most-significant-bit first. Encoding and decoding are symmetric and fail closed, with the CRC, version, profile, length, coded length, and AEAD tag all checked before plaintext is returned.</module-summary>
       <imports>
-        <import from="../../utils/aegis-math.js">Provides crc16Sdlc, the CRC-16 variant used to authenticate the bootstrap header.</import>
-        <import from="../../algebraic/discrete-cosine/aegis-constants.js">Provides AEGIS_PROFILES for profile validation and ERR_HEADER_AUTH_FAILED as the error code for header authentication failures.</import>
-        <import from="../cryptography/aegis-chacha.js">Provides chacha20Poly1305Encrypt and chacha20Poly1305Decrypt for sealing and opening payloads under ChaCha20-Poly1305.</import>
-        <import from="./aegis-turbo.js">Provides encodeTurbo and decodeTurbo for payload bit coding, and turboCodedLength for coded length computation.</import>
-        <import from="../../utils/zeroize.js">Provides zeroizeBytes, used to wipe the ephemeral plaintext copy during sealing.</import>
+        <import from="../../utils/aegis-math.js">Provides crc16Sdlc, the CRC-16 check used to authenticate the bootstrap header.</import>
+        <import from="../../algebraic/discrete-cosine/aegis-constants.js">Provides AEGIS_PROFILES for profile validation and ERR_HEADER_AUTH_FAILED for the header authentication error code.</import>
+        <import from="../cryptography/aegis-chacha.js">Provides chacha20Poly1305Encrypt and chacha20Poly1305Decrypt for sealing and opening the payload under a zero nonce.</import>
+        <import from="./aegis-turbo.js">Provides encodeTurbo and decodeTurbo for the payload channel coding, and turboCodedLength for computing the coded length.</import>
+        <import from="../../utils/zeroize.js">Provides zeroizeBytes, used to overwrite the ephemeral plaintext copy during encoding.</import>
       </imports>
       <variables><none/></variables>
       <functions>
+        <function name="headerAuthError" kind="internal" signature="function headerAuthError(message)" returns="Error with code ERR_HEADER_AUTH_FAILED" line="51">
+          <description>Builds an Error tagged with the header authentication failure code for a given reason.</description>
+          <algorithm>Creates an Error whose message is prefixed with the module name and the supplied reason, attaches the header authentication error code, and returns it.</algorithm>
+          <internal-variables><none/></internal-variables>
+          <api-notes>Internal helper used by parseBootstrapHeader so that every authentication failure carries the same error code for callers to distinguish from shape errors.</api-notes>
+        </function>
         <function name="buildBootstrapHeader" kind="export" signature="export function buildBootstrapHeader(carrierSalt, profileId, ciphertextLen)" returns="[Uint8Array|null, Error|null]" line="30">
-          <description>Builds the twenty-one-byte bootstrap header from a carrier salt, profile identifier, and ciphertext length.</description>
-          <algorithm>It validates that the salt is a sixteen-byte Uint8Array, that the profile identifier exists, and that the ciphertext length is an integer from sixteen to sixty-five thousand five hundred thirty-five. It allocates a twenty-one-byte array, copies the salt into the first sixteen bytes, packs version five in the high nibble of byte sixteen with the profile identifier in the low nibble, writes the length little-endian into bytes seventeen and eighteen, computes the CRC over the first nineteen bytes, and writes that CRC little-endian into the final two bytes.</algorithm>
+          <description>Builds the 21-byte bootstrap header from a carrier salt, profile id, and ciphertext length, appending a CRC over the first nineteen bytes.</description>
+          <algorithm>Validates that the salt is a 16-byte array, the profile id is known, and the ciphertext length is an integer between 16 and 65535. It copies the salt into a new 21-byte array, packs version 5 in the high nibble and the profile id in the low nibble at byte 16, writes the ciphertext length little-endian at bytes 17 and 18, computes the CRC over the first nineteen bytes, writes the CRC little-endian at bytes 19 and 20, and returns the header.</algorithm>
           <internal-variables>
-            <variable name="header">The newly allocated twenty-one-byte header being assembled.</variable>
+            <variable name="header">The new 21-byte header array being assembled.</variable>
             <variable name="crc">The CRC-16 value computed over the first nineteen header bytes.</variable>
           </internal-variables>
-          <api-notes>All validation failures are reported as result tuples. The version byte is fixed at five, and the ciphertext length range guarantees at least room for the AEAD tag and fits the two-byte field.</api-notes>
-        </function>
-        <function name="headerAuthError" kind="internal" signature="function headerAuthError(message)" returns="Error &amp; {code?: string}" line="51">
-          <description>Builds a prefixed header authentication error carrying the header-authentication-failed code.</description>
-          <algorithm>It creates an Error with the framing prefix and the supplied message, assigns the header authentication failed code, and returns the coded error.</algorithm>
-          <internal-variables>
-            <variable name="err">The newly created error with its code property attached.</variable>
-          </internal-variables>
-          <api-notes>Used for CRC mismatches, unsupported versions, unknown profiles, and undersized ciphertext lengths so every authentication failure shares one recognizable code.</api-notes>
+          <api-notes>Returns a result tuple and performs no mutation of its inputs. The version is fixed at 5, and the length range guarantees the value fits the two-byte little-endian field while leaving room for the AEAD tag.</api-notes>
         </function>
         <function name="parseBootstrapHeader" kind="export" signature="export function parseBootstrapHeader(headerBytes)" returns="[{carrierSalt: Uint8Array, version: number, profileId: number, ciphertextLen: number}|null, Error|null]" line="65">
-          <description>Parses and authenticates a twenty-one-byte bootstrap header, failing closed on any mismatch.</description>
-          <algorithm>It requires a twenty-one-byte Uint8Array, reads the stored little-endian CRC and recomputes the CRC over the first nineteen bytes, extracting the version and profile identifier from byte sixteen, rejecting any version other than five, any unknown profile, and any ciphertext length below sixteen. On success it returns a copy of the first sixteen bytes as the carrier salt together with the decoded version, profile identifier, and length.</algorithm>
+          <description>Parses and authenticates a 21-byte bootstrap header, checking the CRC, version, profile, and ciphertext length and failing closed on any mismatch.</description>
+          <algorithm>Validates that the input is a 21-byte array, recomputes the CRC over the first nineteen bytes and compares it with the stored little-endian CRC, extracts the version and profile nibbles from byte 16 and requires version 5 and a known profile, reads the little-endian ciphertext length and requires at least 16 bytes for the AEAD tag, and returns a parsed object whose carrier salt is a copy of the first sixteen bytes.</algorithm>
           <internal-variables>
-            <variable name="storedCrc">The CRC value read little-endian from the final two header bytes.</variable>
-            <variable name="version">The high nibble of byte sixteen.</variable>
-            <variable name="profileId">The low nibble of byte sixteen.</variable>
-            <variable name="ciphertextLen">The little-endian unsigned length read from bytes seventeen and eighteen.</variable>
+            <variable name="storedCrc">The CRC-16 value read from the last two bytes of the header.</variable>
+            <variable name="version">The version nibble extracted from the high half of byte 16.</variable>
+            <variable name="profileId">The profile nibble extracted from the low half of byte 16.</variable>
+            <variable name="ciphertextLen">The little-endian ciphertext length read from bytes 17 and 18.</variable>
           </internal-variables>
-          <api-notes>Length and type failures use a plain error, while all content mismatches use the coded header authentication error. The returned carrier salt is a copy, so later mutation of the input header does not affect it.</api-notes>
+          <api-notes>Shape failures return an ordinary Error while CRC, version, profile, and length failures return the tagged header authentication error. The returned carrier salt is a copy, so later mutation of the header bytes cannot alter it.</api-notes>
         </function>
         <function name="encodePayloadBits" kind="export" signature="export async function encodePayloadBits(plaintext, K_aead, carrierSalt, profileId)" returns="Promise&lt;[{bits: Uint8Array, ciphertextLen: number, headerBytes: Uint8Array}|null, Error|null]&gt;" line="104">
-          <description>Encodes a plaintext shard into Turbo-coded payload bits by sealing it with ChaCha20-Poly1305 and expanding the ciphertext most-significant-bit first.</description>
-          <algorithm>It validates the plaintext and thirty-two-byte AEAD key, derives the ciphertext length as the plaintext length plus sixteen tag bytes, builds the bootstrap header, and seals a copy of the plaintext with a zero twelve-byte nonce and the first nineteen header bytes as additional data, zeroizing the plaintext copy in a finally block. It then expands each ciphertext byte into eight bits starting from the most significant bit, Turbo-encodes the resulting bit array for the profile, and returns the coded bits together with the ciphertext length and header bytes.</algorithm>
+          <description>Encodes a plaintext shard into AEGIS payload bits by building the header, sealing the plaintext with ChaCha20-Poly1305, converting the ciphertext to bits most-significant-bit first, and Turbo-encoding them.</description>
+          <algorithm>Validates the plaintext and AEAD key, computes the ciphertext length as the plaintext length plus the 16-byte tag, builds the header, and seals a copy of the plaintext with a zero nonce and the first nineteen header bytes as associated data, zeroizing the plaintext copy in a finally block. It then expands the ciphertext and tag into a bit array most-significant-bit first and Turbo-encodes it for the given profile, returning the coded bits together with the ciphertext length and header bytes.</algorithm>
           <internal-variables>
-            <variable name="ciphertextLen">The sealed length, plaintext length plus sixteen, used for the header and bit expansion.</variable>
-            <variable name="headerBytes">The built bootstrap header, or null on failure.</variable>
-            <variable name="headerErr">The error value returned alongside header construction.</variable>
-            <variable name="sealedCopy">A copy of the plaintext passed to the seal operation and zeroized immediately afterwards.</variable>
-            <variable name="ciphertextWithTag">The sealed ciphertext including its authentication tag.</variable>
-            <variable name="sealErr">The error value returned alongside sealing.</variable>
-            <variable name="K">The information bit count, eight times the ciphertext length.</variable>
-            <variable name="dataBits">The array holding the ciphertext expanded into individual bits.</variable>
-            <variable name="i">The loop counter iterating over ciphertext bytes during bit expansion.</variable>
-            <variable name="bit">The loop counter iterating over the eight bit positions of each byte.</variable>
-            <variable name="bits">The Turbo-coded bit array produced from the expanded ciphertext.</variable>
-            <variable name="encErr">The error value returned alongside Turbo encoding.</variable>
+            <variable name="ciphertextLen">The sealed payload length, plaintext length plus the 16-byte authentication tag.</variable>
+            <variable name="headerBytes">The 21-byte bootstrap header built for this payload.</variable>
+            <variable name="headerErr">The error from header building, if any.</variable>
+            <variable name="sealedCopy">An ephemeral copy of the plaintext sealed by the AEAD call and zeroized afterwards.</variable>
+            <variable name="ciphertextWithTag">The AEAD ciphertext together with its authentication tag.</variable>
+            <variable name="sealErr">The error from AEAD sealing, if any.</variable>
+            <variable name="K">The number of data bits, ciphertext length times eight.</variable>
+            <variable name="dataBits">The most-significant-bit-first bit expansion of the ciphertext and tag.</variable>
+            <variable name="i">The loop index over ciphertext bytes during bit expansion.</variable>
+            <variable name="bit">The loop index over the eight bits of the current byte.</variable>
+            <variable name="bits">The Turbo-coded output bits.</variable>
+            <variable name="encErr">The error from Turbo encoding, if any.</variable>
           </internal-variables>
-          <api-notes>Sealing failures propagate the seal error, and the ephemeral plaintext copy is always wiped. The header bytes returned are the exact bytes used as additional data, so the decoder must authenticate them before opening.</api-notes>
+          <api-notes>Returns a promise of a result tuple. The caller must retain the returned header bytes alongside the bits because decoding uses them for authentication and associated data, and the ephemeral plaintext copy is zeroized even if sealing fails.</api-notes>
         </function>
         <function name="decodePayload" kind="export" signature="export async function decodePayload(codedLlrs, headerBytes, K_aead)" returns="Promise&lt;[Uint8Array|null, Error|null]&gt;" line="143">
-          <description>Decodes Turbo-coded channel log-likelihood ratios into plaintext by Turbo decoding, packing bits most-significant-bit first, and AEAD-verifying the result.</description>
-          <algorithm>It parses and authenticates the header, computes the Turbo coded length for the parsed ciphertext length and profile, validates that the coded log-likelihood ratios have exactly that length and that the AEAD key is thirty-two bytes, and Turbo-decodes the values into information bits. It packs the bits into bytes from the most significant bit downward and opens the ciphertext with ChaCha20-Poly1305 using a zero nonce and the first nineteen header bytes as additional data, returning the plaintext only when authentication succeeds.</algorithm>
+          <description>Decodes Turbo-coded channel log-likelihood ratios into plaintext by parsing the header, Turbo-decoding, packing the bits most-significant-bit first, and AEAD-verifying the resulting ciphertext.</description>
+          <algorithm>Parses and authenticates the header, computes the expected coded length from the ciphertext length and profile, validates that the log-likelihood ratios are an array of the expected length and that the AEAD key is 32 bytes, Turbo-decodes to recover the data bits, packs them into ciphertext bytes most-significant-bit first, and opens the ciphertext with a zero nonce and the first nineteen header bytes as associated data, returning the plaintext only if authentication succeeds.</algorithm>
           <internal-variables>
-            <variable name="parsed">The authenticated parsed header fields, or null on failure.</variable>
-            <variable name="headerErr">The error value returned alongside header parsing.</variable>
-            <variable name="K">The information bit count, eight times the parsed ciphertext length.</variable>
-            <variable name="lengths">The Turbo coded length parameters for the parsed ciphertext length and profile.</variable>
-            <variable name="lenErr">The error value returned alongside Turbo length computation.</variable>
-            <variable name="decodedBits">The information bits produced by Turbo decoding.</variable>
-            <variable name="decErr">The error value returned alongside Turbo decoding.</variable>
-            <variable name="ciphertext">The byte array assembled from the decoded bits.</variable>
-            <variable name="i">The loop counter iterating over ciphertext bytes during packing.</variable>
-            <variable name="byte">The accumulator building the current byte from eight decoded bits.</variable>
-            <variable name="bit">The loop counter iterating over the eight bit positions of each byte.</variable>
-            <variable name="plaintext">The AEAD-opened plaintext, or null on failure.</variable>
-            <variable name="openErr">The error value returned alongside AEAD opening.</variable>
+            <variable name="parsed">The parsed and authenticated header.</variable>
+            <variable name="headerErr">The error from header parsing, if any.</variable>
+            <variable name="K">The number of data bits, ciphertext length times eight.</variable>
+            <variable name="lengths">The Turbo coded length results for the ciphertext length and profile.</variable>
+            <variable name="lenErr">The error from the Turbo length computation, if any.</variable>
+            <variable name="decodedBits">The data bits recovered by Turbo decoding.</variable>
+            <variable name="decErr">The error from Turbo decoding, if any.</variable>
+            <variable name="ciphertext">The packed ciphertext and tag bytes rebuilt from the decoded bits.</variable>
+            <variable name="i">The loop index over ciphertext bytes during packing.</variable>
+            <variable name="byte">The byte being accumulated from eight decoded bits.</variable>
+            <variable name="bit">The loop index over the eight bits of the current byte.</variable>
+            <variable name="plaintext">The AEAD-opened plaintext, if authentication succeeds.</variable>
+            <variable name="openErr">The error from AEAD opening, if any.</variable>
           </internal-variables>
-          <api-notes>Header authentication, length checks, Turbo decoding, and AEAD opening all fail closed. Positive log-likelihood ratios favor bit zero by convention, matching the decoder that produced them.</api-notes>
+          <api-notes>Returns a promise of a result tuple and fails closed on any header, length, decoding, or AEAD failure, so tampered or wrong-key input never yields partial plaintext.</api-notes>
         </function>
       </functions>
       <invariants>
-        <invariant>The header is always exactly twenty-one bytes, with the CRC covering the first nineteen bytes and stored little-endian.</invariant>
-        <invariant>The version field is always five, and parsing rejects any other version as an authentication failure.</invariant>
-        <invariant>Payload sealing and opening use the same zero nonce and the same first nineteen header bytes as additional data.</invariant>
-        <invariant>Ciphertext expansion and packing are exact inverses, both using most-significant-bit-first order.</invariant>
-        <invariant>Every parse or decode failure returns a null value rather than partial or unauthenticated plaintext.</invariant>
+        <invariant>The bootstrap header is always exactly 21 bytes, with a CRC stored little-endian over the first nineteen bytes.</invariant>
+        <invariant>The AEAD associated data is always the first nineteen bytes of the header, binding the payload to its salt, profile, and length.</invariant>
+        <invariant>Payload bits are always expanded and packed most-significant-bit first, and the ciphertext length always includes the 16-byte AEAD tag.</invariant>
       </invariants>
       <exports>
         <export name="buildBootstrapHeader"/>
@@ -7425,160 +7419,140 @@
       </exports>
     </file>
     <file name="aegis-feistel.js" path="src/information-theory/cryptography/aegis-feistel.js" loc="161">
-      <module-summary>Aegis-local cycle-walking Feistel permutation over an arbitrary power-of-two-bounded domain, used for payload interleaving and related shuffling in the AEGIS format. Unlike the shared Feistel implementation, its round function derives two subkey words per round from the key through the ChaCha20 block function and mixes them through two ChaCha quarter-rounds followed by a multiply-and-xor finalizer. The factory validates its domain, key, and tweak, splits each coordinate into two masked halves, applies eight rounds, and repeats the round network until the result falls inside the requested domain, guaranteeing a true permutation that is inverted by reversing the round order.</module-summary>
+      <module-summary>Aegis-local cycle-walking Feistel permutation over an arbitrary domain size, used for format v5.0 interleaving where the shared Feistel module must remain untouched. It splits each coordinate into two halves, applies eight Feistel rounds whose round function is built from two ChaCha quarter-rounds, and repeats the network until the result falls back inside the requested domain, which guarantees a bijection on the non-power-of-two domain. Round subkeys are derived once from the caller's key via the ChaCha20 block function and cached per key object so repeated constructions over the same key are cheap and bit-identical.</module-summary>
       <imports>
-        <import from="./aegis-chacha.js">Provides chacha20Block, used to derive sixteen round subkey words from the caller key at block counter zero with a zero nonce.</import>
+        <import from="./aegis-chacha.js">Provides chacha20Block, used to derive the sixteen round subkey words from the caller's 32-byte key.</import>
       </imports>
       <variables>
-        <variable name="ROUNDS">The fixed number of Feistel rounds, eight, applied by both the forward and inverse networks.</variable>
-        <variable name="subkeyCache">A WeakMap caching derived subkey words per key object, so repeated factory calls with the same key object reuse the derivation while entries disappear when the key object is collected.</variable>
+        <variable name="ROUNDS">The fixed number of Feistel rounds, eight, applied in each direction.</variable>
+        <variable name="subkeyCache">A WeakMap keyed by key object that caches derived subkey word arrays so repeated permutation constructions over the same key reuse them and entries disappear when the key object is garbage collected.</variable>
       </variables>
       <functions>
         <function name="quarterRound" kind="internal" signature="function quarterRound(w, base)" returns="void" line="22">
-          <description>Applies one ChaCha quarter-round in place to four consecutive words of a word array.</description>
-          <algorithm>It performs the standard add-xor-rotate sequence twice over the four words: adding the second word into the first, xoring into the fourth and rotating left by sixteen, adding into the third, xoring into the second and rotating by twelve, then repeating the pattern with rotations of eight and seven, all with unsigned thirty-two-bit wraparound.</algorithm>
-          <internal-variables>
-            <variable name="w">The word array whose four words at the base offset are updated in place.</variable>
-            <variable name="base">The offset of the first word within the array.</variable>
-          </internal-variables>
-          <api-notes>Mutates its array argument and returns nothing; callers supply exactly four words starting at the base offset.</api-notes>
+          <description>Applies one ChaCha quarter-round in place to four consecutive words of a word array starting at the given offset.</description>
+          <algorithm>Performs the standard quarter-round sequence twice: add the second word into the first, XOR into the fourth and rotate left by 16, add the fourth into the third, XOR into the second and rotate left by 12, then repeat with rotations of 8 and 7, using unsigned 32-bit arithmetic throughout.</algorithm>
+          <internal-variables><none/></internal-variables>
+          <api-notes>Internal helper mutating the supplied array in place. All intermediate values are kept unsigned 32-bit, and the caller supplies exactly four words at the given base offset.</api-notes>
         </function>
         <function name="roundF" kind="internal" signature="function roundF(x, subkeys, roundIdx, tweak)" returns="number" line="47">
-          <description>Computes the round function for one Feistel round by mixing the half-block input, two round subkeys, and the tweaked round index through two quarter-rounds and a finalizer.</description>
-          <algorithm>It loads the input, the two subkey words for the round, and the tweak xored with the round index into a four-word array, applies two quarter-rounds, xors the four words together, then spreads the result with a multiply-xor finalizer using the two standard constants and shifts of sixteen, thirteen, and sixteen. A zero final result is replaced with the golden-ratio constant so the round function never returns zero.</algorithm>
+          <description>Computes the round function value for a half-block input, mixing the input, the round's two subkey words, and the tweak through two ChaCha quarter-rounds followed by a final avalanche, and never returning zero.</description>
+          <algorithm>Builds a four-word state from the input, the two subkey words for the round, and the tweak XORed with the round index, applies two quarter-rounds, XORs all four words, runs a Murmur-style finalizer of shifts and multiplications to spread tweak influence into every bit, and substitutes a fixed nonzero constant if the result would otherwise be zero.</algorithm>
           <internal-variables>
-            <variable name="w">The four-word working array holding the input, subkeys, and tweaked index through the quarter-rounds.</variable>
-            <variable name="out">The running output value, first the xor of the four words and then the finalized value.</variable>
+            <variable name="w">The four-word state fed through the quarter-rounds.</variable>
+            <variable name="out">The XOR of the four state words after avalanche mixing, forced nonzero before return.</variable>
           </internal-variables>
-          <api-notes>Returns a nonzero unsigned thirty-two-bit value; the finalizer ensures tweak influence reaches the low bits that survive masking in the Feistel network.</api-notes>
+          <api-notes>Internal round function whose output is masked by the caller to the half-domain width. The finalizer exists so that tweak influence reaches the low bits that survive masking, and the nonzero substitution preserves the Feistel round property.</api-notes>
         </function>
-        <function name="deriveSubkeys" kind="internal" signature="function deriveSubkeys(keyBytes)" returns="Uint32Array" line="78">
-          <description>Derives the sixteen round subkey words from a thirty-two-byte key, reusing a cached result when the same key object has been seen before.</description>
-          <algorithm>It first checks the WeakMap cache keyed by the key object and returns the cached words on a hit. On a miss it computes ChaCha20 block zero with a zero nonce, reads the sixty-four output bytes little-endian into sixteen unsigned thirty-two-bit words, stores them in the cache, and returns them.</algorithm>
+        <function name="deriveSubkeys" kind="internal" signature="function deriveSubkeys(keyBytes)" returns="Uint32Array of 16 subkey words" line="78">
+          <description>Derives the sixteen round subkey words from a 32-byte key via ChaCha20 block zero, caching the result per key object.</description>
+          <algorithm>Checks the cache for the key object and returns the cached words if present. Otherwise computes ChaCha20 block zero with a zero nonce, reads the 64 output bytes as sixteen little-endian 32-bit words, stores the words in the cache under the key object, and returns them.</algorithm>
           <internal-variables>
-            <variable name="cached">The cached subkey array for the key object, or undefined on a miss.</variable>
-            <variable name="block">The sixty-four-byte ChaCha20 block output used as raw subkey material.</variable>
-            <variable name="words">The sixteen-word array assembled little-endian from the block bytes.</variable>
-            <variable name="i">The loop counter iterating over the sixteen subkey words.</variable>
+            <variable name="cached">The previously derived subkey array for this key object, if one is cached.</variable>
+            <variable name="block">The 64-byte ChaCha20 block output from which the words are read.</variable>
+            <variable name="words">The newly built 16-entry array of little-endian 32-bit subkey words.</variable>
+            <variable name="i">The loop index over the sixteen words.</variable>
           </internal-variables>
-          <api-notes>Cache hits return the identical array, so callers must not mutate the returned words. The cache is keyed by object identity, not by byte content.</api-notes>
+          <api-notes>Internal helper called once per permutation construction. Caching is keyed by object identity, so equal-valued but distinct key arrays each derive their own entry, and the cache holds no strong reference to the key.</api-notes>
         </function>
         <function name="createAegisFeistel" kind="export" signature="export function createAegisFeistel(N, keyBytes, tweak = 0)" returns="{ permute: (x: number) =&gt; number, unpermute: (y: number) =&gt; number }" line="98">
-          <description>Creates a cycle-walking Feistel permutation over the domain from zero up to but not including N, returning forward and inverse functions.</description>
-          <algorithm>It validates that N is an integer from one through two to the thirty-second power, that the key is a thirty-two-byte Uint8Array, and that the tweak is an unsigned thirty-two-bit integer, throwing range errors otherwise. For a domain of size one it returns identity functions that reject any coordinate other than zero. Otherwise it computes the half-width as the ceiling of half the base-two logarithm of N, derives the mask and subkeys, and defines permute and unpermute closures. Each closure validates its coordinate, splits it into high and low masked halves, applies eight rounds in forward or reverse order using the round function, recombines the halves, and repeats the whole network while the candidate remains at or above N, which is cycle walking.</algorithm>
+          <description>Creates a cycle-walking Feistel permutation over the domain from zero to N, returning forward and inverse functions that are exact inverses of each other.</description>
+          <algorithm>Validates that N is an integer in the range 1 through two to the power 32, that the key is a 32-byte array, and that the tweak is an unsigned 32-bit integer, throwing a RangeError on any defect. The trivial domain of size one returns identity check functions. Otherwise it computes the half-width from the ceiling of half the log base two of N, derives the subkeys, and defines permute to split the input into high and low halves, run eight Feistel rounds, recombine, and repeat the whole network while the candidate is at least N. Unpermute runs the rounds in reverse order, recovering each previous left half from the right half and the round function, with the same cycle-walking repeat. Both functions validate their coordinate against the domain before running.</algorithm>
           <internal-variables>
-            <variable name="k">The half-width in bits, the ceiling of half the base-two logarithm of N.</variable>
-            <variable name="mask">The bit mask retaining the low k bits of each half.</variable>
-            <variable name="subkeys">The sixteen derived round subkey words shared by both closures.</variable>
-            <variable name="check">The shared identity-and-bounds checker returned for the degenerate domain of size one.</variable>
-            <variable name="validateCoord">A closure validating that a coordinate is an integer inside the domain.</variable>
+            <variable name="k">The half-domain width in bits, the ceiling of half of log base two of N.</variable>
+            <variable name="mask">The bit mask of k ones used to confine half-block values to the half-domain.</variable>
+            <variable name="subkeys">The sixteen derived round subkey words for the key.</variable>
+            <variable name="validateCoord">A local guard that throws a RangeError when a coordinate is not an integer in the domain.</variable>
+            <variable name="check">The identity coordinate checker returned for the trivial domain of size one.</variable>
+            <variable name="permute">The forward permutation closure capturing the mask, subkeys, and tweak.</variable>
+            <variable name="unpermute">The inverse permutation closure capturing the mask, subkeys, and tweak.</variable>
+            <variable name="L">The left half-block during a permutation pass.</variable>
+            <variable name="R">The right half-block during a permutation pass.</variable>
+            <variable name="candidate">The recombined value after a full round pass, repeated while it lies outside the domain.</variable>
+            <variable name="nextR">The next right half-block computed from the current left and right halves and the round function.</variable>
+            <variable name="round">The loop index over the eight rounds.</variable>
+            <variable name="prevL">The previous left half-block recovered during inverse permutation.</variable>
           </internal-variables>
-          <api-notes>Invalid parameters throw range errors rather than returning result tuples, matching the shared Feistel factory convention. Permute and unpermute are exact inverses by construction.</api-notes>
-        </function>
-        <function name="createAegisFeistel.permute" kind="internal" signature="function permute(x)" returns="number" line="125">
-          <description>Maps a coordinate in the domain to its permuted image through the forward round network with cycle walking.</description>
-          <algorithm>It validates the coordinate, splits it into high and low halves masked to the half-width, then repeats eight rounds in which the new right half is the old left half xored with the masked round function of the old right half, shifting halves each round. After the rounds it recombines the halves and repeats the whole network while the candidate is at or above N.</algorithm>
-          <internal-variables>
-            <variable name="L">The left half of the current coordinate, updated each round.</variable>
-            <variable name="R">The right half of the current coordinate, updated each round.</variable>
-            <variable name="candidate">The recombined value after a full round network, repeated while out of domain.</variable>
-            <variable name="nextR">The next right half computed from the current halves and round function.</variable>
-            <variable name="round">The loop counter iterating over the eight rounds.</variable>
-          </internal-variables>
-          <api-notes>Out-of-domain coordinates throw range errors. Termination follows from cycle walking on a permutation of the padded power-of-two domain.</api-notes>
-        </function>
-        <function name="createAegisFeistel.unpermute" kind="internal" signature="function unpermute(y)" returns="number" line="142">
-          <description>Maps a permuted coordinate back to its original value by running the round network in reverse order.</description>
-          <algorithm>It validates the coordinate, splits it into halves, then repeats the rounds from the last round down to the first, computing the previous left half as the current right half xored with the masked round function of the current left half and shifting halves. After recombining, it repeats the whole reverse network while the candidate is at or above N.</algorithm>
-          <internal-variables>
-            <variable name="L">The left half of the current candidate, updated each reverse round.</variable>
-            <variable name="R">The right half of the current candidate, updated each reverse round.</variable>
-            <variable name="candidate">The recombined value after a full reverse round network, repeated while out of domain.</variable>
-            <variable name="prevL">The previous left half computed from the current halves and round function.</variable>
-            <variable name="round">The loop counter iterating over the rounds in reverse order.</variable>
-          </internal-variables>
-          <api-notes>Out-of-domain coordinates throw range errors. It is the exact inverse of permute for the same parameters.</api-notes>
+          <api-notes>Unlike the framing and decoder modules, this factory throws RangeError for invalid parameters and coordinates rather than returning result tuples, and its returned functions are pure closures over the key, domain, and tweak. Cycle walking guarantees bijectivity on non-power-of-two domains at the cost of occasional repeated round passes.</api-notes>
         </function>
       </functions>
       <invariants>
-        <invariant>Permute and unpermute are exact inverses for any valid domain, key, and tweak.</invariant>
-        <invariant>The round function never returns zero, because a zero output is replaced by a fixed nonzero constant.</invariant>
-        <invariant>Every returned value lies inside the domain, enforced by repeating the round network while the candidate is out of range.</invariant>
-        <invariant>Subkey derivation depends only on the key bytes, so cached and freshly derived subkeys are bit-identical.</invariant>
+        <invariant>The eight Feistel rounds are always applied in forward order by permute and in reverse order by unpermute, making the two functions exact inverses.</invariant>
+        <invariant>Every returned value lies in the domain from zero to N, enforced by repeating the round network while the candidate is out of range.</invariant>
+        <invariant>The round function never returns zero, preserving the bijectivity of each Feistel round.</invariant>
       </invariants>
       <exports>
         <export name="createAegisFeistel"/>
       </exports>
     </file>
     <file name="css-envelope.js" path="src/information-theory/secret-sharing/css-envelope.js" loc="161">
-      <module-summary>Computationally secure secret sharing envelope that encrypts a payload once under a fresh random data-encryption key and Shamir-splits that key over GF(256), following the Krawczyk hybrid style. Sealing produces an AES-256-GCM envelope carrying a key commitment tag together with fixed thirty-two-byte shares, and opening reconstructs the key from at least the threshold number of shares, verifies the commitment in constant time before any decryption, and only then opens the envelope. The module binds envelopes to their threshold and total share counts through additional authenticated data, and wipes every ephemeral key buffer on all paths.</module-summary>
+      <module-summary>Computationally secure secret sharing in Krawczyk-style hybrid form, where a fresh random 256-bit data-encryption key seals a payload once with AES-256-GCM and the key itself is Shamir-split over GF(256) into fixed-size shares. Fewer than the threshold number of shares reveals nothing about the key beyond computational bounds, and a key commitment tag binds the envelope to the reconstructed key so foreign shares and tampered ciphertexts are rejected before decryption. The associated data binds each envelope to its threshold and total share counts so shares from a differently parameterized envelope cannot be substituted, and the data-encryption key is zeroized on every exit path.</module-summary>
       <imports>
-        <import from="./gf-shamir.js">Provides splitSecret for splitting the data-encryption key into shares and combineShares for reconstructing it from a set of shares.</import>
-        <import from="../cryptography/crypto-provider.js">Provides getCrypto for obtaining the platform crypto object used for randomness and AES-GCM, and constantTimeEqual for comparing commitment tags without leaking timing information.</import>
-        <import from="../cryptography/aes-gcm.js">Provides deriveCommitmentTag for computing the key commitment bound to the data-encryption key, and COMMITMENT_TAG_BYTES for validating its length.</import>
-        <import from="../cryptography/crypto-provider.js">Provides constantTimeEqual, imported as a separate statement from the same crypto provider module.</import>
+        <import from="./gf-shamir.js">Provides splitSecret for splitting the data-encryption key into shares and combineShares for reconstructing it from a supplied set.</import>
+        <import from="../cryptography/crypto-provider.js">Provides getCrypto for accessing the platform cryptographic backend and constantTimeEqual for comparing commitment tags without leaking timing information.</import>
+        <import from="../cryptography/aes-gcm.js">Provides deriveCommitmentTag for computing the key commitment and COMMITMENT_TAG_BYTES for the expected tag length.</import>
+        <import from="../cryptography/crypto-provider.js">Provides constantTimeEqual again as a separate import statement for fixed-time comparison of commitment tags.</import>
       </imports>
       <variables>
-        <variable name="CSS_AAD_DOMAIN">The byte-encoded domain label prefixing every CSS envelope additional data value, distinguishing these envelopes from other AES-GCM uses.</variable>
+        <variable name="CSS_AAD_DOMAIN">The byte-encoded domain label for CSS envelope associated data, distinguishing these envelopes from other AES-GCM uses.</variable>
       </variables>
       <functions>
-        <function name="defaultRandom" kind="internal" signature="function defaultRandom(n)" returns="Uint8Array" line="15">
-          <description>Returns n cryptographically random bytes from the platform crypto object.</description>
-          <algorithm>It obtains the crypto object through the provider, throwing the provider error when unavailable, allocates a byte array of the requested length, fills it with platform randomness, and returns it.</algorithm>
+        <function name="defaultRandom" kind="internal" signature="function defaultRandom(n)" returns="Uint8Array of n random bytes" line="15">
+          <description>Supplies cryptographically random bytes from the platform crypto backend, throwing if the backend is unavailable.</description>
+          <algorithm>Obtains the crypto object from getCrypto, throws on error, allocates a byte array of the requested length, fills it with getRandomValues, and returns it.</algorithm>
           <internal-variables>
-            <variable name="cryptoObj">The platform crypto object obtained from the provider.</variable>
-            <variable name="cryptoErr">The provider error, thrown when obtaining the crypto object fails.</variable>
+            <variable name="cryptoObj">The platform crypto object from getCrypto.</variable>
+            <variable name="cryptoErr">The error from getCrypto, thrown if present.</variable>
             <variable name="out">The newly allocated byte array filled with random bytes.</variable>
           </internal-variables>
-          <api-notes>Throws rather than returning a result tuple; callers that need tuple semantics wrap the call, as sealPayload does through its try block.</api-notes>
+          <api-notes>Internal default randomness source used by sealPayload when the caller does not supply a custom random function. It throws rather than returning a result tuple because it is only reached after the backend check in its caller.</api-notes>
         </function>
         <function name="cssAad" kind="export" signature="export function cssAad(threshold, total)" returns="Uint8Array" line="34">
-          <description>Builds the additional authenticated data binding a CSS envelope to its threshold and total share counts.</description>
-          <algorithm>It allocates a byte array of the domain label length plus two, copies the domain label to the front, writes the threshold byte and the total byte, each truncated to eight bits, and returns the array.</algorithm>
+          <description>Builds the AES-GCM additional authenticated data for a CSS envelope from the domain label and the threshold and total share counts.</description>
+          <algorithm>Allocates an array sized for the domain label plus two bytes, copies the domain label at the start, writes the threshold masked to one byte, and writes the total masked to one byte, returning the combined array.</algorithm>
           <internal-variables>
-            <variable name="aad">The newly allocated additional data array being assembled.</variable>
+            <variable name="aad">The newly allocated additional-data array.</variable>
           </internal-variables>
-          <api-notes>Reconstructible at open time from the share header parameters, so shares from an envelope with different threshold or total counts cannot be substituted without failing authentication.</api-notes>
+          <api-notes>Exported so sealing and opening derive identical associated data. The threshold and total are reconstructible from the share header at open time, which is what prevents substituting shares from an envelope with different parameters.</api-notes>
         </function>
         <function name="sealPayload" kind="export" signature="export async function sealPayload(payload, options)" returns="Promise&lt;[Object|null, Error|null]&gt;" line="52">
-          <description>Seals a payload under a fresh random data-encryption key, Shamir-splits that key, and returns the envelope and its shares.</description>
-          <algorithm>It validates that the payload is a non-empty Uint8Array and obtains the crypto object, selecting an injected random source from the options when supplied and the default random source otherwise. It draws a thirty-two-byte data-encryption key, splits it through Shamir secret sharing, generates a random twelve-byte initialization vector, imports the key for AES-GCM encryption, and encrypts the payload with the additional data derived from the threshold and actual share count. It then derives the key commitment tag, wipes the key on every path, and returns an envelope holding the initialization vector, ciphertext, and commitment together with the shares.</algorithm>
+          <description>Seals a payload under a fresh random data-encryption key, splits that key into Shamir shares, and returns the envelope and shares as a result tuple.</description>
+          <algorithm>Validates that the payload is a non-empty byte array and obtains the crypto backend. It selects the caller-supplied random function or the default, generates a 32-byte key, splits it with splitSecret, generates a 12-byte initialization vector, imports the key for AES-GCM encryption, and encrypts the payload with the threshold and share count bound as associated data. It then derives a key commitment tag from the key, zeroizes the key, and returns the envelope holding the initialization vector, ciphertext, and commitment together with the shares. Any split, commitment, or unexpected failure zeroizes the key and returns an error tuple.</algorithm>
           <internal-variables>
-            <variable name="cryptoObj">The platform crypto object obtained from the provider.</variable>
-            <variable name="cryptoErr">The provider error, returned when obtaining the crypto object fails.</variable>
-            <variable name="random">The randomness source, either the injected option or the default random function, used for the key and polynomial coefficients.</variable>
-            <variable name="dek">The freshly generated thirty-two-byte data-encryption key, wiped with zeros on every exit path.</variable>
-            <variable name="shares">The Shamir shares produced by splitting the key, or null on failure.</variable>
-            <variable name="splitErr">The error value returned alongside key splitting; the key is wiped before returning it.</variable>
-            <variable name="iv">The random twelve-byte initialization vector generated through the crypto object.</variable>
+            <variable name="cryptoObj">The platform crypto object from getCrypto.</variable>
+            <variable name="cryptoErr">The error from getCrypto, returned if present.</variable>
+            <variable name="random">The randomness source, either the caller-supplied function or the default.</variable>
+            <variable name="dek">The fresh 32-byte data-encryption key, zeroized on every exit path after use.</variable>
+            <variable name="shares">The Shamir shares produced by splitSecret.</variable>
+            <variable name="splitErr">The error from splitting the key, if any.</variable>
+            <variable name="iv">The 12-byte AES-GCM initialization vector generated from the crypto backend.</variable>
             <variable name="key">The imported AES-GCM encryption key wrapping the data-encryption key.</variable>
-            <variable name="ciphertext">The encrypted payload returned by the platform cipher as an ArrayBuffer.</variable>
+            <variable name="ciphertext">The encrypted payload as an ArrayBuffer from the subtle crypto API.</variable>
             <variable name="commitment">The key commitment tag derived from the data-encryption key.</variable>
-            <variable name="commitErr">The error value returned alongside commitment derivation; the key is wiped before returning it.</variable>
+            <variable name="commitErr">The error from commitment derivation, if any.</variable>
+            <variable name="e">An unexpected exception caught by the surrounding catch, converted to an error tuple.</variable>
           </internal-variables>
-          <api-notes>An injected random source supplies all randomness, enabling reproducible tests. The function never throws for expected failures; unexpected exceptions are caught, the key is wiped, and the error is converted to a result tuple.</api-notes>
+          <api-notes>Returns a promise of a result tuple and never leaks the data-encryption key, which is zeroized whether sealing succeeds or fails. A caller-supplied random function must supply all randomness, both the key and the polynomial coefficients, and is intended for reproducible tests; the default uses the platform crypto backend.</api-notes>
         </function>
         <function name="openEnvelope" kind="export" signature="export async function openEnvelope(envelope, shares, options = {})" returns="Promise&lt;[Uint8Array|null, Error|null]&gt;" line="113">
-          <description>Reconstructs the data-encryption key from shares, verifies the envelope commitment in constant time, and decrypts the envelope when authentication succeeds.</description>
-          <algorithm>It requires integer threshold and total options for the additional data binding, obtains the crypto object, and validates the envelope shape: a twelve-byte initialization vector, a ciphertext of at least sixteen bytes, and a commitment of the expected tag length. It reconstructs the key from the shares, derives the expected commitment, and compares it with the stored commitment in constant time, wiping the key and failing before any decryption on mismatch. Only then does it import the key for AES-GCM decryption, open the ciphertext with additional data derived from the supplied threshold and total, and return the plaintext, wiping the key in a finally block.</algorithm>
+          <description>Reconstructs the data-encryption key from shares, verifies the envelope key commitment in fixed time, and decrypts and authenticates the envelope back to plaintext.</description>
+          <algorithm>Requires integer threshold and total options so the associated data can be verified, obtains the crypto backend, and validates the envelope shape including a 12-byte initialization vector, a ciphertext of at least 16 bytes, and a commitment of the expected length. It reconstructs the key from the shares, derives the expected commitment, and rejects the envelope in fixed time if the commitment does not match, zeroizing the key. Only then does it import the key for decryption, decrypt with the threshold and total bound as associated data, zeroize the key in a finally block, and return the plaintext; decryption failure returns a generic error so wrong shares and tampered envelopes are indistinguishable.</algorithm>
           <internal-variables>
-            <variable name="cryptoObj">The platform crypto object obtained from the provider.</variable>
-            <variable name="cryptoErr">The provider error, returned when obtaining the crypto object fails.</variable>
-            <variable name="dek">The reconstructed data-encryption key, wiped with zeros on every exit path.</variable>
-            <variable name="combineErr">The error value returned alongside share reconstruction, wrapped with the module prefix.</variable>
-            <variable name="expected">The commitment tag derived from the reconstructed key, or null on failure.</variable>
-            <variable name="commitErr">The error value returned alongside commitment derivation; the key is wiped before returning it.</variable>
-            <variable name="key">The imported AES-GCM decryption key wrapping the reconstructed key.</variable>
-            <variable name="decrypted">The decrypted payload returned by the platform cipher as an ArrayBuffer.</variable>
+            <variable name="cryptoObj">The platform crypto object from getCrypto.</variable>
+            <variable name="cryptoErr">The error from getCrypto, returned if present.</variable>
+            <variable name="dek">The data-encryption key reconstructed from the shares, zeroized on every exit path.</variable>
+            <variable name="combineErr">The error from share combination, if any.</variable>
+            <variable name="expected">The commitment tag derived from the reconstructed key.</variable>
+            <variable name="commitErr">The error from commitment derivation, if any.</variable>
+            <variable name="key">The imported AES-GCM decryption key wrapping the reconstructed data-encryption key.</variable>
+            <variable name="decrypted">The decrypted payload as an ArrayBuffer from the subtle crypto API.</variable>
           </internal-variables>
-          <api-notes>Sub-threshold input, invalid indices, tampered ciphertext, and foreign shares all yield an error tuple; no unauthenticated plaintext is ever returned. The commitment check gates decryption so a wrongly reconstructed key cannot be distinguished through decryption oracles.</api-notes>
+          <api-notes>Returns a promise of a result tuple and fails closed: sub-threshold input, invalid indices, a commitment mismatch, or a tampered ciphertext all yield an error with no plaintext. The commitment check runs before any decryption, and the threshold and total options are mandatory because they are needed to verify the associated-data binding.</api-notes>
         </function>
       </functions>
       <invariants>
-        <invariant>Every share is a fixed thirty-two-byte key share regardless of payload size, because only the key is split.</invariant>
-        <invariant>The data-encryption key is wiped with zeros on every exit path of both sealing and opening.</invariant>
-        <invariant>Opening verifies the key commitment in constant time before attempting decryption.</invariant>
-        <invariant>The additional authenticated data always encodes the threshold and total, binding each envelope to its sharing parameters.</invariant>
+        <invariant>The data-encryption key is zeroized on every success and failure path in both sealing and opening.</invariant>
+        <invariant>The key commitment is verified in fixed time before any decryption is attempted.</invariant>
+        <invariant>The associated data always binds the envelope to its threshold and total share counts via the domain label.</invariant>
       </invariants>
       <exports>
         <export name="cssAad"/>
