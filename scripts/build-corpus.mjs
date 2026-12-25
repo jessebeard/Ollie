@@ -127,8 +127,20 @@ async function curate(args) {
         list.categories[category.name] = found;
         console.log(`[${category.name}] curated ${found.length} source file(s)`);
     }
-    fs.writeFileSync(LIST_PATH, JSON.stringify(list, null, 2) + '\n');
+    writeFileAtomic(LIST_PATH, JSON.stringify(list, null, 2) + '\n');
     console.log(`Wrote curated list to ${LIST_PATH}`);
+}
+
+/**
+ * Atomic file write: write to a sibling temp file, then rename over
+ * the destination. Rename is atomic on POSIX and Windows, so no
+ * reader can observe a partial file and no existsSync check-then-
+ * write race exists (CodeQL js/file-system-race).
+ */
+function writeFileAtomic(filePath, data) {
+    const tmp = `${filePath}.tmp-${process.pid}`;
+    fs.writeFileSync(tmp, data);
+    fs.renameSync(tmp, filePath);
 }
 
 /** Build a server-side resized download URL at `width` for a File: title. */
@@ -140,7 +152,7 @@ function thumbUrlAtWidth(title, width) {
 async function download(url, dest) {
     const res = await fetchWithBackoff(url);
     const buf = Buffer.from(await res.arrayBuffer());
-    fs.writeFileSync(dest, buf);
+    writeFileAtomic(dest, buf);
     return buf;
 }
 
@@ -236,7 +248,7 @@ async function main() {
             }
         }
         manifest.entries = [...byPath.values()].sort((a, b) => a.path.localeCompare(b.path));
-        fs.writeFileSync(MANIFEST_PATH, JSON.stringify(manifest, null, 2) + '\n');
+        writeFileAtomic(MANIFEST_PATH, JSON.stringify(manifest, null, 2) + '\n');
     }
     console.log(`Wrote ${manifest.entries.length} corpus entries to ${MANIFEST_PATH}`);
 }

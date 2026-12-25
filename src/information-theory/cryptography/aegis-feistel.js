@@ -126,7 +126,7 @@ export function createAegisFeistel(N, keyBytes, tweak = 0) {
         validateCoord(x);
         let L = (x >>> k) & mask;
         let R = x & mask;
-        let candidate = x;
+        let candidate;
         do {
             let nextR;
             for (let round = 0; round < ROUNDS; round++) {
@@ -143,7 +143,7 @@ export function createAegisFeistel(N, keyBytes, tweak = 0) {
         validateCoord(y);
         let L = (y >>> k) & mask;
         let R = y & mask;
-        let candidate = y;
+        let candidate;
         do {
             let prevL;
             for (let round = ROUNDS - 1; round >= 0; round--) {
