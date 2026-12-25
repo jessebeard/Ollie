@@ -21,21 +21,38 @@ import { CapacityScanner } from '../../codec/capacity-scanner.js';
 
 /**
  * Adapts a JPEG byte carrier to the File-like shape the Layer 1
- * batch codecs expect.
+ * batch codecs expect. Returns a Result tuple: malformed carriers
+ * are predictable business-logic failures, not exceptions.
  *
  * @param {Carrier} carrier
- * @returns {{name: string, arrayBuffer: () => Promise<ArrayBuffer>}}
+ * @returns {[{name: string, arrayBuffer: () => Promise<ArrayBuffer>}|null, Error|null]}
  */
 function toFileShim(carrier) {
     if (!carrier || typeof carrier !== 'object' || !(carrier.data instanceof Uint8Array)) {
-        throw new Error('stc-batch-transport: carrier must be { name, data: Uint8Array }');
+        return [null, new Error('stc-batch-transport: carrier must be { name, data: Uint8Array }')];
     }
-    return {
+    return [{
         name: typeof carrier.name === 'string' && carrier.name.length > 0 ? carrier.name : 'carrier.jpg',
         arrayBuffer: async () => /** @type {ArrayBuffer} */ (carrier.data.buffer.slice(
             carrier.data.byteOffset, carrier.data.byteOffset + carrier.data.byteLength
         ))
-    };
+    }, null];
+}
+
+/**
+ * Maps carriers to File shims, failing closed on the first bad one.
+ *
+ * @param {Carrier[]} carriers
+ * @returns {[Array, Error|null]}
+ */
+function toFileShims(carriers) {
+    const files = [];
+    for (const carrier of carriers) {
+        const [file, err] = toFileShim(carrier);
+        if (err || !file) return [null, err || new Error('stc-batch-transport: invalid carrier')];
+        files.push(file);
+    }
+    return [files, null];
 }
 
 /**
@@ -59,12 +76,8 @@ export class StcBatchTransport {
         if (typeof request.password !== 'string' || request.password.length === 0) {
             return [null, new Error('stc-batch-transport: embed requires a non-empty password')];
         }
-        let files;
-        try {
-            files = request.carriers.map(toFileShim);
-        } catch (e) {
-            return [null, e instanceof Error ? e : new Error(String(e))];
-        }
+        const [files, filesErr] = toFileShims(request.carriers);
+        if (filesErr || !files) return [null, filesErr || new Error('stc-batch-transport: invalid carrier')];
         const embedder = new BatchEmbedder();
         const [outputs, err] = await embedder.embed(request.vaultBytes, /** @type {any} */ (files), /** @type {any} */ ({
             password: request.password,
@@ -92,12 +105,8 @@ export class StcBatchTransport {
         if (typeof request.password !== 'string' || request.password.length === 0) {
             return [null, new Error('stc-batch-transport: extract requires a non-empty password')];
         }
-        let files;
-        try {
-            files = request.carriers.map(toFileShim);
-        } catch (e) {
-            return [null, e instanceof Error ? e : new Error(String(e))];
-        }
+        const [files, filesErr] = toFileShims(request.carriers);
+        if (filesErr || !files) return [null, filesErr || new Error('stc-batch-transport: invalid carrier')];
         const extractor = new BatchExtractor();
         const [result, err] = await extractor.extract(/** @type {any} */ (files), request.password);
         if (err || !result || !(result.data instanceof Uint8Array)) {
@@ -116,12 +125,8 @@ export class StcBatchTransport {
         if (!request || !Array.isArray(request.carriers) || request.carriers.length === 0) {
             return [null, new Error('stc-batch-transport: planCapacity requires at least one carrier')];
         }
-        let files;
-        try {
-            files = request.carriers.map(toFileShim);
-        } catch (e) {
-            return [null, e instanceof Error ? e : new Error(String(e))];
-        }
+        const [files, filesErr] = toFileShims(request.carriers);
+        if (filesErr || !files) return [null, filesErr || new Error('stc-batch-transport: invalid carrier')];
         const [scan, err] = await CapacityScanner.scan(/** @type {any} */ (files), { multithreaded: false });
         if (err || !scan) return [null, err || new Error('stc-batch-transport: capacity scan failed')];
         const perCarrier = Array.from(scan.fileCapacities.entries()).map(([name, capacityBytes]) => ({ name, capacityBytes }));

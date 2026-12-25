@@ -92,10 +92,16 @@ await timeMsAsync('Total encode (AegisEngine)', async () => {
     if (err) throw err;
     return jpeg;
 });
-const [jpegForDecode] = await AegisEngine.encode(img, W, H, plain, key, 0, { carrierSalt: salt });
+const [jpegForDecode] = await AegisEngine.encode(img, W, H, plain, key, 0, { carrierSalt: salt, slotId: 15 });
 const decoded = await timeMsAsync('Decode (Zero-IDCT)', async () => {
     const [dec, err] = await AegisEngine.decode(jpegForDecode, key);
     if (err) throw err;
     return dec;
 });
 console.log(`decode ok: ${decoded && decoded.length === plain.length && plain.every((v, i) => v === decoded[i])}`);
+// Worst-case 16-slot bootstrap probe timing (slotId 15 forces all
+// 16 probes). Reported only — no assertion, so parallel-suite
+// contention cannot flake the test suite (see aegis-slots.test.js).
+const probeStart = Date.now();
+const [probeDec, probeErr] = await AegisEngine.decode(jpegForDecode, key);
+console.log(`${'Worst-case 16-slot probe'.padEnd(28)} ${Date.now() - probeStart} ms (ok: ${!probeErr && probeDec !== null})`);

@@ -35,6 +35,7 @@ export class AegisEngine {
      * @param {Object} [options]
      * @param {Uint8Array} [options.carrierSalt] - 16-byte salt; CSPRNG-generated when omitted
      * @param {number} [options.maxDim] - Stage 0 downscale ceiling (default 1600)
+     * @param {number} [options.slotId] - Bootstrap slot 0..15; CSPRNG-drawn when omitted
      * @param {boolean} [options.applyBpoa] - Stage 1 BPOA: true = always, false = never,
      *   omitted = auto (only when >70% of blocks are saturated; Stage 2 saturation
      *   avoidance handles normal photos instead)

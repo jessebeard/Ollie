@@ -659,7 +659,43 @@
         import '../test/ui-xss.test.js';
         import '../test/security/xss.test.js';
 
-        // 15. Dedicated PBT Subsystem Suites
+        // 15. AEGIS v5.0 Format Core + Layer 2 Workflow (browser-safe)
+        // Exempt from browser parity (Node/Python-only by construction):
+        // aegis-acceptance / aegis-stress (LONG, multi-minute),
+        // aegis-cross-encoder (Python Pillow subprocess),
+        // aegis-parity-vectors / aegis-stage-trace (fs fixture reads),
+        // workflow/lint-boundary (process.argv lint harness).
+        import '../test/algebraic/discrete-cosine/aegis-constants.test.js';
+        import '../test/algebraic/discrete-cosine/aegis-dct-bpoa.test.js';
+        import '../test/utils/aegis-math.test.js';
+        import '../test/utils/zeroize.test.js';
+        import '../test/information-theory/cryptography/aegis-key-schedule.test.js';
+        import '../test/information-theory/cryptography/aegis-chacha.test.js';
+        import '../test/information-theory/cryptography/aegis-feistel.test.js';
+        import '../test/information-theory/cryptography/feistel-permutation-tweak.test.js';
+        import '../test/information-theory/steganography/aegis-framing.test.js';
+        import '../test/information-theory/steganography/aegis-lattice.test.js';
+        import '../test/information-theory/steganography/aegis-lattice-llr.test.js';
+        import '../test/information-theory/steganography/aegis-polar.test.js';
+        import '../test/information-theory/steganography/aegis-turbo.test.js';
+        import '../test/information-theory/steganography/aegis-juniward-fast.test.js';
+        import '../test/information-theory/steganography/aegis-tuples.test.js';
+        import '../test/information-theory/steganography/aegis-polish.test.js';
+        import '../test/information-theory/steganography/aegis-stage0.test.js';
+        import '../test/information-theory/steganography/aegis-encoder.test.js';
+        import '../test/information-theory/steganography/aegis-decoder.test.js';
+        import '../test/information-theory/steganography/aegis-engine.test.js';
+        import '../test/information-theory/steganography/aegis-slots.test.js';
+        import '../test/information-theory/steganography/aegis-hardening.test.js';
+        import '../test/workflow/hygiene-store.test.js';
+        import '../test/workflow/vault-session.test.js';
+        import '../test/workflow/aegis-share-prefix.test.js';
+        import '../test/workflow/transport.test.js';
+        import '../test/workflow/workflow-api.test.js';
+        import '../test/fuzz/aegis-fuzz.test.js';
+        import '../test/fuzz/workflow-fuzz.test.js';
+
+        // 16. Dedicated PBT Subsystem Suites
         import '../test/pbt/algebraic.pbt.js';
         import '../test/pbt/automata.pbt.js';
         import '../test/pbt/codec.pbt.js';
@@ -670,6 +706,8 @@
         import '../test/pbt/qr.pbt.js';
         import '../test/pbt/vault.pbt.js';
         import '../test/pbt/utils.pbt.js';
+        import '../test/pbt/aegis.pbt.js';
+        import '../test/pbt/workflow.pbt.js';
 
         // Run the registered test tree
         await executeTests();

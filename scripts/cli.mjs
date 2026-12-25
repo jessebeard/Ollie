@@ -116,15 +116,12 @@ export async function cliTotp({ imagesDir, password, now = undefined }) {
         const [vault, loadErr] = await loadVaultFromCarriers(imagesDir, password);
         if (loadErr || !vault) return { error: loadErr || new Error('CLI: load failed') };
 
-        const [sessionKey] = await vault._getSessionKey();
-        if (!sessionKey) return { error: new Error('Cannot derive session key') };
-
         const codes = [];
         for (const entry of vault.entries) {
-            const [plain, decErr] = await entry.decrypt(sessionKey);
-            if (decErr || !plain.totp) continue;
+            const [plain, decErr] = await wf.decryptEntry(vault, entry);
+            if (decErr || !plain || !plain.totp) continue;
 
-            const [code, genErr] = await wf.totp.codeFromOtpauthUri(plain.totp, { now });
+            const [code, genErr] = await wf.totpCode(plain.totp, { now });
             if (genErr || !code) continue;
 
             const [params] = wf.totp.parseOtpauthUri(plain.totp);

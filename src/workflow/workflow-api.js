@@ -58,16 +58,6 @@ export class Workflow {
         return { codeFromOtpauthUri, normalizeTotpInput, buildOtpauthUri, parseOtpauthUri };
     }
 
-    /** Crypto provider re-exported from Layer 1. */
-    get crypto() {
-        return { getCrypto };
-    }
-
-    /** Encoding helpers re-exported from Layer 1. */
-    get encoding() {
-        return { encodeBase32 };
-    }
-
     /** Presentation helpers re-exported from Layer 1. */
     get html() {
         return { escapeHtml };
@@ -250,17 +240,62 @@ export class Workflow {
     }
 
     /**
+     * Decrypts one entry behind the Layer 2 boundary: the session
+     * key is derived and used here, never exposed to Layer 3.
+     *
+     * @param {Object} vault - Layer 1 vault instance
+     * @param {Object} entry - Secure record
+     * @returns {Promise<[Object|null, Error|null]>} Decrypted entry
+     */
+    async decryptEntry(vault, entry) {
+        if (!vault || !vault.isUnlocked) return [null, new Error('workflow: vault is not unlocked')];
+        if (!entry || typeof entry.decrypt !== 'function') return [null, new Error('workflow: entry is not decryptable')];
+        const [sessionKey, , keyErr] = await vault._getSessionKey();
+        if (keyErr || !sessionKey) return [null, keyErr || new Error('workflow: session key unavailable')];
+        const [decrypted, decErr] = await entry.decrypt(sessionKey);
+        if (decErr || !decrypted) return [null, decErr || new Error('workflow: entry decrypt failed')];
+        return [decrypted, null];
+    }
+
+    /**
+     * Generates a temporary TOTP secret + otpauth URI behind the
+     * Layer 2 boundary (CSPRNG and base32 encoding stay internal).
+     *
+     * @returns {Promise<[{secret: string, uri: string}|null, Error|null]>}
+     */
+    async generateTempTotp() {
+        const [cryptoObj, cryptoErr] = getCrypto();
+        if (cryptoErr || !cryptoObj) return [null, cryptoErr || new Error('workflow: crypto provider unavailable')];
+        const secretBytes = new Uint8Array(20);
+        cryptoObj.getRandomValues(secretBytes);
+        const secret = encodeBase32(secretBytes);
+        const [uri, uriErr] = buildOtpauthUri({ label: 'Ollie Vault', secret });
+        if (uriErr) return [null, uriErr];
+        return [{ secret, uri }, null];
+    }
+
+    /**
+     * Computes a TOTP code for an otpauth URI (display-level intent;
+     * no key material involved).
+     *
+     * @param {string} uri
+     * @param {{now?: number}} [options]
+     * @returns {Promise<[string|null, Error|null]>}
+     */
+    totpCode(uri, options = {}) {
+        return codeFromOtpauthUri(uri, options);
+    }
+
+    /**
      * Decodes a QR code from ImageData (Layer 1 wrapper).
      *
      * @param {Object} imageData - { data, width, height }
      * @returns {[Object|null, Error|null]}
      */
     decodeQr(imageData) {
-        try {
-            return decodeQR(imageData);
-        } catch (e) {
-            return [null, e instanceof Error ? e : new Error(String(e))];
-        }
+        // decodeQR is tuple-returning and fail-closed by construction;
+        // no try/catch needed for predictable failures (Rule 6).
+        return decodeQR(imageData);
     }
 
     /**

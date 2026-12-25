@@ -93,6 +93,29 @@ describe('Workflow — unified export/import over format-pluggable transport', (
         expect(drills[0].mode).toBe('aegis');
     }, { timeout: 120000 });
 
+    it('decryptEntry decrypts behind the Layer 2 boundary', async () => {
+        const wf = new Workflow();
+        const { PasswordVault } = wf.vaultFormat;
+        let vault = new PasswordVault([], null, true, 'decrypt-entry-pw');
+        [vault] = await vault.addEntry({ title: 'Example', password: 'hunter2' });
+        const [decrypted, err] = await wf.decryptEntry(vault, vault.entries[0]);
+        expect(err).toBe(null);
+        expect(decrypted.password).toBe('hunter2');
+        const [, errLocked] = await wf.decryptEntry(new PasswordVault(), vault.entries[0]);
+        expect(errLocked.message).toContain('not unlocked');
+    }, { timeout: 60000 });
+
+    it('generateTempTotp produces a 20-byte base32 secret + otpauth URI', async () => {
+        const wf = new Workflow();
+        const [result, err] = await wf.generateTempTotp();
+        expect(err).toBe(null);
+        expect(result.secret).toMatch(/^[A-Z2-7]{32}$/);
+        expect(result.uri).toContain('otpauth://totp/Ollie%20Vault?secret=');
+        const [code, codeErr] = await wf.totpCode(result.uri);
+        expect(codeErr).toBe(null);
+        expect(code).toMatch(/^\d{6}$/);
+    });
+
     it('exposes Layer 1 wrappers: totp, importCsv, decodeQr, scanCapacity, logger', async () => {
         const wf = new Workflow();
         expect(typeof wf.totp.codeFromOtpauthUri).toBe('function');
