@@ -27,9 +27,10 @@
  * self-contained: no rule depends on an external service. Unused
  * imports/functions are caught locally by the unused-binding pass
  * (see unusedBindingDiagnostics); undefined identifiers are covered
- * by tsc checkJs for src/ + scripts/. CodeQL remains a CI-only
- * taint/dataflow security analysis (injection, XSS) — it is not a
- * runtime or lint dependency and owns no quality checks.
+ * by tsc checkJs for src/ + scripts/. CodeQL is an independent
+ * CI cross-check against this linter, not a substitute for it:
+ * if CodeQL flags something this linter should catch, that is a
+ * gap to close here, not a category to leave to CodeQL.
  *
  * Layering mirrors the old eslint.config.js: src/ strictest, app/ browser
  * globals, scripts/ Node globals, test/ relaxed (console allowed).
