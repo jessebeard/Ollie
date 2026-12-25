@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-20T21:37:10.238Z",
-  "commit": "fe6ebe0",
+  "generatedAt": "2026-12-21T02:47:08.477Z",
+  "commit": "34486d0",
   "policy": {
     "targetLoc": 700,
     "maxLoc": 1000,
@@ -16,7 +16,7 @@
     "files": 84,
     "readableFiles": 82,
     "summaryOnly": 2,
-    "loc": 15776,
+    "loc": 15891,
     "exports": 283,
     "batches": 23
   },
@@ -363,16 +363,16 @@
     {
       "id": "batch-06",
       "layer": "codec",
-      "loc": 750,
+      "loc": 827,
       "files": [
         {
           "relPath": "src/codec/encoder.js",
-          "loc": 750,
+          "loc": 827,
           "exports": [
             "JpegEncoder"
           ],
           "isBarrel": false,
-          "sha256": "5557a08c457307f226b98c15930d1a10a00bd2ae1759787e8cef248fe7131937"
+          "sha256": "850ed979c174516e41890da6140868c873fde4de1608a661c08a0d5d610cfbf0"
         }
       ]
     },
@@ -395,7 +395,7 @@
     {
       "id": "batch-08",
       "layer": "codec",
-      "loc": 908,
+      "loc": 924,
       "files": [
         {
           "relPath": "src/codec/qr-encoder.js",
@@ -435,6 +435,22 @@
           "sha256": "e10719f61bc2e0fc570e4e96e42c68517efca1de026fad82ac9218716a96f59b"
         },
         {
+          "relPath": "src/codec/carrier-pool.js",
+          "loc": 142,
+          "exports": [
+            "getCarrierPool"
+          ],
+          "isBarrel": false,
+          "sha256": "92b38e430ca8ac381deab0bde2b3b746e38f75984c45e5269c23a4ce2da4e767"
+        }
+      ]
+    },
+    {
+      "id": "batch-09",
+      "layer": "codec",
+      "loc": 245,
+      "files": [
+        {
           "relPath": "src/codec/capacity-scanner.js",
           "loc": 126,
           "exports": [
@@ -442,22 +458,6 @@
           ],
           "isBarrel": false,
           "sha256": "f5f6979d09b9e5987291310a154dbd03125e81abfb3a0f8ff48a0042fc1c877e"
-        }
-      ]
-    },
-    {
-      "id": "batch-09",
-      "layer": "codec",
-      "loc": 223,
-      "files": [
-        {
-          "relPath": "src/codec/carrier-pool.js",
-          "loc": 104,
-          "exports": [
-            "getCarrierPool"
-          ],
-          "isBarrel": false,
-          "sha256": "3ede7510eaa5f98bc9a0821887928da0df20caf607ca7644cf5f7b6917d360fc"
         },
         {
           "relPath": "src/codec/transcoder.js",
