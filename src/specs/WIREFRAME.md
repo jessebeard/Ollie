@@ -76,7 +76,7 @@ Ollie/
     │   ├── atomic-writer.js      # atomic multi-file writes with rollback (Layer 2 file I/O)
     │   └── transport/            # format-pluggable: stc-batch-transport, aegis-transport
     │   ├── vendor/argon2/            # Vendored OpenPGP.js Argon2id WASM SIMD/non-SIMD engine
-    │   ├── vendor/libsodium/         # Vendored libsodium (ChaCha20-Poly1305 AEAD) — undocumented exception
+    │   ├── vendor/libsodium/         # Vendored libsodium (ChaCha20-Poly1305 AEAD) — documented exception (VENDORED.md)
 │   └── specs/                    # Normative specs, project rules, outline.xml, detailed-outline/
 ├── test/                         # Node runner + browser suite (see §6)
 └── src/specs/WIREFRAME.md        # This file
@@ -133,7 +133,7 @@ flowchart TB
 
     subgraph VENDOR["vendor"]
         ARGON2["argon2id WASM (documented exception)"]
-        SODIUM["libsodium (undocumented — flagged, see audit)"]
+        SODIUM["libsodium WASM (documented exception, VENDORED.md)"]
     end
 
     VAULTPAGE --> WF
