@@ -1,4 +1,4 @@
-import { describe, it, expect, assert } from './test-runner.js';
+import { describe, it, expect } from './test-runner.js';
 import { assertProperty, Arbitrary } from './pbt.js';
 
 describe('Test Runner: Property-Based Testing (PBT Invariants)', () => {

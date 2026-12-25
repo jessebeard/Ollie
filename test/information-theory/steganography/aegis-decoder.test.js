@@ -26,7 +26,7 @@ function texturedGrid(blocksW, blocksH) {
 async function embedAndQuantize(plaintext, profileId, keySeed, saltSeed) {
     const grid = texturedGrid(64, 64);
     applyBpoa(grid, 4096, Q_OUT_92_LUMA);
-    const [info, err] = await embedAegisGrid(grid, 64, 64, plaintext, masterKey(keySeed), profileId, { carrierSalt: carrierSalt(saltSeed) });
+    const [, err] = await embedAegisGrid(grid, 64, 64, plaintext, masterKey(keySeed), profileId, { carrierSalt: carrierSalt(saltSeed) });
     if (err) throw err;
     const qGrid = new Int32Array(grid.length);
     for (let b = 0; b < 4096; b++) {

@@ -10,7 +10,6 @@
  *
  * @module information-theory/steganography/aegis-engine
  */
-import { Q_OUT_92_LUMA } from '../../algebraic/discrete-cosine/aegis-constants.js';
 
 import {
     normalizeCarrierGeometry,

@@ -1,9 +1,9 @@
 import { describe, it, expect } from '../utils/test-runner.js';
 import { crc32 } from '../../src/utils/crc32.js';
-import { deriveStegoKeysV41, hkdfExpand } from '../../src/information-theory/cryptography/kdf-chain.js';
-import { generateSubmatrix, stcEmbed, stcExtract, bytesToBits, bitsToBytes } from '../../src/information-theory/steganography/stc-matrix.js';
-import { sealOpaque, unsealOpaque, packFramedPayload, unpackFramedPayload, selectBucketSize } from '../../src/information-theory/steganography/opaque-container.js';
-import { StegoEngine } from '../../src/information-theory/steganography/stego-engine.js';
+import { deriveStegoKeysV41 } from '../../src/information-theory/cryptography/kdf-chain.js';
+import { generateSubmatrix, stcEmbed, stcExtract } from '../../src/information-theory/steganography/stc-matrix.js';
+import { packFramedPayload, unpackFramedPayload, selectBucketSize } from '../../src/information-theory/steganography/opaque-container.js';
+
 
 describe('Format v4 Wire Format Conformance: CRC-32 Standard', () => {
     it('matches IEEE CRC-32 standard check values', () => {

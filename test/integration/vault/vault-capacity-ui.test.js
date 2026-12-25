@@ -1,6 +1,5 @@
 import { describe, it, expect } from '../../utils/test-runner.js';
 import { VaultUI } from '../../../app/components/vault/vault-ui.js';
-import { createMockJpeg } from '../../utils/jpeg-fixtures.js';
 
 // Mock DOM environment for Node.js
 if (typeof document === 'undefined') {

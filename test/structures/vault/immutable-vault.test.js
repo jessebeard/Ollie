@@ -99,13 +99,13 @@ describe('PasswordVault (Property-Based Tests)', () => {
     it('Property: Rejection of Operations when Locked', async () => {
         const vault = new PasswordVault(); // Default is locked
 
-        const [v1, err1] = await vault.addEntry({ title: 'Test' });
+        const [, err1] = await vault.addEntry({ title: 'Test' });
         expect(err1 !== null).toBe(true);
 
-        const [v2, err2] = await vault.updateEntry('some-id', { title: 'New' });
+        const [, err2] = await vault.updateEntry('some-id', { title: 'New' });
         expect(err2 !== null).toBe(true);
 
-        const [pJson, pErr] = await vault.getPlaintextJSON();
+        const [, pErr] = await vault.getPlaintextJSON();
         expect(pErr !== null).toBe(true);
     });
 

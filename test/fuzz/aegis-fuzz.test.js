@@ -1,7 +1,7 @@
 import { describe, it, expect } from '../utils/test-runner.js';
 import { buildBootstrapHeader, parseBootstrapHeader, encodePayloadBits, decodePayload } from '../../src/information-theory/steganography/aegis-framing.js';
-import { encodeTurbo, decodeTurbo, turboCodedLength } from '../../src/information-theory/steganography/aegis-turbo.js';
-import { encodePolar, decodePolarCA_SCL8 } from '../../src/information-theory/steganography/aegis-polar.js';
+import { decodeTurbo } from '../../src/information-theory/steganography/aegis-turbo.js';
+import { decodePolarCA_SCL8 } from '../../src/information-theory/steganography/aegis-polar.js';
 import { decodeAegisGrid } from '../../src/information-theory/steganography/aegis-decoder.js';
 import { embedAegisGrid } from '../../src/information-theory/steganography/aegis-encoder.js';
 import { Q_OUT_92_LUMA } from '../../src/algebraic/discrete-cosine/aegis-constants.js';

@@ -3,7 +3,7 @@ import { SecureEntry } from '../../src/structures/vault/secure-record.js';
 import { PasswordVault } from '../../src/structures/vault/immutable-vault.js';
 import { generateSalt } from '../../src/information-theory/cryptography/crypto-provider.js';
 import { deriveArgon2id } from '../../src/vendor/argon2/index.js';
-import { Encryption } from '../../src/information-theory/cryptography/aes-gcm.js';
+
 
 const PASSWORD = 'wave-d-test-password';
 

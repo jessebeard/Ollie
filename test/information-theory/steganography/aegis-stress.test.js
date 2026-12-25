@@ -10,7 +10,7 @@ import {
     normalizeCarrierGeometry, rgbToYcbcr420, buildLumaGrid, buildChromaGrids, emitAegisJpeg
 } from '../../../src/information-theory/steganography/aegis-stage0.js';
 import { applyBpoa, quantizeBlockNearestEven } from '../../../src/algebraic/discrete-cosine/aegis-dct-bpoa.js';
-import { Q_OUT_92_LUMA, Q_FLOOR_QF66_RASTER, ZIGZAG_TO_RASTER } from '../../../src/algebraic/discrete-cosine/aegis-constants.js';
+import { Q_OUT_92_LUMA } from '../../../src/algebraic/discrete-cosine/aegis-constants.js';
 import { deriveAegisBootstrapKey, deriveAegisPayloadKeys } from '../../../src/information-theory/cryptography/aegis-key-schedule.js';
 import { buildAegisTuples } from '../../../src/information-theory/steganography/aegis-tuples.js';
 import { turboCodedLength } from '../../../src/information-theory/steganography/aegis-turbo.js';
@@ -190,7 +190,7 @@ describe('AEGIS unseen non-IJG DQT matrix (LONG)', () => {
         const plainF = new Uint8Array(2200);
         for (let i = 0; i < plainF.length; i++) plainF[i] = (i * 31 + 7) & 0xff;
         const [stegoF] = await AegisEngine.encode(synthesize(1600, 1200, 99), 1600, 1200, plainF, KEY, 0);
-        for (const [label, table] of [['flat-social', unseenFlatSocial()], ['asymmetric-HV', unseenAsymmetric()]]) {
+        for (const [, table] of [['flat-social', unseenFlatSocial()], ['asymmetric-HV', unseenAsymmetric()]]) {
             const [dec, err] = await AegisEngine.decode(pillow(stegoF, 50, '4:2:0', table), KEY);
             expect(err).toBe(null);
             expect(Array.from(dec)).toEqual(Array.from(plainF));
@@ -301,7 +301,7 @@ describe('AEGIS progressive & alternative subsampling inputs', () => {
             ['4:4:4', pillow(stego, 80, '4:4:4')],
             ['4:2:2', pillow(stego, 80, '4:2:2')]
         ];
-        for (const [label, jpeg] of variants) {
+        for (const [, jpeg] of variants) {
             let dec, err;
             try {
                 [dec, err] = await AegisEngine.decode(jpeg, KEY);

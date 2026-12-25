@@ -38,19 +38,6 @@ function solidRgba(width, height, r, g, b) {
     return data;
 }
 
-function gradientRgba(width, height) {
-    const data = new Uint8ClampedArray(width * height * 4);
-    for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-            const idx = (y * width + x) * 4;
-            data[idx] = (x * 255) / (width - 1);
-            data[idx + 1] = (y * 255) / (height - 1);
-            data[idx + 2] = 128;
-            data[idx + 3] = 255;
-        }
-    }
-    return data;
-}
 
 describe('AEGIS Stage 0 — geometry clamping (spec §5 Stage 0)', () => {
     it('downscales proportionally when max(W,H) > 1600', () => {

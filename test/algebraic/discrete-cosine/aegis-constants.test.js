@@ -11,7 +11,6 @@ import {
     BOOT_L,
     GAMMA_BOOT,
     deltaBoot,
-    generateIjgTable,
     generateIjgTableAtScale
 } from '../../../src/algebraic/discrete-cosine/aegis-constants.js';
 

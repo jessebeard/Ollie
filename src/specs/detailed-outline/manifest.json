@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-25T04:40:35.429Z",
-  "commit": "b0f406f",
+  "generatedAt": "2026-12-25T07:26:07.093Z",
+  "commit": "2f1b4e5",
   "policy": {
     "targetLoc": 700,
     "maxLoc": 1000,
@@ -16,7 +16,7 @@
     "files": 111,
     "readableFiles": 109,
     "summaryOnly": 2,
-    "loc": 20971,
+    "loc": 20959,
     "exports": 382,
     "batches": 30
   },
@@ -660,7 +660,7 @@
     {
       "id": "batch-15",
       "layer": "information-theory",
-      "loc": 775,
+      "loc": 764,
       "files": [
         {
           "relPath": "src/information-theory/steganography/aegis-stage0.js",
@@ -679,7 +679,7 @@
         },
         {
           "relPath": "src/information-theory/steganography/aegis-turbo.js",
-          "loc": 377,
+          "loc": 366,
           "exports": [
             "TURBO_ITERATIONS",
             "TURBO_TAIL_STEPS",
@@ -690,7 +690,7 @@
             "turboCodedLength"
           ],
           "isBarrel": false,
-          "sha256": "1b1029bade68ea9470f5eff1bbbf83daba4e4b1041ec954576d44a6822e5d5cc"
+          "sha256": "8dc8f556548794fa9655ec13fcd8f59a2143b3e1d3f457237564359600e2dce6"
         }
       ]
     },
@@ -1058,7 +1058,7 @@
     {
       "id": "batch-22",
       "layer": "information-theory",
-      "loc": 242,
+      "loc": 241,
       "files": [
         {
           "relPath": "src/information-theory/steganography/carrier-salt.js",
@@ -1072,12 +1072,12 @@
         },
         {
           "relPath": "src/information-theory/steganography/aegis-engine.js",
-          "loc": 77,
+          "loc": 76,
           "exports": [
             "AegisEngine"
           ],
           "isBarrel": false,
-          "sha256": "75041864f2dc7693800d45d408f70f728dc2ee0409276af95f026b8bac95eb3f"
+          "sha256": "c2efb2cf3cdfa4905bddeb7a0aad0013d150ed8e1ccb352f42894999d2b88c79"
         },
         {
           "relPath": "src/information-theory/secret-sharing/gf256.js",

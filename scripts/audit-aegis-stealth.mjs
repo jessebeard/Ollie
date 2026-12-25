@@ -25,7 +25,7 @@ import { buildAegisTuples, buildBootReservation } from '../src/information-theor
 import { deriveAegisBootstrapKey, deriveAegisPayloadKeys } from '../src/information-theory/cryptography/aegis-key-schedule.js';
 import { turboCodedLength } from '../src/information-theory/steganography/aegis-turbo.js';
 import { JpegDecoder } from '../src/codec/decoder.js';
-import { Q_OUT_92_LUMA, ZIGZAG_TO_RASTER } from '../src/algebraic/discrete-cosine/aegis-constants.js';
+import { ZIGZAG_TO_RASTER } from '../src/algebraic/discrete-cosine/aegis-constants.js';
 
 const KEY = new Uint8Array(32);
 for (let i = 0; i < 32; i++) KEY[i] = (i * 9 + 1) & 0xff;

@@ -70,7 +70,7 @@ describe('AEGIS Stage 2 — wavelet footprint (naive 2D reference)', () => {
         // Check only dyIdx/dxIdx >= 15 (offsets >= 0), where the 16-tap window
         // lies fully inside the plane, so mirror padding contributes nothing
         // and the direct-influence footprint must match exactly.
-        const blocksW = 8, blocksH = 8, W = 64, H = 64;
+        const blocksW = 8, blocksH = 8, W = 64;
         const targetBlock = 2 * blocksW + 2;
         const makeGrid = (coeffValue) => {
             const grid = new Float64Array(blocksW * blocksH * 64);
@@ -96,7 +96,7 @@ describe('AEGIS Stage 2 — wavelet footprint (naive 2D reference)', () => {
 
 describe('AEGIS Stage 2 — separable vs naive 2D 23x23 equivalence', () => {
     it('computeAegisCosts (separable) matches naive footprint dot product on a test block', () => {
-        const blocksW = 4, blocksH = 4, W = 32, H = 32;
+        const blocksW = 4, blocksH = 4, W = 32;
         const grid = new Float64Array(blocksW * blocksH * 64);
         for (let i = 0; i < grid.length; i++) grid[i] = ((i * 37) % 29) - 14; // deterministic texture
         const [out, err] = computeAegisCosts(grid, blocksW, blocksH, 1);

@@ -11,9 +11,9 @@
 
 const ITERATIONS = 8;
 const TAIL_STEPS = 3;
-const MASK64 = 0xFFFFFFFFFFFFFFFFn;
-const PRNG_MULTIPLIER = 2685821657736338717n;
-const PRNG_SEED_BASE = 0x9E3779B97F4A7C15n;
+
+
+
 
 const interleaverCache = new Map();
 
@@ -46,17 +46,6 @@ export function turboCodedLength(K, profileId) {
  * @param {bigint} seed - Initial state
  * @returns {() => bigint} Next-value function
  */
-function createXorshift64Star(seed) {
-    let state = seed & MASK64;
-    if (state === 0n) state = PRNG_SEED_BASE;
-    return () => {
-        state ^= state >> 12n;
-        state ^= (state << 25n) & MASK64;
-        state ^= state >> 27n;
-        state &= MASK64;
-        return (state * PRNG_MULTIPLIER) & MASK64;
-    };
-}
 
 /**
  * Pruned-QPP interleaver pi[0..K-1] (a bijection for every K >= 16).

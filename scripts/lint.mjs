@@ -13,6 +13,10 @@
  *     no-eval          eval() in src/ + app/
  *     no-new-function  new Function() in src/ + app/
  *     no-math-random   Math.random() in src/ + app/
+ *     unused-import    Import binding never referenced outside its
+ *                      declaration (property accesses do not count).
+ *     unused-function  Top-level non-exported function declaration
+ *                      never referenced outside its declaration.
  *     layer-boundary   Import-direction enforcement (see BOUNDARY_STRICT):
  *                      app/ + scripts/cli.mjs (Layer 3) import only
  *                      src/workflow/; src/workflow/ (Layer 2) never
@@ -326,8 +330,89 @@ export function lintSource(src, relPath) {
         }
     }
 
+    diagnostics.push(...unusedBindingDiagnostics(tokens, relPath));
     diagnostics.push(...boundaryDiagnostics(src, relPath));
     return diagnostics;
+}
+
+/**
+ * Unused-binding pass over the token stream: flags import bindings
+ * and top-level non-exported function declarations whose name never
+ * occurs outside their own declaration. Property accesses
+ * (`obj.name`) do not count as uses. Shadowing can mask a genuinely
+ * unused import (false negative — safe direction); exported
+ * functions are never flagged (externally visible).
+ *
+ * @param {Array<{type: string, value: string, line: number}>} tokens
+ * @param {string} relPath
+ * @returns {Array<{severity: string, rule: string, line: number, message: string}>}
+ */
+function unusedBindingDiagnostics(tokens, relPath) {
+    const importBindingIndices = new Set();
+    const bindings = []; // { name, line, rule, declIndex }
+    let depth = 0;
+    for (let i = 0; i < tokens.length; i++) {
+        const t = tokens[i];
+        if (t.type === 'punct' && t.value === '{') depth++;
+        else if (t.type === 'punct' && t.value === '}') depth--;
+        if (depth !== 0 || t.type !== 'ident') continue;
+        if (t.value === 'import' && tokens[i + 1]?.value !== '(' && tokens[i + 1]?.value !== '.') {
+            let j = i + 1;
+            let inBraces = false;
+            while (j < tokens.length && tokens[j].value !== ';' && tokens[j].type !== 'string') {
+                importBindingIndices.add(j);
+                if (tokens[j].value === '{') inBraces = true;
+                if (tokens[j].value === '}') inBraces = false;
+                if (tokens[j].type === 'ident' && tokens[j].value !== 'from' && tokens[j].value !== 'as') {
+                    const prev = tokens[j - 1];
+                    const next = tokens[j + 1];
+                    if (inBraces && (next?.value === ',' || next?.value === '}')) {
+                        bindings.push({ name: tokens[j].value, line: tokens[j].line, rule: 'unused-import', declIndex: j });
+                    }
+                    if (!inBraces && (next?.value === ',' || next?.value === 'from')) {
+                        const isNamespaceAlias = prev?.value === 'as' && tokens[j - 2]?.value === '*';
+                        const isDefault = prev?.value === 'import';
+                        if (isNamespaceAlias || isDefault) {
+                            bindings.push({ name: tokens[j].value, line: tokens[j].line, rule: 'unused-import', declIndex: j });
+                        }
+                    }
+                }
+                j++;
+            }
+            i = j;
+            continue;
+        }
+        if (t.value === 'function' && tokens[i - 1]?.value !== 'export' && tokens[i - 1]?.value !== 'async' && tokens[i - 1]?.value !== '(') {
+            const nameTok = tokens[i + 1];
+            // A preceding '(' marks a function expression (IIFE or
+            // callback literal), invoked by construction; skip those.
+            if (nameTok?.type === 'ident') {
+                bindings.push({ name: nameTok.value, line: nameTok.line, rule: 'unused-function', declIndex: i + 1 });
+            }
+        }
+    }
+    const diags = [];
+    for (const b of bindings) {
+        let uses = 0;
+        for (let k = 0; k < tokens.length; k++) {
+            if (k === b.declIndex || importBindingIndices.has(k)) continue;
+            const tk = tokens[k];
+            // Property access (obj.name) does not count; a spread
+            // argument (...name) does (the tokenizer emits '...' as
+            // three '.' tokens, so require a lone dot).
+            const isPropertyAccess = tokens[k - 1]?.value === '.' && tokens[k - 2]?.value !== '.';
+            if (tk.type === 'ident' && tk.value === b.name && !isPropertyAccess) uses++;
+        }
+        if (uses === 0) {
+            diags.push({
+                severity: 'error', rule: b.rule, line: b.line,
+                message: b.rule === 'unused-import'
+                    ? `Imported binding '${b.name}' is never used`
+                    : `Function '${b.name}' is declared but never called`
+            });
+        }
+    }
+    return diags;
 }
 
 function collectFiles(dir, out = []) {
