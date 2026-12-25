@@ -96,6 +96,7 @@ export const TEST_FILES = [
     "test/codec/decoder/defensive.test.js",
     "test/integration/roundtrip.test.js",
     "test/integration/steganography-roundtrip.test.js",
+    "test/integration/corpus-roundtrip.test.js",
     "test/scripts/auto_detection_roundtrip.test.js",
     "test/scripts/capacity_validation.test.js",
     "test/scripts/dev-server.test.js",
