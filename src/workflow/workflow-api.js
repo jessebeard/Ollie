@@ -26,7 +26,7 @@ import { importFromCsv } from '../structures/vault/csv-import.js';
 import { decodeQR } from '../codec/qr-decoder.js';
 import { FileScanner } from '../codec/file-scanner.js';
 import { CapacityScanner } from '../codec/capacity-scanner.js';
-import { codeFromOtpauthUri, normalizeTotpInput, buildOtpauthUri } from '../information-theory/cryptography/totp.js';
+import { codeFromOtpauthUri, normalizeTotpInput, buildOtpauthUri, parseOtpauthUri } from '../information-theory/cryptography/totp.js';
 import { logger } from '../utils/logger.js';
 
 function bytesEqual(a, b) {
@@ -49,7 +49,15 @@ export class Workflow {
 
     /** TOTP helpers re-exported from Layer 1. */
     get totp() {
-        return { codeFromOtpauthUri, normalizeTotpInput, buildOtpauthUri };
+        return { codeFromOtpauthUri, normalizeTotpInput, buildOtpauthUri, parseOtpauthUri };
+    }
+
+    /**
+     * Layer 1 vault format class, re-exported so Layer 3 callers
+     * (including the CLI) never import core modules directly.
+     */
+    get vaultFormat() {
+        return { PasswordVault };
     }
 
     /**
@@ -241,7 +249,7 @@ export class Workflow {
      *
      * @param {string} csvText
      * @param {string} password
-     * @returns {Promise<[Object|null, Error|null]>}
+     * @returns {Promise<[{vault: Object, format: string, skipped: Array}|null, Error|null]>}
      */
     async importCsv(csvText, password) {
         if (typeof csvText !== 'string' || csvText.length === 0) {
@@ -256,6 +264,6 @@ export class Workflow {
             vault = next;
         }
         if (vault.entries.length === 0) return [null, new Error('workflow: no entries imported from CSV')];
-        return [vault, null];
+        return [{ vault, format: result.format, skipped: result.skipped }, null];
     }
 }

@@ -1,35 +1,35 @@
+#!/usr/bin/env node
 /**
  * Ollie CLI - Headless vault operations over steganographic carriers.
  *
+ * Layer 3 caller: talks only to the Layer 2 `Workflow` API
+ * (`src/workflow/workflow-api.js`); Layer 1 codecs are reached
+ * exclusively through it.
+ *
  * Commands:
- *   node scripts/cli.mjs save   --fromExport seed.json --imagesDir dir --outDir dir --password pw
+ *   node scripts/cli.mjs save   --fromExport seed.json --imagesDir dir --outDir dir --password pw [--threshold k]
  *   node scripts/cli.mjs load   --imagesDir dir --password pw [--outExport out.json]
  *   node scripts/cli.mjs verify --imagesDir dir --password pw
  *   node scripts/cli.mjs import-csv --csv passwords.csv --password pw [--format auto] [--outExport out.json]
  */
 import fs from 'fs';
 import path from 'path';
-import { PasswordVault } from '../src/structures/vault/immutable-vault.js';
+import { Workflow } from '../src/workflow/workflow-api.js';
 
-function fileFromBytes(bytes, name) {
-    return {
-        name,
-        size: bytes.length,
-        arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteLength)
-    };
+const wf = new Workflow();
+const { PasswordVault } = wf.vaultFormat;
+
+function carrierFromFile(filePath) {
+    return { name: path.basename(filePath), data: new Uint8Array(fs.readFileSync(filePath)) };
 }
 
+/** @returns {Promise<[{name: string, data: Uint8Array}[]|null, Error|null]>} */
 async function readCarrierFiles(imagesDir) {
     const names = fs.readdirSync(imagesDir).filter(f => /\.(jpe?g)$/i.test(f));
     if (names.length === 0) {
         return [null, new Error(`No JPEG carriers found in ${imagesDir}`)];
     }
-    const files = [];
-    for (const name of names) {
-        const bytes = fs.readFileSync(path.join(imagesDir, name));
-        files.push(fileFromBytes(bytes, name));
-    }
-    return [files, null];
+    return [names.map((name) => carrierFromFile(path.join(imagesDir, name))), null];
 }
 
 function describeVault(vault) {
@@ -37,6 +37,15 @@ function describeVault(vault) {
         ? new Date(vault.metadata.modified).toISOString().replace('T', ' ').slice(0, 16) + ' UTC'
         : 'unknown';
     return `Rev ${vault.metadata.revision} · ${savedDate} · ${vault.entries.length} entries`;
+}
+
+/** @returns {Promise<[import('../src/structures/vault/immutable-vault.js').PasswordVault|null, Error|null]>} */
+async function loadVaultFromCarriers(imagesDir, password) {
+    const [carriers, carriersErr] = await readCarrierFiles(imagesDir);
+    if (carriersErr) return [null, carriersErr];
+    const [vaultBytes, importErr] = await wf.importVault({ mode: 'auto', carriers, password });
+    if (importErr || !vaultBytes) return [null, importErr || new Error('CLI: import failed')];
+    return PasswordVault.importEncrypted(new TextDecoder().decode(vaultBytes), password);
 }
 
 /**
@@ -48,12 +57,20 @@ export async function cliSave({ fromExport, imagesDir, outDir, password, thresho
         const [vault, importErr] = await PasswordVault.importEncrypted(envelope, password);
         if (importErr) return { error: importErr };
 
-        const [files, filesErr] = await readCarrierFiles(imagesDir);
-        if (filesErr) return { error: filesErr };
+        const [json, exportErr] = await vault.exportEncrypted(password);
+        if (exportErr) return { error: exportErr };
 
-        const saveOptions = threshold !== undefined ? { threshold } : {};
-        const [results, saveErr] = await vault.save(files, password, null, saveOptions);
-        if (saveErr) return { error: saveErr };
+        const [carriers, carriersErr] = await readCarrierFiles(imagesDir);
+        if (carriersErr) return { error: carriersErr };
+
+        const [results, saveErr] = await wf.exportVault({
+            mode: 'stc',
+            carriers,
+            password,
+            threshold,
+            vaultBytes: new TextEncoder().encode(json)
+        });
+        if (saveErr || !results) return { error: saveErr || new Error('CLI: export failed') };
 
         fs.mkdirSync(outDir, { recursive: true });
         for (const result of results) {
@@ -72,11 +89,8 @@ export async function cliSave({ fromExport, imagesDir, outDir, password, thresho
  */
 export async function cliLoad({ imagesDir, password, outExport }) {
     try {
-        const [files, filesErr] = await readCarrierFiles(imagesDir);
-        if (filesErr) return { error: filesErr };
-
-        const [vault, loadErr] = await PasswordVault.load(files, password);
-        if (loadErr) return { error: loadErr };
+        const [vault, loadErr] = await loadVaultFromCarriers(imagesDir, password);
+        if (loadErr || !vault) return { error: loadErr || new Error('CLI: load failed') };
 
         const [json, exportErr] = await vault.exportEncrypted(password);
         if (exportErr) return { error: exportErr };
@@ -99,26 +113,21 @@ export async function cliLoad({ imagesDir, password, outExport }) {
  */
 export async function cliTotp({ imagesDir, password, now = undefined }) {
     try {
-        const [files, filesErr] = await readCarrierFiles(imagesDir);
-        if (filesErr) return { error: filesErr };
-
-        const [vault, loadErr] = await PasswordVault.load(files, password);
-        if (loadErr) return { error: loadErr };
+        const [vault, loadErr] = await loadVaultFromCarriers(imagesDir, password);
+        if (loadErr || !vault) return { error: loadErr || new Error('CLI: load failed') };
 
         const [sessionKey] = await vault._getSessionKey();
         if (!sessionKey) return { error: new Error('Cannot derive session key') };
-
-        const { codeFromOtpauthUri, parseOtpauthUri } = await import('../src/information-theory/cryptography/totp.js');
 
         const codes = [];
         for (const entry of vault.entries) {
             const [plain, decErr] = await entry.decrypt(sessionKey);
             if (decErr || !plain.totp) continue;
 
-            const [code, genErr] = await codeFromOtpauthUri(plain.totp, { now });
+            const [code, genErr] = await wf.totp.codeFromOtpauthUri(plain.totp, { now });
             if (genErr || !code) continue;
 
-            const [params] = parseOtpauthUri(plain.totp);
+            const [params] = wf.totp.parseOtpauthUri(plain.totp);
             codes.push({ label: params.label || plain.title || entry.id, code });
         }
 
@@ -136,37 +145,23 @@ export async function cliTotp({ imagesDir, password, now = undefined }) {
  */
 export async function cliImportCsv({ csv, password, outExport, format }) {
     try {
-        const { importFromCsv } = await import('../src/structures/vault/csv-import.js');
         const text = fs.readFileSync(csv, 'utf8');
-        const [result, importErr] = await importFromCsv(text);
-        if (importErr) return { error: importErr };
-
-        if (format && format !== 'auto' && result.format !== format) {
-            return { error: new Error(`Detected format "${result.format}" does not match requested --format ${format}`) };
+        const [imported, importErr] = await wf.importCsv(text, password);
+        if (importErr || !imported) return { error: importErr || new Error('CLI: CSV import failed') };
+        const { vault, format: detectedFormat, skipped } = imported;
+        if (format && format !== 'auto' && detectedFormat !== format) {
+            return { error: new Error(`Detected format "${detectedFormat}" does not match requested --format ${format}`) };
         }
-
-        let vault = new PasswordVault([], null, true, password);
-        for (const entry of result.entries) {
-            const [next, addErr] = await vault.addEntry(entry);
-            if (addErr) return { error: addErr };
-            vault = next;
-        }
-        if (vault.entries.length === 0) {
-            return { error: new Error('No entries imported from CSV') };
-        }
-
         const [json, exportErr] = await vault.exportEncrypted(password);
         if (exportErr) return { error: exportErr };
-
         let outputPath = outExport;
         if (!outputPath) {
             outputPath = path.join(process.cwd(), 'ollie-imported.json');
         }
         fs.writeFileSync(outputPath, json);
-
         const summary =
             `${vault.entries.length} entr${vault.entries.length === 1 ? 'y' : 'ies'} imported from ${path.basename(csv)} ` +
-            `(format: ${result.format}${result.skipped.length ? `, skipped ${result.skipped.length} row(s)` : ''}) — ` +
+            `(format: ${detectedFormat}${skipped.length ? `, skipped ${skipped.length} row(s)` : ''}) — ` +
             `envelope written to ${outputPath}`;
         return { error: null, revision: vault.metadata.revision, entries: vault.entries.length, summary };
     } catch (e) {
@@ -179,11 +174,8 @@ export async function cliImportCsv({ csv, password, outExport, format }) {
  */
 export async function cliVerify({ imagesDir, password }) {
     try {
-        const [files, filesErr] = await readCarrierFiles(imagesDir);
-        if (filesErr) return { error: filesErr };
-
-        const [vault, loadErr] = await PasswordVault.load(files, password);
-        if (loadErr) return { error: loadErr };
+        const [vault, loadErr] = await loadVaultFromCarriers(imagesDir, password);
+        if (loadErr || !vault) return { error: loadErr || new Error('CLI: verify failed') };
 
         const summary = `OK — ${describeVault(vault)}`;
         return { error: null, revision: vault.metadata.revision, entries: vault.entries.length, summary };
@@ -192,14 +184,6 @@ export async function cliVerify({ imagesDir, password }) {
     }
 }
 
-/**
- * Parses CLI flag pairs into an options object. Flags without a following
- * value become `true`; a token starting with `--` is always treated as the
- * next flag, never as a value.
- *
- * @param {string[]} argv
- * @returns {Object<string, string|boolean>}
- */
 /**
  * Parses CLI flag pairs into an options object. Flags without a following
  * value become `true`; a token starting with `--` is always treated as the

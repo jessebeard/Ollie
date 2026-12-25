@@ -5,7 +5,7 @@ import { VaultView } from './components/vault-view.js';
 import { FileScanner } from '../../../src/codec/file-scanner.js';
 import { CapacityScanner } from '../../../src/codec/capacity-scanner.js';
 import { logger } from '../../../src/utils/logger.js';
-import { writeAllWithRollback } from '../../../src/utils/atomic-writer.js';
+import { writeAllWithRollback } from '../../../src/workflow/atomic-writer.js';
 import { codeFromOtpauthUri, normalizeTotpInput, buildOtpauthUri } from '../../../src/information-theory/cryptography/totp.js';
 import { decodeQR } from '../../../src/codec/qr-decoder.js';
 import { encodeBase32 } from '../../../src/utils/base32.js';
