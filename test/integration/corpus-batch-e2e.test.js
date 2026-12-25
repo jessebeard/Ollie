@@ -155,11 +155,16 @@ describe('Corpus BatchEmbedder E2E (generated corpus, Node only)', () => {
         expect(wrongResult).toBe(null);
         expect(wrongErr instanceof Error).toBe(true);
 
-        // Tampered carrier: flip a byte in the middle of the embedded JPEG.
+        // Tampered carrier: corrupt a wide band of bytes across the
+        // embedded JPEG. A single-byte flip can be repaired by the
+        // ECC layer (by design), so the tamper must exceed the
+        // correction capability to fail closed deterministically.
         const tampered = files.map((f, i) => {
             if (i !== 0) return f;
             const bytes = new Uint8Array(f._bytes);
-            bytes[Math.floor(bytes.length / 2)] ^= 0xFF;
+            const start = Math.floor(bytes.length * 0.25);
+            const end = Math.floor(bytes.length * 0.75);
+            for (let b = start; b < end; b += 7) bytes[b] ^= 0xFF;
             return new DiskFileFromBytes(bytes, f.name);
         });
         const [tamperedResult, tamperedErr] = await new BatchExtractor().extract(
