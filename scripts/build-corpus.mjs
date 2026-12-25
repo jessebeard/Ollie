@@ -159,6 +159,13 @@ async function download(url, dest) {
     }
     const res = await fetchWithBackoff(url);
     const buf = Buffer.from(await res.arrayBuffer());
+    // Validate-before-write: refuse anything that is not a JPEG
+    // (SOI marker) before it touches the filesystem. Full
+    // decodability/capacity validation still runs after the write
+    // in validateCorpusFile().
+    if (buf.length < 2 || buf[0] !== 0xFF || buf[1] !== 0xD8) {
+        throw new Error(`refusing to write non-JPEG response from ${url}`);
+    }
     writeFileAtomic(dest, buf);
     return buf;
 }
