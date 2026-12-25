@@ -38,6 +38,8 @@ async function decodeBlocks(relPath) {
 }
 
 describe('Corpus round-trip (Wikimedia CC0/public domain)', () => {
+    // CORPUS_FULL sweeps all 4 tiers (366 entries); default tier needs ~35s.
+    const corpusTimeout = process.env.CORPUS_FULL === '1' ? 900000 : 300000;
     it('embeds and extracts byte-exact payloads across every corpus category', async () => {
         const manifest = loadCorpus();
         if (!manifest) {
@@ -76,7 +78,8 @@ describe('Corpus round-trip (Wikimedia CC0/public domain)', () => {
             expect(capacity).toBe(entry.capacity);
             // Minimum usable bucket is 256 bytes + 68 bytes of wire overhead.
             if (capacity < 324) { skippedZeroCapacity++; continue; }
-            for (const fill of [0.25, 0.75]) {
+            // Full mode trades fill depth for breadth: all tiers at 0.75.
+            for (const fill of full ? [0.75] : [0.25, 0.75]) {
                 // Re-decode per fill: embedding mutates blocks in place.
                 const blocks = await decodeBlocks(entry.path);
                 const payload = deterministicPayload(Math.floor(capacity * fill), 0x5EED + tested);
@@ -96,5 +99,5 @@ describe('Corpus round-trip (Wikimedia CC0/public domain)', () => {
         }
         expect(categories.size).toBeGreaterThanOrEqual(7);
         expect(tested).toBeGreaterThanOrEqual(full ? 200 : 14);
-    }, { timeout: 300000 });
+    }, { timeout: corpusTimeout });
 });
