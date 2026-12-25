@@ -135,9 +135,11 @@ export function fileFacts(root, relPath) {
         abs,
         loc: text.split(/\r?\n/).length,
         exports: relPath.endsWith('.js') ? extractExports(text) : [],
-        // Hash raw bytes (not the decoded text) so the hash matches
-        // assemble.mjs's freshness check even for non-UTF-8 files.
-        sha256: crypto.createHash('sha256').update(buffer).digest('hex'),
+        // Hash line-ending-normalized content (CRLF -> LF) so the hash
+        // matches regardless of the checkout's autocrlf setting (Windows
+        // CRLF vs Linux LF). assemble.mjs's freshness check normalizes
+        // identically.
+        sha256: crypto.createHash('sha256').update(buffer.toString('utf8').replace(/\r\n/g, '\n'), 'utf8').digest('hex'),
     };
 }
 

@@ -2,7 +2,8 @@
  * Canonical Manifest of all Ollie test suites.
  * Used by both single-threaded and multithreaded test runners.
  */
-export const TEST_FILES = [
+// Fast suite (default): unit, integration, security. No corpus, no PBT.
+export const UNIT_FILES = [
     "test/algebraic/colorspace/rgb-to-ycbcr.test.js",
     "test/algebraic/mappings/blocks.test.js",
     "test/codec/encoder/headers.test.js",
@@ -97,8 +98,6 @@ export const TEST_FILES = [
     "test/codec/decoder/defensive.test.js",
     "test/integration/roundtrip.test.js",
     "test/integration/steganography-roundtrip.test.js",
-    "test/integration/corpus-roundtrip.test.js",
-    "test/integration/corpus-batch-e2e.test.js",
     "test/scripts/auto_detection_roundtrip.test.js",
     "test/scripts/lint.test.js",
     "test/scripts/capacity_validation.test.js",
@@ -155,6 +154,22 @@ export const TEST_FILES = [
     "test/ui-xss.test.js",
     "test/security/xss.test.js",
     "test/security/extension-threat-audit.test.js",
+    "test/information-theory/steganography/carrier-salt.test.js",
+    "test/information-theory/steganography/stego-payload-v41.test.js",
+    "test/information-theory/steganography/opaque-container-expansion.test.js",
+    "test/information-theory/secret-sharing/cauchy-ec-invariant.test.js",
+    "test/information-theory/steganography/histogram-balance.test.js",
+    "test/fuzz/stego-payload-fuzz.test.js",
+];
+
+// Corpus E2E suite: needs a generated corpus (npm run corpus:build).
+export const E2E_FILES = [
+    "test/integration/corpus-roundtrip.test.js",
+    "test/integration/corpus-batch-e2e.test.js",
+];
+
+// Long suite: all property-based tests. Manual/nightly only.
+export const LONG_FILES = [
     "test/pbt/algebraic.pbt.js",
     "test/pbt/corpus.pbt.js",
     "test/pbt/automata.pbt.js",
@@ -166,11 +181,8 @@ export const TEST_FILES = [
     "test/pbt/qr.pbt.js",
     "test/pbt/vault.pbt.js",
     "test/pbt/utils.pbt.js",
-    "test/information-theory/steganography/carrier-salt.test.js",
-    "test/information-theory/steganography/stego-payload-v41.test.js",
-    "test/information-theory/steganography/opaque-container-expansion.test.js",
-    "test/information-theory/secret-sharing/cauchy-ec-invariant.test.js",
-    "test/information-theory/steganography/histogram-balance.test.js",
     "test/pbt/stego-payload-v41.pbt.js",
-    "test/fuzz/stego-payload-fuzz.test.js",
 ];
+
+// All files, in suite order (unit, e2e, long).
+export const TEST_FILES = [...UNIT_FILES, ...E2E_FILES, ...LONG_FILES];

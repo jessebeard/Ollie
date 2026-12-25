@@ -5,7 +5,7 @@
   "type": "module",
   "main": "bundle.js",
   "scripts": {
-    "test": "node test/runner.js",
+    "test": "node test/runner.js --suite=unit",
     "serve": "node scripts/dev-server.js",
     "lint": "node scripts/lint.mjs",
     "typecheck": "tsc -p tsconfig.json",
@@ -18,7 +18,10 @@
     "outline:check": "node scripts/outline/assemble.mjs check",
     "outline:check:ci": "node scripts/outline/assemble.mjs check-ci",
     "corpus:build": "node scripts/build-corpus.mjs",
-    "corpus:curate": "node scripts/build-corpus.mjs --curate"
+    "corpus:curate": "node scripts/build-corpus.mjs --curate",
+    "test:e2e": "node test/runner.js --suite=e2e",
+    "test:long": "node test/runner.js --suite=long",
+    "test:all": "node test/runner.js --suite=all"
   },
   "engines": {
     "node": ">=22"
