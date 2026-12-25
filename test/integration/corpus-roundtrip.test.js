@@ -40,17 +40,28 @@ async function decodeBlocks(relPath) {
 describe('Corpus round-trip (Wikimedia CC0/public domain)', () => {
     it('embeds and extracts byte-exact payloads across every corpus category', async () => {
         const manifest = loadCorpus();
-        expect(manifest).not.toBe(null);
+        if (!manifest) {
+            // The corpus is generated, not committed (test/fixtures/corpus/
+            // is gitignored). Skip visibly instead of failing fresh clones.
+            console.warn('Corpus not built — run `node scripts/build-corpus.mjs` to generate it. Skipping corpus round-trip.');
+            return;
+        }
         expect(manifest.entries.length).toBeGreaterThan(20);
 
-        // Default: the 1024px tier across all categories (fast enough for
-        // the default suite). CORPUS_FULL=1 runs every tier.
+        // Default: first 3 entries per category at 1024px (fast enough for
+        // the default suite). CORPUS_FULL=1 runs every tier and every entry.
         const full = process.env.CORPUS_FULL === '1';
+        const perCategory = new Map();
         const categories = new Set();
         let tested = 0;
         let skippedZeroCapacity = 0;
         for (const entry of manifest.entries) {
-            if (!full && !entry.path.includes('-1024px.')) continue;
+            if (!full) {
+                if (!entry.path.includes('-1024px.')) continue;
+                const seen = perCategory.get(entry.category) || 0;
+                if (seen >= 3) continue;
+                perCategory.set(entry.category, seen + 1);
+            }
             categories.add(entry.category);
             if (entry.capacity === 0) {
                 // Flat tiny images legitimately report zero capacity; the
@@ -84,6 +95,6 @@ describe('Corpus round-trip (Wikimedia CC0/public domain)', () => {
             }
         }
         expect(categories.size).toBeGreaterThanOrEqual(7);
-        expect(tested).toBeGreaterThanOrEqual(full ? 40 : 14);
+        expect(tested).toBeGreaterThanOrEqual(full ? 200 : 14);
     }, { timeout: 300000 });
 });
