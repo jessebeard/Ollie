@@ -150,6 +150,13 @@ function thumbUrlAtWidth(title, width) {
 }
 
 async function download(url, dest) {
+    // Single trusted host: every URL is built by thumbUrlAtWidth()
+    // from a hardcoded Wikimedia template. Refuse anything else so
+    // a future refactor cannot silently widen the fetch surface.
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:' || parsed.hostname !== 'commons.wikimedia.org') {
+        throw new Error(`refusing to download from untrusted host: ${parsed.hostname}`);
+    }
     const res = await fetchWithBackoff(url);
     const buf = Buffer.from(await res.arrayBuffer());
     writeFileAtomic(dest, buf);
