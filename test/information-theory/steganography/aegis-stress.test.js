@@ -118,7 +118,9 @@ describe('AEGIS multi-seed Pillow stress sweep (LONG)', () => {
             for (let i = 0; i < plain.length; i++) plain[i] = (i * 31 + seed * 13 + 7) & 0xff;
             const salt = new Uint8Array(16);
             for (let i = 0; i < 16; i++) salt[i] = (seed * 7 + i * 3 + 1) & 0xff;
-            const [stego] = await AegisEngine.encode(synthesize(1600, 1200, 20260823 + seed), 1600, 1200, plain, KEY, 0, { carrierSalt: salt });
+            // Pinned slotId per seed: the sweep is deterministic
+            // (a CSPRNG slot draw made runs flaky under parallel load).
+            const [stego] = await AegisEngine.encode(synthesize(1600, 1200, 20260823 + seed), 1600, 1200, plain, KEY, 0, { carrierSalt: salt, slotId: seed % 16 });
             const [d60, e60] = await AegisEngine.decode(pillow(stego, 60), KEY);
             if (!e60 && d60 && Array.from(d60).every((v, i) => v === plain[i])) pass60++;
             else console.log(`  FORTRESS QF60 seed ${seed} FAIL: ${e60 && e60.message}`);
@@ -137,7 +139,7 @@ describe('AEGIS multi-seed Pillow stress sweep (LONG)', () => {
             for (let i = 0; i < plain.length; i++) plain[i] = (i * 29 + seed * 11 + 3) & 0xff;
             const salt = new Uint8Array(16);
             for (let i = 0; i < 16; i++) salt[i] = (seed * 5 + i * 7 + 2) & 0xff;
-            const [stego] = await AegisEngine.encode(synthesize(1600, 1200, 777001 + seed), 1600, 1200, plain, KEY, 1, { carrierSalt: salt });
+            const [stego] = await AegisEngine.encode(synthesize(1600, 1200, 777001 + seed), 1600, 1200, plain, KEY, 1, { carrierSalt: salt, slotId: seed % 16 });
             const [dec, err] = await AegisEngine.decode(pillow(stego, 66), KEY);
             if (!err && dec && Array.from(dec).every((v, i) => v === plain[i])) pass++;
             else console.log(`  VAULT QF66 seed ${seed} FAIL: ${err && err.message}`);

@@ -199,21 +199,23 @@ export class HygieneStore {
      * (never stored). Facts only — no scores or grades.
      *
      * @param {number} [now] - ms since epoch; defaults to Date.now()
-     * @returns {{records: Array, exports: Array, verifications: Array, drills: Array, ages: {lastExportAgeMs: number|null, lastVerifiedAgeMs: number|null}}}
+     * @returns {Readonly<{records: ReadonlyArray<Readonly<{id: string, facts: Readonly<Object>, recordedAt: number}>>, exports: ReadonlyArray<Readonly<Object>>, verifications: ReadonlyArray<Readonly<Object>>, drills: ReadonlyArray<Readonly<Object>>, ages: Readonly<{lastExportAgeMs: number|null, lastVerifiedAgeMs: number|null}>}>}
      */
     getHygieneSnapshot(now = Date.now()) {
         const lastExport = this._exports[this._exports.length - 1];
         const lastVerification = this._verifications[this._verifications.length - 1];
-        return {
-            records: Array.from(this._records.values()).map((r) => ({ id: r.id, facts: { ...r.facts }, recordedAt: r.recordedAt })),
-            exports: this._exports.map((e) => ({ ...e })),
-            verifications: this._verifications.map((v) => ({ ...v })),
-            drills: this._drills.map((d) => ({ ...d })),
-            ages: {
+        // Snapshots are immutable data (Rule 6/13): frozen copies, so
+        // callers cannot mutate store state through a snapshot.
+        return Object.freeze({
+            records: Object.freeze(Array.from(this._records.values()).map((r) => Object.freeze({ id: r.id, facts: Object.freeze({ ...r.facts }), recordedAt: r.recordedAt }))),
+            exports: Object.freeze(this._exports.map((e) => Object.freeze({ ...e }))),
+            verifications: Object.freeze(this._verifications.map((v) => Object.freeze({ ...v }))),
+            drills: Object.freeze(this._drills.map((d) => Object.freeze({ ...d }))),
+            ages: Object.freeze({
                 lastExportAgeMs: lastExport ? now - lastExport.at : null,
                 lastVerifiedAgeMs: lastVerification ? now - lastVerification.at : null
-            }
-        };
+            })
+        });
     }
 
     /** Clears all facts and the event log (called when the session locks). */

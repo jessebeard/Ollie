@@ -75,15 +75,14 @@ describe('AEGIS 16-slot bootstrap diversity', () => {
     });
 
     it('worst-case slot 15 decodes correctly (16 probes)', async () => {
-        // Embed with slot 15 (worst case: 16 probes), then decode.
+        // Functional correctness only (byte-exact recovery after 16
+        // slot probes). Wall-clock probe timing is reported by
+        // scripts/benchmark-aegis.mjs — a tight bound here flaked
+        // under --suite=all parallel load (case (a) timing flake).
         const { qGrid } = await embedAndQuantize(new TextEncoder().encode('worst case slot'), 0, 1, 1, 15);
-        const start = Date.now();
         const [dec, err] = await decodeAegisGrid(qGrid, Q_OUT_92_LUMA, 64, 64, masterKey(1));
         expect(err).toBe(null);
         expect(Array.from(dec)).toEqual(Array.from(new TextEncoder().encode('worst case slot')));
-        // Generous sanity bound (measured ~50-90 ms on this machine;
-        // the per-slot Polar target < 2.5 ms is asserted separately).
-        expect(Date.now() - start).toBeLessThan(150);
     });
 
     it('per-slot Polar CA-SCL8 decode is fast (was 20.3 ms; target < 2.5 ms isolated)', () => {

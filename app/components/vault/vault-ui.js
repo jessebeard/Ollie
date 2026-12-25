@@ -17,6 +17,11 @@ export class VaultUI {
         return this._wf;
     }
 
+    /** Layer 2 vault session (shares the workflow's hygiene store). */
+    get session() {
+        return this.wf.session;
+    }
+
     constructor() {
         this.vault = new this.wf.vaultFormat.PasswordVault();
         this.events = new EventBus();
@@ -283,6 +288,7 @@ export class VaultUI {
             }
 
             this.vault = newVault;
+            this.session.unlock(newVault, password);
             const gateOk = await this.enforceTotpGate();
             if (!gateOk) {
                 this.vault = null;
@@ -316,13 +322,8 @@ export class VaultUI {
     }
 
     async generateTempTotp() {
-        const [cryptoObj] = this.wf.crypto.getCrypto();
-        const secretBytes = new Uint8Array(20);
-        cryptoObj.getRandomValues(secretBytes);
-        const secret = this.wf.encoding.encodeBase32(secretBytes);
-        const [uri, uriErr] = this.wf.totp.buildOtpauthUri({ label: 'Ollie Vault', secret });
-        if (uriErr) return [null, uriErr];
-        return [{ secret, uri }, null];
+        // Secret generation stays behind the Layer 2 boundary.
+        return this.wf.generateTempTotp();
     }
 
     async createVault() {
@@ -348,6 +349,7 @@ export class VaultUI {
             }
 
             this.vault = new this.wf.vaultFormat.PasswordVault([], metadata, true, result.password);
+            this.session.unlock(this.vault, result.password);
 
             this.updateUI();
             this._notify('New vault initialized!', 'success');
@@ -369,6 +371,7 @@ export class VaultUI {
             }
 
             this.vault = new this.wf.vaultFormat.PasswordVault([], null, true, pass1);
+            this.session.unlock(this.vault, pass1);
 
             await this.enrollTotpGateFlow();
 
@@ -443,6 +446,7 @@ export class VaultUI {
 
     lockVault() {
         if (!this.vault) return;
+        this.session.lock(); // clears Layer 2 hygiene facts on lock
         this.vault = this.vault.lock();
         if (this.view) this.view.clearSelection();
         this.setMascotState('static');
@@ -552,14 +556,12 @@ export class VaultUI {
         if (!currentSecure) return;
 
         this.showLoading(true, 'Decrypting...');
-        const [sessionKey, kErr] = await this.vault._getSessionKey();
-        if (kErr) {
+        const [decrypted, decErr] = await this.wf.decryptEntry(this.vault, currentSecure);
+        if (decErr) {
             this.showLoading(false);
             this.modals.showAlert('Error', 'Vault lock error', 'error');
             return;
         }
-
-        const [decrypted, decErr] = await currentSecure.decrypt(sessionKey);
         this.showLoading(false);
         if (decErr) {
             this.modals.showAlert('Error', 'Failed to decrypt entry', 'error');
@@ -792,13 +794,7 @@ export class VaultUI {
         const entry = this.vault.entries.find(e => e.id === id);
         if (!entry) return;
 
-        const [sessionKey, kErr] = await this.vault._getSessionKey();
-        if (kErr || !sessionKey) {
-            this.modals.showAlert('Error', 'Cannot copy: vault key error', 'error');
-            return;
-        }
-
-        const [decrypted, decErr] = await entry.decrypt(sessionKey);
+        const [decrypted, decErr] = await this.wf.decryptEntry(this.vault, entry);
         if (decErr || !decrypted) {
             this.modals.showAlert('Error', 'Cannot copy: failed to decrypt entry', 'error');
             return;
@@ -1107,20 +1103,13 @@ export class VaultUI {
         this.stopTotpRefresh();
         if (!this.vault || !this.vault.isUnlocked) return;
 
-        const [sessionKey, , keyErr] = await this.vault._getSessionKey();
-        if (keyErr) {
-            this.wf.logger.warn(`TOTP display skipped: session key unavailable (${keyErr.message})`);
-            return;
-        }
-        if (!sessionKey) return;
-
         this._totpEntries = [];
         for (const entry of entries) {
             if (!entry.decrypt) continue;
-            const [plain, decErr] = await entry.decrypt(sessionKey);
+            const [plain, decErr] = await this.wf.decryptEntry(this.vault, entry);
             if (decErr || !plain || !plain.totp) continue;
 
-            const [code, codeErr] = await this.wf.totp.codeFromOtpauthUri(plain.totp);
+            const [code, codeErr] = await this.wf.totpCode(plain.totp);
             if (codeErr || !code) {
                 this.wf.logger.warn(`TOTP for entry ${entry.id}: ${codeErr ? codeErr.message : 'no code generated'}`);
                 continue;
@@ -1168,7 +1157,7 @@ export class VaultUI {
             const slot = document.querySelector(`[data-entry-id="${record.id}"] .totp-slot`);
             if (!slot || typeof slot.querySelector !== 'function') continue;
 
-            const [code, codeErr] = await this.wf.totp.codeFromOtpauthUri(record.uri, { now: nowSeconds });
+            const [code, codeErr] = await this.wf.totpCode(record.uri, { now: nowSeconds });
             if (codeErr || !code) {
                 this.wf.logger.warn(`TOTP refresh failed for entry ${record.id}: ${codeErr ? codeErr.message : 'empty code'}`);
                 continue;
@@ -1369,10 +1358,7 @@ export class VaultUI {
         const secureEntry = this.vault.entries.find(e => e.id === id);
         if (!secureEntry) return;
 
-        const [sessionKey, , kErr] = await this.vault._getSessionKey();
-        if (kErr || !sessionKey) return;
-
-        const [decrypted, decErr] = await secureEntry.decrypt(sessionKey);
+        const [decrypted, decErr] = await this.wf.decryptEntry(this.vault, secureEntry);
         if (decErr || !decrypted) return;
 
         // In 'card' or 'both' mode: populate card's expanded notes and metadata
@@ -1577,7 +1563,7 @@ export class VaultUI {
         const countdown = detailPane.querySelector('.detail-totp-countdown');
         if (!codeBtn) return;
 
-        const [code, err] = await this.wf.totp.codeFromOtpauthUri(uri);
+        const [code, err] = await this.wf.totpCode(uri);
         if (!err && code) {
             const formatted = `${code.slice(0, 3)} ${code.slice(3)}`;
             codeBtn.textContent = formatted;
@@ -1704,11 +1690,9 @@ export class VaultUI {
         if (!this.vault || !this.vault.isUnlocked) return;
         const entry = this.vault.entries.find(e => e.id === id);
         if (!entry) return;
-        const [sessionKey] = await this.vault._getSessionKey();
-        if (!sessionKey) return;
-        const [decrypted] = await entry.decrypt(sessionKey);
+        const [decrypted] = await this.wf.decryptEntry(this.vault, entry);
         if (!decrypted || !decrypted.totp) return;
-        const [code] = await this.wf.totp.codeFromOtpauthUri(decrypted.totp);
+        const [code] = await this.wf.totpCode(decrypted.totp);
         if (code) {
             this.copyToClipboardWithAutoClear(code, 'TOTP code');
         }

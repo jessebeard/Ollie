@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-21T04:03:28.967Z",
-  "commit": "ad9bd29",
+  "generatedAt": "2026-12-24T23:30:40.254Z",
+  "commit": "b714882",
   "policy": {
     "targetLoc": 700,
     "maxLoc": 1000,
@@ -13,12 +13,12 @@
   },
   "root": ".",
   "summary": {
-    "files": 84,
-    "readableFiles": 82,
+    "files": 111,
+    "readableFiles": 109,
     "summaryOnly": 2,
-    "loc": 15891,
-    "exports": 283,
-    "batches": 23
+    "loc": 20971,
+    "exports": 382,
+    "batches": 30
   },
   "summaryOnly": [
     {
@@ -38,8 +38,24 @@
     {
       "id": "batch-01",
       "layer": "algebraic",
-      "loc": 934,
+      "loc": 943,
       "files": [
+        {
+          "relPath": "src/algebraic/discrete-cosine/aegis-dct-bpoa.js",
+          "loc": 275,
+          "exports": [
+            "applyBpoa",
+            "countSaturatedBlocks",
+            "dequantizeBlock",
+            "fdct8x8",
+            "idct8x8",
+            "quantizeBlockNearestEven",
+            "syncBlockQuantizationOnly",
+            "syncBlockSpatialRounding"
+          ],
+          "isBarrel": false,
+          "sha256": "3e49851a13e69ad1782acbedded40f58d21685410600b53d23ad1018cdba9634"
+        },
         {
           "relPath": "src/algebraic/discrete-cosine/inverse-dct-spec.js",
           "loc": 206,
@@ -63,6 +79,36 @@
           "sha256": "d9db21d394972fb3b41f16ee9537f6e45d65ae8c159de5b86ca4f8e2d7731a38"
         },
         {
+          "relPath": "src/algebraic/discrete-cosine/aegis-constants.js",
+          "loc": 160,
+          "exports": [
+            "AEGIS_PROFILES",
+            "BOOT_BLOCKS",
+            "BOOT_L",
+            "BOOT_TUPLES",
+            "ERR_AEAD_TAG_MISMATCH",
+            "ERR_CARRIER_TOO_SMALL",
+            "ERR_HEADER_AUTH_FAILED",
+            "GAMMA_BOOT",
+            "MIN_BLOCKS",
+            "Q_FLOOR_QF66_RASTER",
+            "Q_OUT_92_CHROMA",
+            "Q_OUT_92_LUMA",
+            "Q_SIM_60_LUMA",
+            "Q_SIM_64_LUMA",
+            "Q_SIM_66_LUMA",
+            "Q_SIM_68",
+            "Q_SIM_SOCIAL",
+            "ZIGZAG_TO_RASTER",
+            "deltaBoot",
+            "generateIjgTable",
+            "generateIjgTableAtScale",
+            "ijgScale"
+          ],
+          "isBarrel": false,
+          "sha256": "c3edcf89dc12c6357bca0c5760ed31182435a726ff5955e499c383e2d44a6027"
+        },
+        {
           "relPath": "src/algebraic/mappings/block-assembly.js",
           "loc": 128,
           "exports": [
@@ -73,7 +119,14 @@
           ],
           "isBarrel": false,
           "sha256": "43984ea978ce2a99a2686a6d85b872b43a61c223f0543dadbfd18eaa65528778"
-        },
+        }
+      ]
+    },
+    {
+      "id": "batch-02",
+      "layer": "algebraic",
+      "loc": 549,
+      "files": [
         {
           "relPath": "src/algebraic/mappings/upsampling.js",
           "loc": 120,
@@ -129,14 +182,7 @@
           ],
           "isBarrel": false,
           "sha256": "f01679b5b62b4869edc6315c24b5888bd624235a398579ff526cf0ae627e65d8"
-        }
-      ]
-    },
-    {
-      "id": "batch-02",
-      "layer": "algebraic",
-      "loc": 146,
-      "files": [
+        },
         {
           "relPath": "src/algebraic/quantization/inverse-quantization.js",
           "loc": 44,
@@ -166,7 +212,14 @@
           ],
           "isBarrel": false,
           "sha256": "2ec202e3ac88bfeaaed70a580395ebea80814e1ce781617aab9ffd4b35def9d2"
-        },
+        }
+      ]
+    },
+    {
+      "id": "batch-03",
+      "layer": "algebraic",
+      "loc": 23,
+      "files": [
         {
           "relPath": "src/algebraic/mappings/forward-zigzag.js",
           "loc": 23,
@@ -180,7 +233,7 @@
       ]
     },
     {
-      "id": "batch-03",
+      "id": "batch-04",
       "layer": "automata",
       "loc": 960,
       "files": [
@@ -270,7 +323,7 @@
       ]
     },
     {
-      "id": "batch-04",
+      "id": "batch-05",
       "layer": "automata",
       "loc": 426,
       "files": [
@@ -335,13 +388,13 @@
       ]
     },
     {
-      "id": "batch-05",
+      "id": "batch-06",
       "layer": "codec",
-      "loc": 978,
+      "loc": 984,
       "files": [
         {
           "relPath": "src/codec/qr-decoder.js",
-          "loc": 978,
+          "loc": 984,
           "exports": [
             "applyMaskInverse",
             "binarize",
@@ -356,12 +409,12 @@
             "readFormatInfo"
           ],
           "isBarrel": false,
-          "sha256": "e7a740e8292c95fd174596ec07f621ab1fd9072b9c690e8ed3b8cb36e44d2868"
+          "sha256": "09d27eae9253adea912a87e32202a6fb1825d633bbcaf4bee04039feb4f64010"
         }
       ]
     },
     {
-      "id": "batch-06",
+      "id": "batch-07",
       "layer": "codec",
       "loc": 827,
       "files": [
@@ -377,7 +430,7 @@
       ]
     },
     {
-      "id": "batch-07",
+      "id": "batch-08",
       "layer": "codec",
       "loc": 676,
       "files": [
@@ -393,7 +446,7 @@
       ]
     },
     {
-      "id": "batch-08",
+      "id": "batch-09",
       "layer": "codec",
       "loc": 924,
       "files": [
@@ -446,9 +499,9 @@
       ]
     },
     {
-      "id": "batch-09",
+      "id": "batch-10",
       "layer": "codec",
-      "loc": 245,
+      "loc": 262,
       "files": [
         {
           "relPath": "src/codec/capacity-scanner.js",
@@ -460,6 +513,15 @@
           "sha256": "80b16a0188952e7c2afc1c7c9e3d63a3e3a64abd96a3ac80fcf45916706b49a7"
         },
         {
+          "relPath": "src/codec/file-scanner.js",
+          "loc": 73,
+          "exports": [
+            "FileScanner"
+          ],
+          "isBarrel": false,
+          "sha256": "ee6d8f7eae74cc3af0fbeed5f330b91a68a74d3d904983619a82dbc7aba97aec"
+        },
+        {
           "relPath": "src/codec/transcoder.js",
           "loc": 63,
           "exports": [
@@ -467,20 +529,11 @@
           ],
           "isBarrel": false,
           "sha256": "004da0f7886ecb2115f32a9e4fa476c1aa397b367d25987ddd2e07834e49afa3"
-        },
-        {
-          "relPath": "src/codec/file-scanner.js",
-          "loc": 56,
-          "exports": [
-            "FileScanner"
-          ],
-          "isBarrel": false,
-          "sha256": "53051979ec5368967a82462b13b6c9e863d71562bded6351e4cc1c1d280b84c6"
         }
       ]
     },
     {
-      "id": "batch-10",
+      "id": "batch-11",
       "layer": "information-theory",
       "loc": 656,
       "files": [
@@ -518,7 +571,7 @@
       ]
     },
     {
-      "id": "batch-11",
+      "id": "batch-12",
       "layer": "information-theory",
       "loc": 982,
       "files": [
@@ -546,7 +599,40 @@
       ]
     },
     {
-      "id": "batch-12",
+      "id": "batch-13",
+      "layer": "information-theory",
+      "loc": 846,
+      "files": [
+        {
+          "relPath": "src/information-theory/steganography/aegis-encoder.js",
+          "loc": 434,
+          "exports": [
+            "embedAegisGrid"
+          ],
+          "isBarrel": false,
+          "sha256": "c12e77ffbd33b3497ef7a9b85c5b72359dc097d960e269a76449174ed86492e8"
+        },
+        {
+          "relPath": "src/information-theory/steganography/aegis-juniward-fast.js",
+          "loc": 412,
+          "exports": [
+            "AEGIS_SIGMA",
+            "DB8_HPDF",
+            "DB8_LPDF",
+            "FILTER_LEN",
+            "FOOTPRINT_EXTENT",
+            "buildDerivativeTables",
+            "buildWaveletFootprint",
+            "computeAegisCosts",
+            "computeWaveletPlanes"
+          ],
+          "isBarrel": false,
+          "sha256": "fddf0f41840c2791e46abdaade39bd8db6daf5d921c81a73c9998d3ced65b0c3"
+        }
+      ]
+    },
+    {
+      "id": "batch-14",
       "layer": "information-theory",
       "loc": 812,
       "files": [
@@ -572,9 +658,46 @@
       ]
     },
     {
-      "id": "batch-13",
+      "id": "batch-15",
       "layer": "information-theory",
-      "loc": 986,
+      "loc": 775,
+      "files": [
+        {
+          "relPath": "src/information-theory/steganography/aegis-stage0.js",
+          "loc": 398,
+          "exports": [
+            "buildChromaGrids",
+            "buildLumaGrid",
+            "decodeAegisJpeg",
+            "emitAegisJpeg",
+            "extractLumaGridFromCoefficients",
+            "normalizeCarrierGeometry",
+            "rgbToYcbcr420"
+          ],
+          "isBarrel": false,
+          "sha256": "0cd7b181b0ec41d27918da5d69598f0b833bd2f7300205e3e4b1c2ce3c1fa8a7"
+        },
+        {
+          "relPath": "src/information-theory/steganography/aegis-turbo.js",
+          "loc": 377,
+          "exports": [
+            "TURBO_ITERATIONS",
+            "TURBO_TAIL_STEPS",
+            "buildTurboInterleaver",
+            "decodeTurbo",
+            "encodeTurbo",
+            "maxStar",
+            "turboCodedLength"
+          ],
+          "isBarrel": false,
+          "sha256": "1b1029bade68ea9470f5eff1bbbf83daba4e4b1041ec954576d44a6822e5d5cc"
+        }
+      ]
+    },
+    {
+      "id": "batch-16",
+      "layer": "information-theory",
+      "loc": 680,
       "files": [
         {
           "relPath": "src/information-theory/steganography/stc-matrix.js",
@@ -594,6 +717,30 @@
           "isBarrel": false,
           "sha256": "b1ec8569319664a66d56dcd6321784a6b5239f3c2880385ad98ed9ea108dd28e"
         },
+        {
+          "relPath": "src/information-theory/cryptography/aegis-chacha.js",
+          "loc": 336,
+          "exports": [
+            "chacha20Block",
+            "chacha20Keystream",
+            "chacha20Poly1305Decrypt",
+            "chacha20Poly1305Encrypt",
+            "drbgDither",
+            "drbgSigns",
+            "drbgSignsAndDither",
+            "ensureSodiumReady",
+            "packDrbgNonce"
+          ],
+          "isBarrel": false,
+          "sha256": "a221a75a6da5de517873e8eeaf3ada89bad15139b9c91fe3dfee21b7a3024f90"
+        }
+      ]
+    },
+    {
+      "id": "batch-17",
+      "layer": "information-theory",
+      "loc": 948,
+      "files": [
         {
           "relPath": "src/information-theory/cryptography/totp.js",
           "loc": 325,
@@ -626,14 +773,7 @@
           ],
           "isBarrel": false,
           "sha256": "7a1a8270cd61056a945ab36838e0fd64e0d39d7e359a03e135cfd1953f8361d0"
-        }
-      ]
-    },
-    {
-      "id": "batch-14",
-      "layer": "information-theory",
-      "loc": 855,
-      "files": [
+        },
         {
           "relPath": "src/information-theory/steganography/juniward.js",
           "loc": 306,
@@ -645,7 +785,14 @@
           ],
           "isBarrel": false,
           "sha256": "afd660195ae796a9bb99adfc9e0097c98d9d51cbddf100cde88e56e3677a10e6"
-        },
+        }
+      ]
+    },
+    {
+      "id": "batch-18",
+      "layer": "information-theory",
+      "loc": 797,
+      "files": [
         {
           "relPath": "src/information-theory/steganography/opaque-container.js",
           "loc": 291,
@@ -680,13 +827,22 @@
           ],
           "isBarrel": false,
           "sha256": "49b207464107af819b15634c2061b8cf90df62bab18301c1db6afde6bafb9774"
+        },
+        {
+          "relPath": "src/information-theory/cryptography/feistel-permutation.js",
+          "loc": 248,
+          "exports": [
+            "createCycleWalkingFeistel"
+          ],
+          "isBarrel": false,
+          "sha256": "76ee9948c6fa46df81d7bb5723ecace3d6fa4c30aeb635f64827e62254c4dc32"
         }
       ]
     },
     {
-      "id": "batch-15",
+      "id": "batch-19",
       "layer": "information-theory",
-      "loc": 893,
+      "loc": 876,
       "files": [
         {
           "relPath": "src/information-theory/steganography/stego-payload.js",
@@ -710,15 +866,6 @@
           "sha256": "8c09d7106fda17404640c0f2cea860cbf4ee8bd0a2830ab129ef3d95dde6ca0b"
         },
         {
-          "relPath": "src/information-theory/cryptography/feistel-permutation.js",
-          "loc": 228,
-          "exports": [
-            "createCycleWalkingFeistel"
-          ],
-          "isBarrel": false,
-          "sha256": "aa79308503ebfc66ae859a44651ab312dcfde6e45203a49137e804558b6f5075"
-        },
-        {
           "relPath": "src/information-theory/error-correction/rs-interleaver.js",
           "loc": 217,
           "exports": [
@@ -737,14 +884,67 @@
           ],
           "isBarrel": false,
           "sha256": "e48147ad01b00b49cee83351547b4ab11fd2d23a1af46ba6dd164689c6b55417"
+        },
+        {
+          "relPath": "src/information-theory/steganography/aegis-polar.js",
+          "loc": 211,
+          "exports": [
+            "POLAR_K_TOT",
+            "POLAR_LIST_SIZE",
+            "POLAR_N",
+            "computePolarInfoPositions",
+            "decodePolarCA_SCL8",
+            "encodePolar"
+          ],
+          "isBarrel": false,
+          "sha256": "d77aa35416bf936ef743ba58ecc03b70e161961184746715cd5b2b1cd97d81c5"
         }
       ]
     },
     {
-      "id": "batch-16",
+      "id": "batch-20",
       "layer": "information-theory",
-      "loc": 898,
+      "loc": 880,
       "files": [
+        {
+          "relPath": "src/information-theory/steganography/aegis-polish.js",
+          "loc": 197,
+          "exports": [
+            "applyStage5Polish"
+          ],
+          "isBarrel": false,
+          "sha256": "dbec613efb0a4e6d8fc527c7261c5e0d2cbbcdf3df81f96bb1718c9375011594"
+        },
+        {
+          "relPath": "src/information-theory/steganography/aegis-decoder.js",
+          "loc": 191,
+          "exports": [
+            "decodeAegisGrid"
+          ],
+          "isBarrel": false,
+          "sha256": "bd6bc7480179341d9a4c94af1cf359dead85a9a0b09951dd6d9e945e354e0888"
+        },
+        {
+          "relPath": "src/information-theory/steganography/aegis-framing.js",
+          "loc": 170,
+          "exports": [
+            "buildBootstrapHeader",
+            "decodePayload",
+            "encodePayloadBits",
+            "parseBootstrapHeader"
+          ],
+          "isBarrel": false,
+          "sha256": "343b5e2fc7712f74fb584d841d657175d6dad20627fc7589a5c5872277328c1c"
+        },
+        {
+          "relPath": "src/information-theory/cryptography/aegis-feistel.js",
+          "loc": 161,
+          "exports": [
+            "createAegisFeistel"
+          ],
+          "isBarrel": false,
+          "sha256": "074b13a7170f22081b6241c943c153b25cf200bd2cc189c71598d06a78e62a1b"
+        },
         {
           "relPath": "src/information-theory/secret-sharing/css-envelope.js",
           "loc": 161,
@@ -755,7 +955,14 @@
           ],
           "isBarrel": false,
           "sha256": "30b12be689b699f1e77f49231a01fbc36ef7164bd2cb44f3231f81f69073409e"
-        },
+        }
+      ]
+    },
+    {
+      "id": "batch-21",
+      "layer": "information-theory",
+      "loc": 980,
+      "files": [
         {
           "relPath": "src/information-theory/secret-sharing/gf-shamir.js",
           "loc": 150,
@@ -780,6 +987,28 @@
           "sha256": "3a5152efffb1a73efce2b96c59259a28f97c63675198e90fd90e950948988899"
         },
         {
+          "relPath": "src/information-theory/steganography/aegis-tuples.js",
+          "loc": 143,
+          "exports": [
+            "buildAegisTuples",
+            "buildBootReservation",
+            "octantOf"
+          ],
+          "isBarrel": false,
+          "sha256": "6e2aab6160660e1ec62cee04090c18f66dbb9b79c9533f4ae3e906b208166173"
+        },
+        {
+          "relPath": "src/information-theory/cryptography/aegis-key-schedule.js",
+          "loc": 118,
+          "exports": [
+            "deriveAegisBootstrapKey",
+            "deriveAegisMasterKey",
+            "deriveAegisPayloadKeys"
+          ],
+          "isBarrel": false,
+          "sha256": "db5618fb5c8d1c229f4bc34f76e50d566b444617edd2381b83af0bf283c97a57"
+        },
+        {
           "relPath": "src/information-theory/steganography/chunk-manager.js",
           "loc": 112,
           "exports": [
@@ -787,6 +1016,18 @@
           ],
           "isBarrel": false,
           "sha256": "8968aa437a08b37634949a750953bec38eeea1018d2226f6dbc071c12586716e"
+        },
+        {
+          "relPath": "src/information-theory/steganography/aegis-lattice.js",
+          "loc": 110,
+          "exports": [
+            "computeLatticeLlr",
+            "latticeTarget",
+            "logSumExp",
+            "obliqueShift"
+          ],
+          "isBarrel": false,
+          "sha256": "34c8ab701997e2b958eae1b4bc51b12bcaf6f500ba64b07ac33fc608b4f61abc"
         },
         {
           "relPath": "src/information-theory/cryptography/crypto-provider.js",
@@ -811,7 +1052,14 @@
           ],
           "isBarrel": false,
           "sha256": "8d43c957859aa135fd36cb8da4cd1a578280fdeb87e5c620af8416bbebf04218"
-        },
+        }
+      ]
+    },
+    {
+      "id": "batch-22",
+      "layer": "information-theory",
+      "loc": 242,
+      "files": [
         {
           "relPath": "src/information-theory/steganography/carrier-salt.js",
           "loc": 81,
@@ -821,6 +1069,15 @@
           ],
           "isBarrel": false,
           "sha256": "ebfa9a322bea0c41e23851de5f5d89ced0307cc138f4147d2214d236977522d8"
+        },
+        {
+          "relPath": "src/information-theory/steganography/aegis-engine.js",
+          "loc": 77,
+          "exports": [
+            "AegisEngine"
+          ],
+          "isBarrel": false,
+          "sha256": "75041864f2dc7693800d45d408f70f728dc2ee0409276af95f026b8bac95eb3f"
         },
         {
           "relPath": "src/information-theory/secret-sharing/gf256.js",
@@ -833,14 +1090,7 @@
           ],
           "isBarrel": false,
           "sha256": "79601d23059bc0c819ce640c2e5d1e4ac51364b0bfdd1fe0e0d65e219b14ae81"
-        }
-      ]
-    },
-    {
-      "id": "batch-17",
-      "layer": "information-theory",
-      "loc": 37,
-      "files": [
+        },
         {
           "relPath": "src/information-theory/cryptography/kdf.worker.js",
           "loc": 21,
@@ -871,7 +1121,7 @@
       ]
     },
     {
-      "id": "batch-18",
+      "id": "batch-23",
       "layer": "structures",
       "loc": 980,
       "files": [
@@ -896,7 +1146,7 @@
       ]
     },
     {
-      "id": "batch-19",
+      "id": "batch-24",
       "layer": "structures",
       "loc": 562,
       "files": [
@@ -922,9 +1172,9 @@
       ]
     },
     {
-      "id": "batch-20",
+      "id": "batch-25",
       "layer": "utils",
-      "loc": 970,
+      "loc": 923,
       "files": [
         {
           "relPath": "src/utils/concurrency/worker-pool.js",
@@ -948,6 +1198,17 @@
           "sha256": "9a9f58684d1ef8fd8577d05e617900e42b3a34122ef2c874bcb7ebd805b8045a"
         },
         {
+          "relPath": "src/utils/aegis-math.js",
+          "loc": 128,
+          "exports": [
+            "crc16Sdlc",
+            "normalizeCappedWeights",
+            "roundNearestEven"
+          ],
+          "isBarrel": false,
+          "sha256": "229f469373bd6af57d81c370b9652028070b85bb32edbc3c68814ac8b514a9a1"
+        },
+        {
           "relPath": "src/utils/concurrency/worker-adapter.js",
           "loc": 103,
           "exports": [
@@ -966,7 +1227,14 @@
           ],
           "isBarrel": false,
           "sha256": "26eee62f5718a9d18deaf3e68deca4cec30eb70ba75e3f12ea13b30b1ae65d8d"
-        },
+        }
+      ]
+    },
+    {
+      "id": "batch-26",
+      "layer": "utils",
+      "loc": 488,
+      "files": [
         {
           "relPath": "src/utils/concurrency/worker-runtime.js",
           "loc": 93,
@@ -986,14 +1254,7 @@
           ],
           "isBarrel": false,
           "sha256": "e279712435c2cc00d0772c4e540273ffebe23845d8c8b0e50040c6ffba482774"
-        }
-      ]
-    },
-    {
-      "id": "batch-21",
-      "layer": "utils",
-      "loc": 404,
-      "files": [
+        },
         {
           "relPath": "src/utils/sha256-sync.js",
           "loc": 75,
@@ -1012,15 +1273,6 @@
           ],
           "isBarrel": false,
           "sha256": "32f818334280a80409deddf47149a2e07f8268894ae3be7b675f72c21074b056"
-        },
-        {
-          "relPath": "src/utils/atomic-writer.js",
-          "loc": 56,
-          "exports": [
-            "writeAllWithRollback"
-          ],
-          "isBarrel": false,
-          "sha256": "dbf7bf92a6c41a93eb1be4757137dff3b49087f1ffe63fe4246209cd46a6fafa"
         },
         {
           "relPath": "src/utils/base32.js",
@@ -1061,7 +1313,14 @@
           ],
           "isBarrel": false,
           "sha256": "1ad85b9bb2505d311eb072572f94f69eb1c4bf10194ecbf7e36146f464d891c0"
-        },
+        }
+      ]
+    },
+    {
+      "id": "batch-27",
+      "layer": "utils",
+      "loc": 72,
+      "files": [
         {
           "relPath": "src/utils/url-safety.js",
           "loc": 35,
@@ -1070,14 +1329,16 @@
           ],
           "isBarrel": false,
           "sha256": "a1895d45c46082879bc932298426ca28a7a0b9159ae1f8621d5f0eee8abf4ee7"
-        }
-      ]
-    },
-    {
-      "id": "batch-22",
-      "layer": "utils",
-      "loc": 18,
-      "files": [
+        },
+        {
+          "relPath": "src/utils/zeroize.js",
+          "loc": 19,
+          "exports": [
+            "zeroizeBytes"
+          ],
+          "isBarrel": false,
+          "sha256": "9392011ca693945dfe860c3520d7a4722924fb33ff7702e0f9476b57b745c913"
+        },
         {
           "relPath": "src/utils/escape-html.js",
           "loc": 18,
@@ -1090,9 +1351,80 @@
       ]
     },
     {
-      "id": "batch-23",
+      "id": "batch-28",
+      "layer": "workflow",
+      "loc": 991,
+      "files": [
+        {
+          "relPath": "src/workflow/workflow-api.js",
+          "loc": 357,
+          "exports": [
+            "Workflow"
+          ],
+          "isBarrel": false,
+          "sha256": "e95adc8fa859e44a03dd5a4f9359950d91d7823c96180ece79073d455ce57dfe"
+        },
+        {
+          "relPath": "src/workflow/transport/aegis-transport.js",
+          "loc": 263,
+          "exports": [
+            "AegisTransport",
+            "SHARE_PREFIX_LEN",
+            "decodeSharePayload",
+            "encodeSharePrefix"
+          ],
+          "isBarrel": true,
+          "sha256": "ae89ae5bff4d32143d537527c13fc9b1d47d89a4125073b6ebc5698f8c2115f7"
+        },
+        {
+          "relPath": "src/workflow/hygiene-store.js",
+          "loc": 230,
+          "exports": [
+            "HygieneStore"
+          ],
+          "isBarrel": false,
+          "sha256": "7fc5d3b6777d12b5263cf031fa1271a57d2a53864253909a17b4b90ddf119446"
+        },
+        {
+          "relPath": "src/workflow/transport/stc-batch-transport.js",
+          "loc": 141,
+          "exports": [
+            "StcBatchTransport"
+          ],
+          "isBarrel": false,
+          "sha256": "fa2fb382e3c9351dc000f426494f8449d00c020bfeb182fed5378d29e315a988"
+        }
+      ]
+    },
+    {
+      "id": "batch-29",
+      "layer": "workflow",
+      "loc": 143,
+      "files": [
+        {
+          "relPath": "src/workflow/vault-session.js",
+          "loc": 87,
+          "exports": [
+            "VaultSession"
+          ],
+          "isBarrel": false,
+          "sha256": "81b1e2b16b6bef697a0519fe3ea73a7720c8798a57a4521df9444cefb9eb64dd"
+        },
+        {
+          "relPath": "src/workflow/atomic-writer.js",
+          "loc": 56,
+          "exports": [
+            "writeAllWithRollback"
+          ],
+          "isBarrel": false,
+          "sha256": "dbf7bf92a6c41a93eb1be4757137dff3b49087f1ffe63fe4246209cd46a6fafa"
+        }
+      ]
+    },
+    {
+      "id": "batch-30",
       "layer": "vendor",
-      "loc": 722,
+      "loc": 764,
       "files": [
         {
           "relPath": "src/vendor/argon2/argon2id.js",
@@ -1130,6 +1462,34 @@
           ],
           "isBarrel": false,
           "sha256": "ecd1b44948e3f0e3c2f316403f17ccfcf9926576d731839304e3507e69350a44"
+        },
+        {
+          "relPath": "src/vendor/libsodium/VENDORED.md",
+          "loc": 32,
+          "exports": [],
+          "isBarrel": false,
+          "sha256": "06ebb5f1bf483b73994a703694ba087fe5765c77965071345a76c20527bd0366"
+        },
+        {
+          "relPath": "src/vendor/libsodium/libsodium-wrappers.d.mts",
+          "loc": 6,
+          "exports": [],
+          "isBarrel": false,
+          "sha256": "bd0e99e9f832a56d5a1ee13ee0f72e8c04e6d8fddc92a59b696f0171180d6347"
+        },
+        {
+          "relPath": "src/vendor/libsodium/libsodium-wrappers.mjs",
+          "loc": 2,
+          "exports": [],
+          "isBarrel": false,
+          "sha256": "bee2ca1f94ed0faa5ee23dbb7671704162ae67628329c03c2b19b12c95eb73e2"
+        },
+        {
+          "relPath": "src/vendor/libsodium/libsodium.mjs",
+          "loc": 2,
+          "exports": [],
+          "isBarrel": false,
+          "sha256": "a1a14dbec7859ddd1c8ed7749143653f06155d82e038e5106fbf2c2ea6942a6f"
         }
       ]
     }

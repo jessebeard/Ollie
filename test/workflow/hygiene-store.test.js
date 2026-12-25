@@ -50,6 +50,19 @@ describe('HygieneStore — factual, secret-free, in-memory', () => {
         expect(snap.exports.length).toBe(0);
     });
 
+    it('returns frozen, immutable snapshots', () => {
+        const store = new HygieneStore();
+        store.recordCredential('rec-1', { length: 12, reuseFlag: false, totpPresent: false });
+        store.recordExport({ mode: 'stc', shareCount: 2, threshold: 1, at: 100 });
+        const snap = store.getHygieneSnapshot(200);
+        expect(Object.isFrozen(snap)).toBe(true);
+        expect(Object.isFrozen(snap.records)).toBe(true);
+        expect(Object.isFrozen(snap.records[0])).toBe(true);
+        expect(Object.isFrozen(snap.records[0].facts)).toBe(true);
+        expect(Object.isFrozen(snap.exports)).toBe(true);
+        expect(Object.isFrozen(snap.ages)).toBe(true);
+    });
+
     it('rejects invalid mode values', () => {
         const store = new HygieneStore();
         const [, err] = store.recordExport({ mode: 'zip', shareCount: 1, threshold: 1, at: 1 });

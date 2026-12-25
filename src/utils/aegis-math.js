@@ -71,25 +71,33 @@ export function normalizeCappedWeights(weights, wCap = 0.45) {
     // coordinates and rescale uncapped coordinates so the total stays 1.
     // At most n passes are needed (each pass caps at least one coordinate).
     for (let i = 0; i < n; i++) out[i] /= sum;
-    for (let iter = 0; iter < Math.max(3, n); iter++) {
-        let cappedCount = 0;
+    // Persistent capped set: `remaining` must account for every
+    // coordinate already clamped, not just this iteration's.
+    const capped = new Uint8Array(n);
+    for (let iter = 0; iter < n; iter++) {
         let uncappedSum = 0;
-        let anyCapped = false;
+        let cappedCount = 0;
+        let anyNewCap = false;
         for (let i = 0; i < n; i++) {
+            if (capped[i]) {
+                cappedCount++;
+                continue;
+            }
             if (out[i] > wCap) {
                 out[i] = wCap;
+                capped[i] = 1;
                 cappedCount++;
-                anyCapped = true;
+                anyNewCap = true;
             } else {
                 uncappedSum += out[i];
             }
         }
-        if (!anyCapped) break;
+        if (!anyNewCap) break;
         const remaining = 1 - cappedCount * wCap;
         if (uncappedSum <= 0 || remaining <= 0) break;
         const scale = remaining / uncappedSum;
         for (let i = 0; i < n; i++) {
-            if (out[i] < wCap) out[i] *= scale;
+            if (!capped[i]) out[i] *= scale;
         }
     }
     return out;

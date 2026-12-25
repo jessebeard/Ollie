@@ -1260,16 +1260,16 @@
       "cGridDigest": "9cb9ff77ecf1c6e881253a63b811bebf4d8f30d288a81fb0f4378aece2e7e8ba"
     },
     "passB": {
-      "cGridDigest": "83254d2b962075ae30df17f996bcbf3ac06edd38b70dd8fd07bebcee80c3ffb4"
+      "cGridDigest": "1df8c4755d08c729573dcde81908fa08596cda198ab9500564641d06eca5df26"
     },
     "stage5": {
-      "cGridDigest": "509d06c2e628d49848119db4202c186258a8dd767c83aa922530e2a5b11a2797"
+      "cGridDigest": "82d31deb962b628a9bb1e9974fc6d7d92656a92fbd354301cf727639c858bb78"
     },
     "slotId": 9,
     "headerBytes": "040f1a25303b46515c67727d88939ea95074007c0e",
     "ciphertextLen": 116,
-    "finalQGridDigest": "ef6252a71df50535065f90965bece531a0943f0012128627a9416025c86e9345",
-    "jpegDigest": "0b39847583b7e6f7069acfec53dfdf3378e01eaea795d57f811a5f96a3cbef60",
+    "finalQGridDigest": "dcccfe39534a24ca6fbf5cd7335dc88193ec468edac72faf3fc0ffd6a5cb8cef",
+    "jpegDigest": "acb2b6d01408f7f548d893e4dd3ed46eeb3f2e6a488b7ef61d23734593581ac3",
     "bootstrapLlrDigest": "e81d2b55ad402dcd82d269dad086ad107965f23ac5131c77cb0758e0d8c29cd7",
     "bootstrapLlrSample": [
       30,
