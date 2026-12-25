@@ -15,9 +15,14 @@
  *
  * @param {number} N - Domain size (integer in [1, 4294967296]).
  * @param {string | Uint8Array | ArrayBufferView} keySeed - Secret key or seed material.
+ * @param {number} [tweak] - Optional u32 tweak (AEGIS-DCT spec §5 Stage 3:
+ *   0 for bootstrap, `(z << 4) | oct` for payload octants). When omitted the
+ *   key material is used exactly as before, preserving legacy STC behavior
+ *   bit-for-bit. When provided, 4 little-endian tweak bytes are appended to
+ *   the key material before subkey derivation.
  * @returns {{ permute: (x: number) => number, unpermute: (y: number) => number }}
  */
-export function createCycleWalkingFeistel(N, keySeed) {
+export function createCycleWalkingFeistel(N, keySeed, tweak) {
     // 1. Validate domain bounds
     if (typeof N !== 'number' || !Number.isInteger(N) || N <= 0 || N > 0x100000000) {
         throw new RangeError(`Invalid domain N: ${N}. Must be an integer in [1, 2^32].`);
@@ -45,6 +50,21 @@ export function createCycleWalkingFeistel(N, keySeed) {
             return 0;
         };
         return { permute: checkZero, unpermute: checkZero };
+    }
+
+    // 3b. Optional AEGIS tweak: append 4 little-endian bytes to the key
+    // material. Omitted (undefined) keeps the legacy derivation untouched.
+    if (tweak !== undefined) {
+        if (typeof tweak !== 'number' || !Number.isInteger(tweak) || tweak < 0 || tweak > 0xFFFFFFFF) {
+            throw new RangeError(`Invalid tweak: ${tweak}. Must be an integer in [0, 2^32).`);
+        }
+        const tweaked = new Uint8Array(keyBytes.length + 4);
+        tweaked.set(keyBytes);
+        tweaked[keyBytes.length] = tweak & 0xFF;
+        tweaked[keyBytes.length + 1] = (tweak >>> 8) & 0xFF;
+        tweaked[keyBytes.length + 2] = (tweak >>> 16) & 0xFF;
+        tweaked[keyBytes.length + 3] = (tweak >>> 24) & 0xFF;
+        keyBytes = tweaked;
     }
 
     // 4. Compute balanced half-block width k in [1, 16] such that 2^(2k) >= N
