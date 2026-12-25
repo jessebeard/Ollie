@@ -28,6 +28,12 @@ import { FileScanner } from '../codec/file-scanner.js';
 import { CapacityScanner } from '../codec/capacity-scanner.js';
 import { codeFromOtpauthUri, normalizeTotpInput, buildOtpauthUri, parseOtpauthUri } from '../information-theory/cryptography/totp.js';
 import { logger } from '../utils/logger.js';
+import { getCrypto } from '../information-theory/cryptography/crypto-provider.js';
+import { encodeBase32 } from '../utils/base32.js';
+import { escapeHtml } from '../utils/escape-html.js';
+import { isSafeHttpUrl } from '../utils/url-safety.js';
+import { calculatePasswordStrength, generateStrongPassword } from '../utils/password-strength.js';
+import { encodeQR } from '../codec/qr-encoder.js';
 
 function bytesEqual(a, b) {
     if (!(a instanceof Uint8Array) || !(b instanceof Uint8Array) || a.length !== b.length) return false;
@@ -50,6 +56,41 @@ export class Workflow {
     /** TOTP helpers re-exported from Layer 1. */
     get totp() {
         return { codeFromOtpauthUri, normalizeTotpInput, buildOtpauthUri, parseOtpauthUri };
+    }
+
+    /** Crypto provider re-exported from Layer 1. */
+    get crypto() {
+        return { getCrypto };
+    }
+
+    /** Encoding helpers re-exported from Layer 1. */
+    get encoding() {
+        return { encodeBase32 };
+    }
+
+    /** Presentation helpers re-exported from Layer 1. */
+    get html() {
+        return { escapeHtml };
+    }
+
+    /** URL safety helpers re-exported from Layer 1. */
+    get safety() {
+        return { isSafeHttpUrl };
+    }
+
+    /** Password-strength helpers re-exported from Layer 1. */
+    get passwordStrength() {
+        return { calculatePasswordStrength, generateStrongPassword };
+    }
+
+    /** QR codec re-exported from Layer 1 (encode/decode raw tuples). */
+    get qr() {
+        return { encode: encodeQR, decode: decodeQR };
+    }
+
+    /** File scanner re-exported from Layer 1. */
+    get fileScanner() {
+        return { scanDirectory: FileScanner.scanDirectory, matchesPattern: FileScanner.matchesPattern, getJpegHandles: FileScanner.getJpegHandles };
     }
 
     /**
@@ -216,10 +257,21 @@ export class Workflow {
      */
     decodeQr(imageData) {
         try {
-            return [decodeQR(imageData), null];
+            return decodeQR(imageData);
         } catch (e) {
             return [null, e instanceof Error ? e : new Error(String(e))];
         }
+    }
+
+    /**
+     * Parses CSV text (Layer 1 wrapper); returns the parsed result
+     * tuple `{ format, entries, skipped }` without building a vault.
+     *
+     * @param {string} text
+     * @returns {Promise<[Object|null, Error|null]>}
+     */
+    parseCsv(text) {
+        return importFromCsv(text);
     }
 
     /**

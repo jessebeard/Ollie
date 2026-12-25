@@ -39,7 +39,7 @@ function describeVault(vault) {
     return `Rev ${vault.metadata.revision} · ${savedDate} · ${vault.entries.length} entries`;
 }
 
-/** @returns {Promise<[import('../src/structures/vault/immutable-vault.js').PasswordVault|null, Error|null]>} */
+/** @returns {Promise<[Object|null, Error|null]>} */
 async function loadVaultFromCarriers(imagesDir, password) {
     const [carriers, carriersErr] = await readCarrierFiles(imagesDir);
     if (carriersErr) return [null, carriersErr];

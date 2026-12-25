@@ -45,7 +45,7 @@ const FILE_EXTS = ['.js', '.mjs'];
 // Phase 1: layer-boundary violations are warnings (the UI has not
 // been migrated yet). Phase 3 flips this to true and violations
 // become errors once app/ calls only the workflow layer.
-const BOUNDARY_STRICT = false;
+const BOUNDARY_STRICT = true;
 
 const BROWSER_GLOBALS = new Set([
     'window', 'document', 'location', 'navigator', 'localStorage', 'FileReader',

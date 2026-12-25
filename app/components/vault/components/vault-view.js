@@ -1,5 +1,5 @@
-import { isSafeHttpUrl } from '../../../../src/utils/url-safety.js';
-import { escapeHtml } from '../../../../src/utils/escape-html.js';
+import { Workflow } from '../../../../src/workflow/workflow-api.js';
+const wf = new Workflow();
 import { CardFlowAutomata, EdgeState, ProjectionState, FlowLifecycle } from './card-flow-automata.js';
 
 export { CardFlowAutomata, EdgeState, ProjectionState, FlowLifecycle };
@@ -182,7 +182,7 @@ export class VaultView {
             onCopyPass: (id) => this.events.emit('copy-password', id),
             onLaunch: (url, id) => {
                 if (!url) return;
-                if (!isSafeHttpUrl(url)) {
+                if (!wf.safety.isSafeHttpUrl(url)) {
                     this.events.emit('unsafe-url-blocked', { id, url });
                     return;
                 }
@@ -192,7 +192,7 @@ export class VaultView {
     }
 
     static createCard(entry, handlers = {}) {
-        const escape = (str) => escapeHtml(str);
+        const escape = (str) => wf.html.escapeHtml(str);
         const div = document.createElement('div');
         div.className = 'password-card';
         div.setAttribute('role', 'article');
@@ -294,6 +294,6 @@ export class VaultView {
     }
 
     escape(str) {
-        return escapeHtml(str);
+        return wf.html.escapeHtml(str);
     }
 }

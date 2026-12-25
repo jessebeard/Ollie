@@ -1,6 +1,6 @@
-import { escapeHtml } from '../../../../src/utils/escape-html.js';
-import { decodeQR } from '../../../../src/codec/qr-decoder.js';
-import { calculatePasswordStrength, generateStrongPassword } from '../../../../src/utils/password-strength.js';
+import { Workflow } from '../../../../src/workflow/workflow-api.js';
+const wf = new Workflow();
+const { calculatePasswordStrength, generateStrongPassword } = wf.passwordStrength;
 import { renderQrOnCanvas } from './qr-canvas.js';
 import { OnboardingWizard } from './onboarding-wizard.js';
 import { ChangePasswordModal, TwoFactorSettingsModal, ShortcutsModal } from './vault-modals.js';
@@ -41,7 +41,7 @@ export class ModalManager {
     }
 
     escape(str) {
-        return escapeHtml(str);
+        return wf.html.escapeHtml(str);
     }
 
     /**
@@ -82,7 +82,7 @@ export class ModalManager {
      * @returns {string}
      */
     generateStrongPassword(length = 20) {
-        return generateStrongPassword(length);
+        return wf.passwordStrength.generateStrongPassword(length);
     }
 
     /**
@@ -91,7 +91,7 @@ export class ModalManager {
      * @returns {{ score: number, label: string, color: string, percent: number }}
      */
     static calculatePasswordStrength(pass) {
-        return calculatePasswordStrength(pass);
+        return wf.passwordStrength.calculatePasswordStrength(pass);
     }
 
     /**
@@ -376,7 +376,7 @@ export class ModalManager {
             const updateStrength = () => {
                 if (!passwordInput) return;
                 const val = passwordInput.value || '';
-                const { label, color, percent } = ModalManager.calculatePasswordStrength(val);
+                const { label, color, percent } = ModalManager.wf.passwordStrength.calculatePasswordStrength(val);
                 const fill = modal.querySelector('.strength-fill');
                 const text = modal.querySelector('.strength-text');
                 if (fill && fill.style) {
@@ -397,7 +397,7 @@ export class ModalManager {
             const generatePwBtn = modal.querySelector('.generate-pw-btn');
             if (generatePwBtn && passwordInput) {
                 generatePwBtn.onclick = () => {
-                    const generated = this.generateStrongPassword(20);
+                    const generated = this.wf.passwordStrength.generateStrongPassword(20);
                     passwordInput.value = generated;
                     passwordInput.type = 'text';
                     if (toggleRevealBtn) toggleRevealBtn.textContent = '🙈';
@@ -433,7 +433,7 @@ export class ModalManager {
                             throw new Error('Could not rasterize image');
                         }
 
-                        const [decoded, decodeErr] = decodeQR(imageData);
+                        const [decoded, decodeErr] = wf.qr.decode(imageData);
                         if (decodeErr) {
                             this.showToast('Could not read QR code: ' + decodeErr.message, 'error');
                             return;

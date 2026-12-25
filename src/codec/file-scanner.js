@@ -42,6 +42,23 @@ export class FileScanner {
      * @param {string} pattern 
      * @returns {boolean}
      */
+    /**
+     * Collects JPEG file handles from an already-open directory handle.
+     *
+     * @param {FileSystemDirectoryHandle} dirHandle
+     * @returns {Promise<Array<FileSystemFileHandle>>}
+     */
+    static async getJpegHandles(dirHandle) {
+        const handles = [];
+        for await (const entry of dirHandle.values()) {
+            if (entry.kind === 'file' && (this.matchesPattern(entry.name, '*.jpg') || this.matchesPattern(entry.name, '*.jpeg'))) {
+                handles.push(/** @type {FileSystemFileHandle} */ (entry));
+            }
+        }
+        handles.sort((a, b) => a.name.localeCompare(b.name));
+        return handles;
+    }
+
     static matchesPattern(filename, pattern) {
         if (!pattern || pattern === '*.*' || pattern === '*') return true;
 
