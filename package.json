@@ -7,7 +7,7 @@
   "scripts": {
     "test": "node test/runner.js",
     "serve": "node scripts/dev-server.js",
-    "lint": "eslint .",
+    "lint": "node scripts/lint.mjs",
     "typecheck": "tsc -p tsconfig.json",
     "vectors": "node scripts/generate-golden-vectors.mjs",
     "fuzz": "node scripts/fuzz.mjs",
@@ -34,7 +34,6 @@
   "license": "ISC",
   "devDependencies": {
     "@types/node": "^26.2.0",
-    "eslint": "^9.39.5",
     "typescript": "^5.9.3"
   }
 }

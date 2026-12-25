@@ -1,0 +1,287 @@
+#!/usr/bin/env node
+/**
+ * Bespoke dependency-free linter for Ollie.
+ *
+ * Replaces ESLint (a documented exception to the zero-dependency
+ * constitution). A tokenizer scans each file while skipping strings,
+ * template literals, regex literals, and comments, then applies:
+ *
+ *   Syntactic rules (errors — precise, no scope analysis):
+ *     eqeqeq            == / != outside strings/comments
+ *     no-var           var declarations
+ *     no-console       console.* in src/ (except src/utils/logger.js)
+ *     no-eval          eval() in src/ + app/
+ *     no-new-function  new Function() in src/ + app/
+ *     no-math-random   Math.random() in src/ + app/
+ *
+ * Scope is deliberately syntactic + security only. Unused-variable and
+ * scope analysis are left to CodeQL's quality suite (scope-accurate);
+ * undefined identifiers are covered by tsc checkJs for src/ + scripts/.
+ *
+ * Layering mirrors the old eslint.config.js: src/ strictest, app/ browser
+ * globals, scripts/ Node globals, test/ relaxed (console allowed).
+ *
+ * Usage: node scripts/lint.mjs [file...]   (defaults to the repo tree)
+ * Exit code 1 if any diagnostic is found (all rules are error-severity).
+ */
+import fs from 'fs';
+import path from 'path';
+import { pathToFileURL } from 'url';
+import { fileURLToPath } from 'url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+const IGNORES = [
+    'node_modules/', 'test/fixtures/', 'docs/', 'src/vendor/',
+    '.git/', '.agents/', '.qwen/',
+];
+const FILE_EXTS = ['.js', '.mjs'];
+
+const BROWSER_GLOBALS = new Set([
+    'window', 'document', 'location', 'navigator', 'localStorage', 'FileReader',
+    'Blob', 'File', 'URL', 'URLSearchParams', 'crypto', 'btoa', 'atob',
+    'requestAnimationFrame', 'getComputedStyle', 'Event', 'CustomEvent',
+    'WebAssembly', 'CompressionStream', 'DecompressionStream', 'Response',
+    'Image', 'ImageData', 'ImageBitmap', 'HTMLElement', 'Node', 'Element',
+    'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'queueMicrotask',
+    'fetch', 'alert', 'confirm', 'prompt', 'getComputedStyle', 'console',
+    'JSON', 'Math', 'Number', 'String', 'Boolean', 'Array', 'Object', 'Map',
+    'Set', 'WeakMap', 'WeakSet', 'Promise', 'Symbol', 'BigInt', 'Date', 'RegExp',
+    'Error', 'TypeError', 'RangeError', 'SyntaxError', 'ReferenceError',
+    'ArrayBuffer', 'DataView', 'Uint8Array', 'Uint8ClampedArray', 'Int8Array',
+    'Uint16Array', 'Int16Array', 'Uint32Array', 'Int32Array', 'Float32Array',
+    'Float64Array', 'TextEncoder', 'TextDecoder', 'URLSearchParams', 'AbortController',
+    'undefined', 'NaN', 'Infinity', 'globalThis', 'parseInt', 'parseFloat',
+    'isNaN', 'isFinite', 'encodeURIComponent', 'decodeURIComponent',
+]);
+const NODE_GLOBALS = new Set([
+    ...BROWSER_GLOBALS, 'process', 'Buffer', 'performance', 'console',
+    'setImmediate', 'clearImmediate', '__dirname', '__filename', 'module',
+    'require', 'exports', 'global',
+]);
+
+function layerFor(relPath) {
+    if (relPath.startsWith('src/')) return { name: 'src', globals: new Set([...BROWSER_GLOBALS, ...NODE_GLOBALS]) };
+    if (relPath.startsWith('app/')) return { name: 'app', globals: BROWSER_GLOBALS };
+    if (relPath.startsWith('scripts/')) return { name: 'scripts', globals: NODE_GLOBALS };
+    if (relPath.startsWith('test/')) return { name: 'test', globals: new Set([...BROWSER_GLOBALS, ...NODE_GLOBALS]) };
+    return { name: 'other', globals: NODE_GLOBALS };
+}
+
+/**
+ * Tokenize JS source, skipping strings, template literals (including
+ * ${} nesting), regex literals, and comments. Returns a list of tokens
+ * { type: 'ident'|'number'|'punct'|'string'|'regex', value, line }.
+ * Regex detection uses the standard heuristic: '/' opens a regex unless
+ * the previous significant token can end an expression.
+ */
+function tokenize(src) {
+    const tokens = [];
+    let i = 0;
+    let line = 1;
+    const n = src.length;
+    const push = (type, value) => tokens.push({ type, value, line });
+
+    const canEndExpression = (t) => {
+        if (!t) return false;
+        if (t.type === 'ident' || t.type === 'number' || t.type === 'string' || t.type === 'regex') return true;
+        return [' )', ']', '}'].includes(t.value) || t.value === ')' || t.value === ']' || t.value === '}' || t.value === '++' || t.value === '--';
+    };
+
+    while (i < n) {
+        const c = src[i];
+        if (c === '\n') { line++; i++; continue; }
+        if (c === ' ' || c === '\t' || c === '\r') { i++; continue; }
+
+        // Line comment
+        if (c === '/' && src[i + 1] === '/') {
+            while (i < n && src[i] !== '\n') i++;
+            continue;
+        }
+        // Block comment
+        if (c === '/' && src[i + 1] === '*') {
+            i += 2;
+            while (i < n && !(src[i] === '*' && src[i + 1] === '/')) {
+                if (src[i] === '\n') line++;
+                i++;
+            }
+            i += 2;
+            continue;
+        }
+        // String literals
+        if (c === "'" || c === '"') {
+            const quote = c;
+            i++;
+            while (i < n && src[i] !== quote) {
+                if (src[i] === '\\') i++;
+                if (src[i] === '\n') line++;
+                i++;
+            }
+            i++;
+            push('string', quote);
+            continue;
+        }
+        // Template literal: skip raw text, but tokenize ${...} interpolations
+        // as real code (variables used only there are still uses).
+        if (c === '`') {
+            i++;
+            while (i < n) {
+                const ch = src[i];
+                if (ch === '\\') { i += 2; continue; }
+                if (ch === '\n') { line++; i++; continue; }
+                if (ch === '`') { i++; break; }
+                if (ch === '$' && src[i + 1] === '{') {
+                    // Find the matching } (string/template aware).
+                    let depth = 1;
+                    let j = i + 2;
+                    while (j < n && depth > 0) {
+                        const cj = src[j];
+                        if (cj === '\n') { line++; j++; continue; }
+                        if (cj === '\\') { j += 2; continue; }
+                        if (cj === "'" || cj === '"') {
+                            const q = cj; j++;
+                            while (j < n && src[j] !== q) { if (src[j] === '\\') j++; if (src[j] === '\n') line++; j++; }
+                            j++; continue;
+                        }
+                        if (cj === '`') {
+                            j++;
+                            while (j < n && src[j] !== '`') { if (src[j] === '\\') j++; if (src[j] === '\n') line++; j++; }
+                            j++; continue;
+                        }
+                        if (cj === '{') depth++;
+                        if (cj === '}') depth--;
+                        j++;
+                    }
+                    const inner = src.slice(i + 2, j - 1);
+                    for (const tok of tokenize(inner)) tokens.push({ ...tok, line: line - (inner.split('\n').length - 1) + tok.line - 1 });
+                    i = j;
+                    continue;
+                }
+                i++;
+            }
+            push('string', '`');
+            continue;
+        }
+        // Regex or division
+        if (c === '/') {
+            const prev = tokens[tokens.length - 1];
+            if (!canEndExpression(prev)) {
+                i++;
+                let inClass = false;
+                while (i < n && src[i] !== '\n') {
+                    if (src[i] === '\\') { i += 2; continue; }
+                    if (src[i] === '[') inClass = true;
+                    if (src[i] === ']') inClass = false;
+                    if (src[i] === '/' && !inClass) { i++; break; }
+                    i++;
+                }
+                while (i < n && /[a-z]/i.test(src[i])) i++;
+                push('regex', '/re/');
+                continue;
+            }
+            if (src[i + 1] === '=') { push('punct', '/='); i += 2; continue; }
+            push('punct', '/'); i++; continue;
+        }
+        // Numbers
+        if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(src[i + 1] || ''))) {
+            while (i < n && /[0-9a-fA-FxXoObB._eE+-]/.test(src[i])) {
+                // Stop a +/- that is not part of an exponent
+                if ((src[i] === '+' || src[i] === '-') && !/[eE]/.test(src[i - 1])) break;
+                i++;
+            }
+            push('number', '0');
+            continue;
+        }
+        // Identifiers / keywords
+        if (/[A-Za-z_$]/.test(c)) {
+            let j = i;
+            while (j < n && /[A-Za-z0-9_$]/.test(src[j])) j++;
+            push('ident', src.slice(i, j));
+            i = j;
+            continue;
+        }
+        // Punctuators (longest first)
+        const three = src.slice(i, i + 3);
+        const two = src.slice(i, i + 2);
+        if (['===', '!==', '>>>', '**=', '<<=', '>>=', '&&=', '||=', '??='].includes(three)) {
+            push('punct', three); i += 3; continue;
+        }
+        if (['==', '!=', '<=', '>=', '&&', '||', '??', '?.', '++', '--', '+=', '-=', '*=', '/=', '%=', '<<', '>>', '=>'].includes(two)) {
+            push('punct', two); i += 2; continue;
+        }
+        push('punct', c);
+        i++;
+    }
+    return tokens;
+}
+
+/** Lint one file's source. Returns [{ severity, rule, line, message }]. */
+export function lintSource(src, relPath) {
+    const layer = layerFor(relPath);
+    const tokens = tokenize(src);
+    const diagnostics = [];
+    const add = (severity, rule, line, message) => diagnostics.push({ severity, rule, line, message });
+
+    for (let i = 0; i < tokens.length; i++) {
+        const t = tokens[i];
+        const next = tokens[i + 1];
+
+        if (t.type === 'punct' && (t.value === '==' || t.value === '!=')) {
+            // ESLint 'smart' eqeqeq allows == null / != null.
+            if (tokens[i - 1]?.value === 'null' || tokens[i + 1]?.value === 'null') continue;
+            add('error', 'eqeqeq', t.line, `Use '${t.value}=' instead of '${t.value}'`);
+        }
+        if (t.type === 'ident' && t.value === 'var') {
+            add('error', 'no-var', t.line, "Use 'const' or 'let' instead of 'var'");
+        }
+        if (layer.name === 'src' && !relPath.endsWith('src/utils/logger.js')
+            && t.type === 'ident' && t.value === 'console' && next?.value === '.') {
+            add('error', 'no-console', t.line, 'Use the leveled logger instead of console.*');
+        }
+        if ((layer.name === 'src' || layer.name === 'app')
+            && t.type === 'ident' && t.value === 'eval' && next?.value === '(') {
+            add('error', 'no-eval', t.line, 'eval() is forbidden');
+        }
+        if ((layer.name === 'src' || layer.name === 'app')
+            && t.type === 'ident' && t.value === 'new' && next?.type === 'ident' && next.value === 'Function') {
+            add('error', 'no-new-function', t.line, 'new Function() is forbidden');
+        }
+        if ((layer.name === 'src' || layer.name === 'app')
+            && t.type === 'ident' && t.value === 'Math' && next?.value === '.' && tokens[i + 2]?.value === 'random') {
+            add('error', 'no-math-random', t.line, 'Math.random() is forbidden in src/ + app/; use crypto.getRandomValues');
+        }
+    }
+
+    return diagnostics;
+}
+
+function collectFiles(dir, out = []) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const rel = path.relative(ROOT, path.join(dir, entry.name)).replace(/\\/g, '/');
+        if (IGNORES.some(p => rel.startsWith(p) || rel.includes(p))) continue;
+        if (entry.isDirectory()) collectFiles(path.join(dir, entry.name), out);
+        else if (FILE_EXTS.includes(path.extname(entry.name))) out.push(rel);
+    }
+    return out.sort();
+}
+
+function main() {
+    const args = process.argv.slice(2).filter(a => !a.startsWith('-'));
+    const files = args.length > 0
+        ? args.map(a => a.replace(/\\/g, '/'))
+        : collectFiles(ROOT);
+    let errors = 0;
+    for (const rel of files) {
+        let src;
+        try { src = fs.readFileSync(path.join(ROOT, rel), 'utf8'); }
+        catch { console.error(`lint: cannot read ${rel}`); errors++; continue; }
+        for (const d of lintSource(src, rel)) {
+            errors++;
+            console.log(`${rel}:${d.line}  error  ${d.rule}  ${d.message}`);
+        }
+    }
+    console.log(`\nlint: ${errors} error(s) across ${files.length} file(s)`);
+    process.exit(errors > 0 ? 1 : 0);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
