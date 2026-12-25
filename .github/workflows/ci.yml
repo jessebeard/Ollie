@@ -82,6 +82,12 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # dependency-review-action needs pull-requests: read for the
+    # dependency-graph diff API; the top-level least-privilege
+    # default (contents: read only) 403s it.
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -124,17 +130,17 @@ jobs:
         run: npm ci
 
       # Corpus is cached by curated-list hash so Wikimedia is hit at most
-      # once per list change; only the 1024px tier the default harness
-      # needs is downloaded.
+      # once per list change. All tiers are needed: the combinatorial
+      # E2E suite picks 256px and 2048px carriers, not just 1024px.
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: test/fixtures/corpus
-          key: corpus-1024-${{ hashFiles('scripts/corpus-list.json') }}
+          key: corpus-all-${{ hashFiles('scripts/corpus-list.json') }}
           restore-keys: |
-            corpus-1024-
+            corpus-all-
 
       - name: Build corpus (Wikimedia CC0 / public domain, gitignored)
-        run: npm run corpus:build -- --tier 1024
+        run: npm run corpus:build
 
       - name: Corpus E2E tests
         run: npm run test:e2e
