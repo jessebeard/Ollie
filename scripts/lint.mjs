@@ -23,9 +23,13 @@
  *                      imports app/ or scripts/; core layers never
  *                      import src/workflow/ or app/.
  *
- * Scope is deliberately syntactic + security only. Unused-variable and
- * scope analysis are left to CodeQL's quality suite (scope-accurate);
- * undefined identifiers are covered by tsc checkJs for src/ + scripts/.
+ * Scope is deliberately syntactic + security only, and fully
+ * self-contained: no rule depends on an external service. Unused
+ * imports/functions are caught locally by the unused-binding pass
+ * (see unusedBindingDiagnostics); undefined identifiers are covered
+ * by tsc checkJs for src/ + scripts/. CodeQL remains a CI-only
+ * taint/dataflow security analysis (injection, XSS) — it is not a
+ * runtime or lint dependency and owns no quality checks.
  *
  * Layering mirrors the old eslint.config.js: src/ strictest, app/ browser
  * globals, scripts/ Node globals, test/ relaxed (console allowed).
