@@ -13,6 +13,11 @@
  *     no-eval          eval() in src/ + app/
  *     no-new-function  new Function() in src/ + app/
  *     no-math-random   Math.random() in src/ + app/
+ *     layer-boundary   Import-direction enforcement (see BOUNDARY_STRICT):
+ *                      app/ + scripts/cli.mjs (Layer 3) import only
+ *                      src/workflow/; src/workflow/ (Layer 2) never
+ *                      imports app/ or scripts/; core layers never
+ *                      import src/workflow/ or app/.
  *
  * Scope is deliberately syntactic + security only. Unused-variable and
  * scope analysis are left to CodeQL's quality suite (scope-accurate);
@@ -36,6 +41,11 @@ const IGNORES = [
     '.git/', '.agents/', '.qwen/',
 ];
 const FILE_EXTS = ['.js', '.mjs'];
+
+// Phase 1: layer-boundary violations are warnings (the UI has not
+// been migrated yet). Phase 3 flips this to true and violations
+// become errors once app/ calls only the workflow layer.
+const BOUNDARY_STRICT = false;
 
 const BROWSER_GLOBALS = new Set([
     'window', 'document', 'location', 'navigator', 'localStorage', 'FileReader',
@@ -217,6 +227,68 @@ export function tokenize(src) {
     return tokens;
 }
 
+/**
+ * Extracts import specifiers from raw source (static + dynamic).
+ * The main tokenizer deliberately hides string contents, so this
+ * pass works on the raw text; import statements are syntactic.
+ *
+ * @param {string} src
+ * @returns {Array<{specifier: string, line: number}>}
+ */
+function extractImportSpecifiers(src) {
+    const found = [];
+    const lineOf = (idx) => src.slice(0, idx).split('\n').length;
+    const staticRe = /\bimport\s+(?:[^'"`]*?\sfrom\s+)?['"]([^'"]+)['"]/g;
+    const dynamicRe = /\bimport\s*\(\s*['"]([^'"]+)['"]/g;
+    for (const re of [staticRe, dynamicRe]) {
+        let m;
+        while ((m = re.exec(src)) !== null) found.push({ specifier: m[1], line: lineOf(m.index) });
+    }
+    return found;
+}
+
+/**
+ * Resolves a relative import specifier to a repo-relative path.
+ *
+ * @param {string} relPath - Importing file, repo-relative
+ * @param {string} specifier - Relative specifier starting with '.'
+ * @returns {string|null}
+ */
+function resolveImportTarget(relPath, specifier) {
+    if (!specifier.startsWith('.')) return null;
+    return path.posix.normalize(path.posix.join(path.posix.dirname(relPath), specifier));
+}
+
+/**
+ * Import-direction boundary rules (3-layer architecture).
+ *
+ * @param {string} src
+ * @param {string} relPath
+ * @returns {Array<{severity: string, rule: string, line: number, message: string}>}
+ */
+function boundaryDiagnostics(src, relPath) {
+    const isLayer3 = relPath.startsWith('app/') || relPath === 'scripts/cli.mjs';
+    const isLayer2 = relPath.startsWith('src/workflow/');
+    const isCore = relPath.startsWith('src/') && !isLayer2;
+    if (!isLayer3 && !isLayer2 && !isCore) return [];
+    const severity = BOUNDARY_STRICT ? 'error' : 'warning';
+    const diags = [];
+    for (const { specifier, line } of extractImportSpecifiers(src)) {
+        const target = resolveImportTarget(relPath, specifier);
+        if (!target) continue;
+        if (isLayer3 && target.startsWith('src/') && !target.startsWith('src/workflow/')) {
+            diags.push({ severity, rule: 'layer-boundary', line, message: `Layer 3 (${relPath}) must import only src/workflow/, not ${target}` });
+        }
+        if (isLayer2 && (target.startsWith('app/') || target.startsWith('scripts/'))) {
+            diags.push({ severity, rule: 'layer-boundary', line, message: `Layer 2 (${relPath}) must not import ${target}` });
+        }
+        if (isCore && (target.startsWith('src/workflow/') || target.startsWith('app/'))) {
+            diags.push({ severity, rule: 'layer-boundary', line, message: `Layer 1 (${relPath}) must not import ${target}` });
+        }
+    }
+    return diags;
+}
+
 /** Lint one file's source. Returns [{ severity, rule, line, message }]. */
 export function lintSource(src, relPath) {
     const layer = layerFor(relPath);
@@ -254,6 +326,7 @@ export function lintSource(src, relPath) {
         }
     }
 
+    diagnostics.push(...boundaryDiagnostics(src, relPath));
     return diagnostics;
 }
 
@@ -278,8 +351,8 @@ function main() {
         try { src = fs.readFileSync(path.join(ROOT, rel), 'utf8'); }
         catch { console.error(`lint: cannot read ${rel}`); errors++; continue; }
         for (const d of lintSource(src, rel)) {
-            errors++;
-            console.log(`${rel}:${d.line}  error  ${d.rule}  ${d.message}`);
+            if (d.severity === 'error') errors++;
+            console.log(`${rel}:${d.line}  ${d.severity}  ${d.rule}  ${d.message}`);
         }
     }
     console.log(`\nlint: ${errors} error(s) across ${files.length} file(s)`);

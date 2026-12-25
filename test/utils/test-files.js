@@ -183,6 +183,9 @@ export const UNIT_FILES = [
     "test/information-theory/secret-sharing/cauchy-ec-invariant.test.js",
     "test/information-theory/steganography/histogram-balance.test.js",
     "test/fuzz/stego-payload-fuzz.test.js",
+    "test/workflow/hygiene-store.test.js",
+    "test/workflow/vault-session.test.js",
+    "test/workflow/lint-boundary.test.js",
 ];
 
 // Corpus E2E suite: needs a generated corpus (npm run corpus:build).
@@ -211,6 +214,8 @@ export const LONG_FILES = [
     "test/information-theory/steganography/aegis-stress.test.js", // heavy: 1600x1200 encodes + recompression torture
     "test/information-theory/steganography/aegis-parity-vectors.test.js",
     "test/information-theory/steganography/aegis-stage-trace.test.js",
+    "test/workflow/transport.test.js",
+    "test/workflow/workflow-api.test.js",
     "test/information-theory/steganography/aegis-hardening.test.js",
     "test/integration/vault/vault-e2e-multigen.test.js", // heavy multi-generation property test (60s+ under load)
 ];
