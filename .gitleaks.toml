@@ -1,0 +1,9 @@
+# gitleaks configuration for Ollie CI secret scanning.
+# Allowlist only fixtures with known, published test passwords.
+[allowlist]
+paths = [
+    # Regenerated sample vaults; password is the documented test password.
+    "^test/fixtures/sample vault/",
+    # Generator script that writes the sample vault with its test password.
+    "^scripts/create-sample-vault\\.mjs$",
+]

@@ -57,19 +57,29 @@ if (typeof document !== 'undefined') {
                 ui._sessionPassword = 'pw';
                 ui.vault = {
                     isUnlocked: true,
-                    save: async () => {
-                        saveCallCount++;
-                        callOrder.push('vault.save');
-                        return [[], new Error('stop-before-write-phase')];
+                    exportEncrypted: async () => {
+                        callOrder.push('vault.exportEncrypted');
+                        return ['{"format":"ollie-export"}', null];
                     }
                 };
+                const originalExport = ui.wf.exportVault;
+                ui.wf.exportVault = async () => {
+                    saveCallCount++;
+                    callOrder.push('wf.exportVault');
+                    return [[], new Error('stop-before-write-phase')];
+                };
 
-                await ui.saveVault();
+                try {
+                    await ui.saveVault();
+                } finally {
+                    ui.wf.exportVault = originalExport;
+                }
 
                 expect(permRequestCount).toBe(1);
                 expect(saveCallCount).toBe(1);
                 expect(callOrder.indexOf('requestPermission')).toBeGreaterThanOrEqual(0);
-                expect(callOrder.indexOf('requestPermission')).toBeLessThan(callOrder.indexOf('vault.save'));
+                expect(callOrder.indexOf('requestPermission')).toBeLessThan(callOrder.indexOf('vault.exportEncrypted'));
+                expect(callOrder.indexOf('requestPermission')).toBeLessThan(callOrder.indexOf('wf.exportVault'));
                 expect(callOrder.indexOf('confirm')).toBeLessThan(callOrder.indexOf('requestPermission'));
             } finally {
                 document.getElementById = originalGetElementById;

@@ -1,4 +1,5 @@
-import { escapeHtml } from '../../../../src/utils/escape-html.js';
+import { Workflow } from '../../../../src/workflow/workflow-api.js';
+const wf = new Workflow();
 import { renderQrOnCanvas } from './qr-canvas.js';
 
 /**
@@ -116,7 +117,7 @@ export class TwoFactorSettingsModal {
                     ${isEnrolled ? `
                         <div class="qr-display-section" style="text-align: center; margin: 1rem 0;">
                             <canvas class="settings-qr-canvas" width="180" height="180" style="border: 4px solid #fff; border-radius: var(--radius-sm);"></canvas>
-                            <p style="font-family: monospace; font-size: 0.75rem; word-break: break-all; margin-top: 0.5rem; color: var(--text-secondary);">${escapeHtml(enrolledUri)}</p>
+                            <p style="font-family: monospace; font-size: 0.75rem; word-break: break-all; margin-top: 0.5rem; color: var(--text-secondary);">${wf.html.escapeHtml(enrolledUri)}</p>
                         </div>
                     ` : ''}
                 </div>

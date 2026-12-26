@@ -1,8 +1,8 @@
 import { describe, it, expect } from '../utils/test-runner.js';
-import { Arbitrary, assertProperty } from '../utils/pbt.js';
+
 import { stcEmbed, stcExtract, bytesToBits, bitsToBytes } from '../../src/information-theory/steganography/stc-matrix.js';
 import { packFramedPayload, unpackFramedPayload, selectBucketSize } from '../../src/information-theory/steganography/opaque-container.js';
-import { hkdfExpand } from '../../src/information-theory/cryptography/kdf-chain.js';
+
 
 describe('Format v4 Property-Based Tests (PBT)', () => {
     it('PBT: bitsToBytes(bytesToBits(bytes)) == bytes for arbitrary byte arrays', () => {

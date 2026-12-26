@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { TEST_FILES } from './utils/test-files.js';
+import { UNIT_FILES, E2E_FILES, LONG_FILES, TEST_FILES } from './utils/test-files.js';
 import { setupMockEnvironment } from './utils/mock-env.js';
 import { runParallelTests } from './runner-parallel.js';
 
@@ -50,6 +50,13 @@ async function runSequentialTests(targetFiles) {
 
 async function main() {
     const args = process.argv.slice(2);
+    const suiteArg = args.find(a => a.startsWith('--suite='));
+    const suite = suiteArg ? suiteArg.split('=')[1] : 'unit';
+    const SUITES = { unit: UNIT_FILES, e2e: E2E_FILES, long: LONG_FILES, all: TEST_FILES };
+    if (!SUITES[suite]) {
+        console.error(`Unknown suite: ${suite} (expected unit|e2e|long|all)`);
+        process.exit(1);
+    }
     const isSequential = args.includes('--sequential') || args.includes('--single-thread');
     const workerArg = args.find(a => a.startsWith('--workers='));
     const workers = workerArg ? parseInt(workerArg.split('=')[1], 10) : undefined;
@@ -57,9 +64,9 @@ async function main() {
 
     // Extract filter strings (arguments not prefixed with --)
     const filterArgs = args.filter(a => !a.startsWith('--'));
-    let targetFiles = TEST_FILES;
+    let targetFiles = SUITES[suite];
     if (filterArgs.length > 0) {
-        targetFiles = TEST_FILES.filter(f =>
+        targetFiles = SUITES[suite].filter(f =>
             filterArgs.some(pattern => f.includes(pattern))
         );
         if (targetFiles.length === 0) {

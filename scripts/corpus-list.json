@@ -1,0 +1,776 @@
+{
+  "version": 1,
+  "source": "Wikimedia Commons (CC0 / public domain)",
+  "categories": {
+    "flat": [
+      {
+        "title": "File:Sunset clouds at dusk.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/3/3f/Sunset_clouds_at_dusk.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 3072,
+        "originalHeight": 4096
+      },
+      {
+        "title": "File:Io highest resolution true color.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/7/7b/Io_highest_resolution_true_color.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 3196,
+        "originalHeight": 3196
+      },
+      {
+        "title": "File:Tiles and white wall, Alhama de Granada, Andalusia, Spain.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e1/Tiles_and_white_wall%2C_Alhama_de_Granada%2C_Andalusia%2C_Spain.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 2463,
+        "originalHeight": 4161
+      },
+      {
+        "title": "File:Fishermen with his son on Pier Juan Griego.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/4/44/Fishermen_with_his_son_on_Pier_Juan_Griego.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 3695,
+        "originalHeight": 2086
+      },
+      {
+        "title": "File:Christ in the Wilderness - Ivan Kramskoy - Google Cultural Institute.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/1/17/Christ_in_the_Wilderness_-_Ivan_Kramskoy_-_Google_Cultural_Institute.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 4000,
+        "originalHeight": 3507
+      },
+      {
+        "title": "File:Twin cypresses in foggy landscape - Tuscany.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/0/03/Twin_cypresses_in_foggy_landscape_-_Tuscany.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 3955,
+        "originalHeight": 2637
+      },
+      {
+        "title": "File:Strawberry on white background.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/e/ee/Strawberry_on_white_background.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 9708,
+        "originalHeight": 6000
+      },
+      {
+        "title": "File:Desna river Vinn meadow 2016 G2.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/0/0a/Desna_river_Vinn_meadow_2016_G2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 6000,
+        "originalHeight": 4000
+      },
+      {
+        "title": "File:Desna river Vinn meadow 2016 G9.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c9/Desna_river_Vinn_meadow_2016_G9.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 6000,
+        "originalHeight": 3850
+      }
+    ],
+    "noisy": [
+      {
+        "title": "File:Big stone texture.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/f/fa/Big_stone_texture.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 2048,
+        "originalHeight": 1536
+      },
+      {
+        "title": "File:Bluemetal coarse granite gravel texture.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4b/Bluemetal_coarse_granite_gravel_texture.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 2560,
+        "originalHeight": 1920
+      },
+      {
+        "title": "File:White and gray gravel of various shapes and sizes.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9c/White_and_gray_gravel_of_various_shapes_and_sizes.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 3664,
+        "originalHeight": 2748
+      },
+      {
+        "title": "File:PIA22217 – Rock Stripes Pattern in Mars' 'Perseverance Valley'.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5c/PIA22217_%E2%80%93_Rock_Stripes_Pattern_in_Mars%27_%27Perseverance_Valley%27.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 3741,
+        "originalHeight": 1361
+      },
+      {
+        "title": "File:Gray Gravel Rock Texture by Photos Public Domain.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c6/Gray_Gravel_Rock_Texture_by_Photos_Public_Domain.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 3888,
+        "originalHeight": 2592
+      },
+      {
+        "title": "File:Multiply Branched Erosion Pattern in the Sand.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/1/17/Multiply_Branched_Erosion_Pattern_in_the_Sand.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 3264,
+        "originalHeight": 2448
+      },
+      {
+        "title": "File:Sand stabilization Utah Beach.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a9/Sand_stabilization_Utah_Beach.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 4104,
+        "originalHeight": 2622
+      },
+      {
+        "title": "File:Gfp-snow-texture.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/7/74/Gfp-snow-texture.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public Domain",
+        "originalWidth": 2500,
+        "originalHeight": 1667
+      },
+      {
+        "title": "File:Snow-Ice Texture (12225319746).jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d8/Snow-Ice_Texture_%2812225319746%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 2048,
+        "originalHeight": 1536
+      },
+      {
+        "title": "File:Sticky snow on a wall.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/7/7a/Sticky_snow_on_a_wall.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 5710,
+        "originalHeight": 3212
+      },
+      {
+        "title": "File:Windblown snow on a wall.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/3/3a/Windblown_snow_on_a_wall.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 5435,
+        "originalHeight": 3562
+      },
+      {
+        "title": "File:Snow sticking on corrugated wall.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/5/55/Snow_sticking_on_corrugated_wall.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 8776,
+        "originalHeight": 3600
+      },
+      {
+        "title": "File:Snow and sand ground texture Helsinki.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5e/Snow_and_sand_ground_texture_Helsinki.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 3056,
+        "originalHeight": 3056
+      }
+    ],
+    "photographic": [
+      {
+        "title": "File:President Barack Obama.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/8/8d/President_Barack_Obama.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 2687,
+        "originalHeight": 3356
+      },
+      {
+        "title": "File:Portrait of a Man, Said to be Christopher Columbus.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c2/Portrait_of_a_Man%2C_Said_to_be_Christopher_Columbus.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 4266,
+        "originalHeight": 5161
+      },
+      {
+        "title": "File:-Self-Portrait with Camera- MET DP351926.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/3/36/-Self-Portrait_with_Camera-_MET_DP351926.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 4000,
+        "originalHeight": 2577
+      },
+      {
+        "title": "File:Self-Portrait with Dolls MET DP71998.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b7/Self-Portrait_with_Dolls_MET_DP71998.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 2208,
+        "originalHeight": 1436
+      },
+      {
+        "title": "File:-Self-Portrait- MET DT226483.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/b/ba/-Self-Portrait-_MET_DT226483.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 2666,
+        "originalHeight": 3722
+      },
+      {
+        "title": "File:-Self-Portrait with Christine and Yvonne Lerolle- MET DP117520.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/3/3e/-Self-Portrait_with_Christine_and_Yvonne_Lerolle-_MET_DP117520.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 2736,
+        "originalHeight": 3821
+      },
+      {
+        "title": "File:-Self Portrait in American Indian Costume- MET DP259470.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c9/-Self_Portrait_in_American_Indian_Costume-_MET_DP259470.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 2327,
+        "originalHeight": 3815
+      },
+      {
+        "title": "File:-Self-Portrait- MET DP275698.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/f/f7/-Self-Portrait-_MET_DP275698.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 2519,
+        "originalHeight": 3845
+      },
+      {
+        "title": "File:-Self-Portrait- MET DP279300.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5c/-Self-Portrait-_MET_DP279300.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 2704,
+        "originalHeight": 3146
+      },
+      {
+        "title": "File:Self-Portrait MET DP164266.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d6/Self-Portrait_MET_DP164266.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 2383,
+        "originalHeight": 2990
+      },
+      {
+        "title": "File:-Self-Portrait in Eastern Costume- MET DP279255.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/1/1e/-Self-Portrait_in_Eastern_Costume-_MET_DP279255.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 2841,
+        "originalHeight": 3666
+      },
+      {
+        "title": "File:The Man in Armor (Self-Portrait) MET DP152113.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/5/53/The_Man_in_Armor_%28Self-Portrait%29_MET_DP152113.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 2665,
+        "originalHeight": 3871
+      },
+      {
+        "title": "File:Self-Portrait MET DT1654.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/e/ed/Self-Portrait_MET_DT1654.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 2934,
+        "originalHeight": 3722
+      },
+      {
+        "title": "File:-Self-Portrait with Wife and Two Daughters- MET DP332536.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/8/83/-Self-Portrait_with_Wife_and_Two_Daughters-_MET_DP332536.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 3396,
+        "originalHeight": 4000
+      },
+      {
+        "title": "File:-Self-Portrait with Artist's Brother- MET DP225435.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b9/-Self-Portrait_with_Artist%27s_Brother-_MET_DP225435.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 2787,
+        "originalHeight": 3000
+      },
+      {
+        "title": "File:-Self-Portrait with Zoé Closier- MET DP252163.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/d/dc/-Self-Portrait_with_Zo%C3%A9_Closier-_MET_DP252163.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 3870,
+        "originalHeight": 2542
+      },
+      {
+        "title": "File:Helene Schjerfbeck, Self-Portrait, Black Background, 1915.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/d/df/Helene_Schjerfbeck%2C_Self-Portrait%2C_Black_Background%2C_1915.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 11402,
+        "originalHeight": 14615
+      },
+      {
+        "title": "File:Field, corn, Liechtenstein, Mountains, Alps, Vaduz, sky, clouds, landscape.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c0/Field%2C_corn%2C_Liechtenstein%2C_Mountains%2C_Alps%2C_Vaduz%2C_sky%2C_clouds%2C_landscape.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 2048,
+        "originalHeight": 1536
+      },
+      {
+        "title": "File:Utah Dunes Landscape - West Desert District.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/c/cb/Utah_Dunes_Landscape_-_West_Desert_District.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 4000,
+        "originalHeight": 2628
+      },
+      {
+        "title": "File:Portrait of Pearl Bailey as Butterfly in St. Louis Woman.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d2/Portrait_of_Pearl_Bailey_as_Butterfly_in_St._Louis_Woman.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 2564,
+        "originalHeight": 3776
+      }
+    ],
+    "gradient": [
+      {
+        "title": "File:Sunset Dscn1385.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c7/Sunset_Dscn1385.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 2272,
+        "originalHeight": 1704
+      },
+      {
+        "title": "File:Sky gradient at dusk towards sunset.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b8/Sky_gradient_at_dusk_towards_sunset.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 2272,
+        "originalHeight": 1704
+      },
+      {
+        "title": "File:Winter in gradient (Unsplash).jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/2/23/Winter_in_gradient_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 3840,
+        "originalHeight": 5760
+      },
+      {
+        "title": "File:Sunset View of Udaipur.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/a/ac/Sunset_View_of_Udaipur.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 3872,
+        "originalHeight": 2904
+      },
+      {
+        "title": "File:Rice fields sunset.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c8/Rice_fields_sunset.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 4064,
+        "originalHeight": 3048
+      },
+      {
+        "title": "File:Ocean coast at sunset (Unsplash).jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b7/Ocean_coast_at_sunset_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 3456,
+        "originalHeight": 1944
+      },
+      {
+        "title": "File:Ocean view towards the pale yellow horizon (Unsplash).jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b9/Ocean_view_towards_the_pale_yellow_horizon_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 5255,
+        "originalHeight": 3503
+      },
+      {
+        "title": "File:Ocean City sunset surfing (Unsplash).jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9b/Ocean_City_sunset_surfing_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 4366,
+        "originalHeight": 3169
+      },
+      {
+        "title": "File:Ocean sunset at the pier (Unsplash).jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/0/0f/Ocean_sunset_at_the_pier_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 5472,
+        "originalHeight": 3648
+      },
+      {
+        "title": "File:Sunset sky water.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/4/40/Sunset_sky_water.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 2517,
+        "originalHeight": 1667
+      },
+      {
+        "title": "File:Sunset sky silhouette.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a1/Sunset_sky_silhouette.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 2365,
+        "originalHeight": 1774
+      },
+      {
+        "title": "File:The last rays of an orbital sunset outline Earth's horizon (iss073e0690720).jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4a/The_last_rays_of_an_orbital_sunset_outline_Earth%27s_horizon_%28iss073e0690720%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 8256,
+        "originalHeight": 5504
+      },
+      {
+        "title": "File:The last rays of an orbital sunset fade above Earth’s horizon (iss073e0776129).jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/2/20/The_last_rays_of_an_orbital_sunset_fade_above_Earth%E2%80%99s_horizon_%28iss073e0776129%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 8256,
+        "originalHeight": 5504
+      },
+      {
+        "title": "File:The last rays of an orbital sunset outline Earth’s horizon (iss072e757530).jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/2/22/The_last_rays_of_an_orbital_sunset_outline_Earth%E2%80%99s_horizon_%28iss072e757530%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 8256,
+        "originalHeight": 5504
+      },
+      {
+        "title": "File:An orbital sunset silhouettes the cloud tops above the Pacific Ocean (iss074e0046371).jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b4/An_orbital_sunset_silhouettes_the_cloud_tops_above_the_Pacific_Ocean_%28iss074e0046371%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 8256,
+        "originalHeight": 5504
+      },
+      {
+        "title": "File:A sunset below Earth’s horizon silhouettes the clouds and illuminates the atmosphere (iss074e0722845).jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/7/7b/A_sunset_below_Earth%E2%80%99s_horizon_silhouettes_the_clouds_and_illuminates_the_atmosphere_%28iss074e0722845%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 8256,
+        "originalHeight": 5504
+      }
+    ],
+    "text": [
+      {
+        "title": "File:Land on the Moon 7 21 1969-repair.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9a/Land_on_the_Moon_7_21_1969-repair.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 2356,
+        "originalHeight": 2795
+      },
+      {
+        "title": "File:Dewey Defeats Truman.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/0/09/Dewey_Defeats_Truman.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 3000,
+        "originalHeight": 2306
+      },
+      {
+        "title": "File:Newspaper Vendor at keihan Senbayashi Station.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/0/03/Newspaper_Vendor_at_keihan_Senbayashi_Station.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 3240,
+        "originalHeight": 4320
+      },
+      {
+        "title": "File:USA Today Newspaper Vending Machine.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d9/USA_Today_Newspaper_Vending_Machine.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 5184,
+        "originalHeight": 3456
+      },
+      {
+        "title": "File:Group of Newspaper Vending Machines.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/0/01/Group_of_Newspaper_Vending_Machines.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 5184,
+        "originalHeight": 3456
+      },
+      {
+        "title": "File:Child laborer.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9a/Child_laborer.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 4622,
+        "originalHeight": 3417
+      },
+      {
+        "title": "File:Grandes Heures Anne de Bretagne Saint Marc.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/f/f5/Grandes_Heures_Anne_de_Bretagne_Saint_Marc.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 3168,
+        "originalHeight": 4808
+      },
+      {
+        "title": "File:Margaret Hamilton - restoration.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/d/db/Margaret_Hamilton_-_restoration.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 2294,
+        "originalHeight": 2853
+      },
+      {
+        "title": "File:Printed document titled \"To the People of Missouri,\" Washington, signed W.H. Ashley, April 10, 1836 - DPLA - 3d49e66c345cb67d474c07a150997564 (page 2).jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/1/17/Printed_document_titled_%22To_the_People_of_Missouri%2C%22_Washington%2C_signed_W.H._Ashley%2C_April_10%2C_1836_-_DPLA_-_3d49e66c345cb67d474c07a150997564_%28page_2%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 4005,
+        "originalHeight": 6283
+      },
+      {
+        "title": "File:Handwritten manuscript by Fabre.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5b/Handwritten_manuscript_by_Fabre.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 2109,
+        "originalHeight": 2207
+      },
+      {
+        "title": "File:Partial Handwritten Manuscript of \"The Tomb of Tutankhamen\", Vol. I MET manuscript.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/6/6f/Partial_Handwritten_Manuscript_of_%22The_Tomb_of_Tutankhamen%22%2C_Vol._I_MET_manuscript.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 2284,
+        "originalHeight": 1739
+      },
+      {
+        "title": "File:Folios of a handwritten manuscript of the Das Gur Katha, ca.1699.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/1/19/Folios_of_a_handwritten_manuscript_of_the_Das_Gur_Katha%2C_ca.1699.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 3075,
+        "originalHeight": 2307
+      },
+      {
+        "title": "File:Nishida-handwritten-manuscript.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/f/f9/Nishida-handwritten-manuscript.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 2969,
+        "originalHeight": 4024
+      },
+      {
+        "title": "File:Kitaro-Nishida-handwritten-manuscript-2.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/f/f0/Kitaro-Nishida-handwritten-manuscript-2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 2837,
+        "originalHeight": 4024
+      },
+      {
+        "title": "File:Parts of a Corona No. 3 folding typewriter (rear).jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/7/7d/Parts_of_a_Corona_No._3_folding_typewriter_%28rear%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 2286,
+        "originalHeight": 2169
+      },
+      {
+        "title": "File:Parts of a Corona No. 3 folding typewriter (front).jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/e/ec/Parts_of_a_Corona_No._3_folding_typewriter_%28front%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 3160,
+        "originalHeight": 2256
+      },
+      {
+        "title": "File:Room 76, modern design exhibts, V&A London.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/6/68/Room_76%2C_modern_design_exhibts%2C_V%26A_London.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 3890,
+        "originalHeight": 3456
+      }
+    ],
+    "high-frequency": [
+      {
+        "title": "File:Quatrefoil jacquard fabric anisotropy strength 8k (Rico Cilliers and colormass via Poly Haven).jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a2/Quatrefoil_jacquard_fabric_anisotropy_strength_8k_%28Rico_Cilliers_and_colormass_via_Poly_Haven%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 8522,
+        "originalHeight": 8634
+      },
+      {
+        "title": "File:Quatrefoil jacquard fabric arm 8k (Rico Cilliers and colormass via Poly Haven).jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/6/6d/Quatrefoil_jacquard_fabric_arm_8k_%28Rico_Cilliers_and_colormass_via_Poly_Haven%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 8522,
+        "originalHeight": 8634
+      },
+      {
+        "title": "File:Quatrefoil jacquard fabric diff 8k (Rico Cilliers and colormass via Poly Haven).jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/0/0a/Quatrefoil_jacquard_fabric_diff_8k_%28Rico_Cilliers_and_colormass_via_Poly_Haven%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 8522,
+        "originalHeight": 8634
+      },
+      {
+        "title": "File:Quatrefoil jacquard fabric disp 8k (Rico Cilliers and colormass via Poly Haven).jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c9/Quatrefoil_jacquard_fabric_disp_8k_%28Rico_Cilliers_and_colormass_via_Poly_Haven%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 8522,
+        "originalHeight": 8634
+      },
+      {
+        "title": "File:Quatrefoil jacquard fabric metal 8k (Rico Cilliers and colormass via Poly Haven).jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/7/73/Quatrefoil_jacquard_fabric_metal_8k_%28Rico_Cilliers_and_colormass_via_Poly_Haven%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 8522,
+        "originalHeight": 8634
+      },
+      {
+        "title": "File:Quatrefoil jacquard fabric nor dx 8k (Rico Cilliers and colormass via Poly Haven).jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Quatrefoil_jacquard_fabric_nor_dx_8k_%28Rico_Cilliers_and_colormass_via_Poly_Haven%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 8522,
+        "originalHeight": 8634
+      },
+      {
+        "title": "File:Quatrefoil jacquard fabric rough 8k (Rico Cilliers and colormass via Poly Haven).jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/c/cb/Quatrefoil_jacquard_fabric_rough_8k_%28Rico_Cilliers_and_colormass_via_Poly_Haven%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 8522,
+        "originalHeight": 8634
+      },
+      {
+        "title": "File:Chain-link-Fence.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e0/Chain-link-Fence.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 3600,
+        "originalHeight": 2400
+      },
+      {
+        "title": "File:Chain link fence surrounding a field in Jurong, Singapore.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/f/fc/Chain_link_fence_surrounding_a_field_in_Jurong%2C_Singapore.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 2592,
+        "originalHeight": 1944
+      },
+      {
+        "title": "File:Chain link fence (Unsplash).jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/f/f7/Chain_link_fence_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 2808,
+        "originalHeight": 1872
+      },
+      {
+        "title": "File:Chainlink fence Fence Barrier.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/7/76/Chainlink_fence_Fence_Barrier.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 4513,
+        "originalHeight": 2738
+      },
+      {
+        "title": "File:Locks on a fence.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/4/46/Locks_on_a_fence.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 3000,
+        "originalHeight": 2000
+      },
+      {
+        "title": "File:Curly-grain-wood.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/8/87/Curly-grain-wood.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 3648,
+        "originalHeight": 2736
+      },
+      {
+        "title": "File:16 wood samples.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4b/16_wood_samples.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 3900,
+        "originalHeight": 4800
+      }
+    ],
+    "low-light": [
+      {
+        "title": "File:Lights of Java.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/2/23/Lights_of_Java.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 5011,
+        "originalHeight": 3341
+      },
+      {
+        "title": "File:Price Building illuminated at night in Quebec City.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/8/8b/Price_Building_illuminated_at_night_in_Quebec_City.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 4524,
+        "originalHeight": 2940
+      },
+      {
+        "title": "File:Stars in the night sky (Unsplash).jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/0/08/Stars_in_the_night_sky_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 4000,
+        "originalHeight": 2670
+      },
+      {
+        "title": "File:Cévennes France night sky with stars 02.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/3/30/C%C3%A9vennes_France_night_sky_with_stars_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 4896,
+        "originalHeight": 3672
+      },
+      {
+        "title": "File:Cévennes France night sky with stars 01.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/0/0b/C%C3%A9vennes_France_night_sky_with_stars_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 4896,
+        "originalHeight": 3672
+      },
+      {
+        "title": "File:Cévennes France night sky with stars 03.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/9/98/C%C3%A9vennes_France_night_sky_with_stars_03.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 4896,
+        "originalHeight": 3672
+      },
+      {
+        "title": "File:Night sky with moon and stars over cotton field in Batesville, Texas.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/6/63/Night_sky_with_moon_and_stars_over_cotton_field_in_Batesville%2C_Texas.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 6872,
+        "originalHeight": 4581
+      },
+      {
+        "title": "File:Stars in the Night Sky at Big Meadows (51834249781).jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/2/22/Stars_in_the_Night_Sky_at_Big_Meadows_%2851834249781%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 4912,
+        "originalHeight": 7360
+      },
+      {
+        "title": "File:Сумерки (Мясоедов).jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/1/17/%D0%A1%D1%83%D0%BC%D0%B5%D1%80%D0%BA%D0%B8_%28%D0%9C%D1%8F%D1%81%D0%BE%D0%B5%D0%B4%D0%BE%D0%B2%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "originalWidth": 2389,
+        "originalHeight": 3272
+      },
+      {
+        "title": "File:Candlelight Lounge.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/d/df/Candlelight_Lounge.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 4032,
+        "originalHeight": 3024
+      },
+      {
+        "title": "File:Tintern Abbey by Moonlight MET DP805068.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/0/0f/Tintern_Abbey_by_Moonlight_MET_DP805068.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 2482,
+        "originalHeight": 1591
+      },
+      {
+        "title": "File:Széchenyi Chain Bridge in Budapest at night.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/f/fd/Sz%C3%A9chenyi_Chain_Bridge_in_Budapest_at_night.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 3580,
+        "originalHeight": 2000
+      },
+      {
+        "title": "File:Saint Peter's Basilica, Sant'Angelo bridge, by night, Rome, Italy.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/3/36/Saint_Peter%27s_Basilica%2C_Sant%27Angelo_bridge%2C_by_night%2C_Rome%2C_Italy.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 4592,
+        "originalHeight": 3056
+      },
+      {
+        "title": "File:Hong Kong skyscrapers in a night of typhoon.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/8/8d/Hong_Kong_skyscrapers_in_a_night_of_typhoon.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 2300,
+        "originalHeight": 1528
+      },
+      {
+        "title": "File:Place Royale and Notre-Dame-des-Victoires at night.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/0/0c/Place_Royale_and_Notre-Dame-des-Victoires_at_night.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 5645,
+        "originalHeight": 3990
+      },
+      {
+        "title": "File:Chateau Frontenac illuminated at night in Quebec City.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d9/Chateau_Frontenac_illuminated_at_night_in_Quebec_City.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 5855,
+        "originalHeight": 3747
+      },
+      {
+        "title": "File:Petit Champlain at night, Quebec city.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/6/6b/Petit_Champlain_at_night%2C_Quebec_city.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 6400,
+        "originalHeight": 5846
+      },
+      {
+        "title": "File:Chateau Frontenac at dusk in Quebec City.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/2/2a/Chateau_Frontenac_at_dusk_in_Quebec_City.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 7541,
+        "originalHeight": 5091
+      },
+      {
+        "title": "File:Dark Cave.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5e/Dark_Cave.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "CC0",
+        "originalWidth": 3024,
+        "originalHeight": 4032
+      }
+    ]
+  }
+}

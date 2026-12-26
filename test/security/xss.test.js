@@ -1,4 +1,4 @@
-import { describe, it, expect } from '../utils/test-runner.js';
+import { describe, it } from '../utils/test-runner.js';
 import { Arbitrary, assertProperty } from '../utils/pbt.js';
 import { ModalManager } from '../../app/components/vault/components/modal-manager.js';
 

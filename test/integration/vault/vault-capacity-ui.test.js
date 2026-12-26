@@ -1,6 +1,5 @@
 import { describe, it, expect } from '../../utils/test-runner.js';
 import { VaultUI } from '../../../app/components/vault/vault-ui.js';
-import { createMockJpeg } from '../../utils/jpeg-fixtures.js';
 
 // Mock DOM environment for Node.js
 if (typeof document === 'undefined') {
@@ -79,24 +78,22 @@ describe('Vault Capacity UI Integration', () => {
         
         // Mock prompt to unlock
         ui.modals.prompt = async () => 'password123';
-        
-        // Mock PasswordVault.load to return a successful vault
+
+        // Mock the Layer 2 workflow: importVault returns a real envelope
+        // (importEncrypted then runs for real), scanCapacity reports 1 KB.
         const { PasswordVault } = await import('../../../src/structures/vault/immutable-vault.js');
-        const originalLoad = PasswordVault.load;
-        PasswordVault.load = async () => [new PasswordVault([], null, true, 'password123'), null];
+        const seedVault = new PasswordVault([], null, true, 'password123');
+        const [seedEnvelope] = await seedVault.exportEncrypted('password123');
+        const originalImport = ui.wf.importVault;
+        const originalScanCapacity = ui.wf.scanCapacity;
+        ui.wf.importVault = async () => [new TextEncoder().encode(seedEnvelope), null];
+        ui.wf.scanCapacity = async (files) => [{ totalCapacity: 1024, imageCount: files.length, fileCapacities: new Map() }, null];
 
         // Prepare mock files
         const mockFiles = [
             { name: 'carrier1.jpg', arrayBuffer: async () => new Uint8Array([0xFF, 0xD8, 0x00]).buffer },
             { name: 'carrier2.jpg', arrayBuffer: async () => new Uint8Array([0xFF, 0xD8, 0x00]).buffer }
         ];
-
-        // Import CapacityScanner to mock its analyzer
-        const { CapacityScanner } = await import('../../../src/codec/capacity-scanner.js');
-        const originalScan = CapacityScanner.scan;
-        CapacityScanner.scan = async (files) => {
-            return [{ totalCapacity: 1024, imageCount: files.length, fileCapacities: new Map() }, null];
-        };
 
         // Simulate drop
         await ui.handleFilesDropped(mockFiles);
@@ -106,10 +103,8 @@ describe('Vault Capacity UI Integration', () => {
         expect(capacityTextEl.textContent).toContain('Used:');
 
         // Restore
-        CapacityScanner.scan = originalScan;
-
-        // Restore
-        PasswordVault.load = originalLoad;
+        ui.wf.importVault = originalImport;
+        ui.wf.scanCapacity = originalScanCapacity;
         document.getElementById = originalGetElementById;
     });
 

@@ -25,7 +25,8 @@ const mode = process.argv[2] || 'assemble';
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'src', 'specs', 'detailed-outline', 'manifest.json'), 'utf8'));
 
 function fileSha256(relPath) {
-    return createHash('sha256').update(fs.readFileSync(path.join(root, relPath))).digest('hex');
+    // Line-ending-normalized hash, matching lib/sources.mjs fileFacts.
+    return createHash('sha256').update(fs.readFileSync(path.join(root, relPath), 'utf8').replace(/\r\n/g, '\n'), 'utf8').digest('hex');
 }
 
 function esc(s) {

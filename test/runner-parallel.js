@@ -2,7 +2,7 @@ import { Worker } from 'node:worker_threads';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TEST_FILES } from './utils/test-files.js';
+import { UNIT_FILES, E2E_FILES, LONG_FILES, TEST_FILES } from './utils/test-files.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WORKER_SCRIPT = path.resolve(__dirname, './utils/worker-test-executor.js');
@@ -213,6 +213,13 @@ export async function runParallelTests(options = {}) {
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
     (async () => {
     const args = process.argv.slice(2);
+    const suiteArg = args.find(a => a.startsWith('--suite='));
+    const suite = suiteArg ? suiteArg.split('=')[1] : 'unit';
+    const SUITES = { unit: UNIT_FILES, e2e: E2E_FILES, long: LONG_FILES, all: TEST_FILES };
+    if (!SUITES[suite]) {
+        console.error(`Unknown suite: ${suite} (expected unit|e2e|long|all)`);
+        process.exit(1);
+    }
     const workerArg = args.find(a => a.startsWith('--workers='));
     const workers = workerArg ? parseInt(workerArg.split('=')[1], 10) : undefined;
     const verbose = args.includes('--verbose');
@@ -221,7 +228,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToP
     const filterArgs = args.filter(a => !a.startsWith('--'));
     let filteredFiles = null;
     if (filterArgs.length > 0) {
-        filteredFiles = TEST_FILES.filter(f =>
+        filteredFiles = SUITES[suite].filter(f =>
             filterArgs.some(pattern => f.includes(pattern))
         );
         if (filteredFiles.length === 0) {

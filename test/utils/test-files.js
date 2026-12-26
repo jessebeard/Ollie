@@ -2,10 +2,12 @@
  * Canonical Manifest of all Ollie test suites.
  * Used by both single-threaded and multithreaded test runners.
  */
-export const TEST_FILES = [
+// Fast suite (default): unit, integration, security. No corpus, no PBT.
+export const UNIT_FILES = [
     "test/algebraic/colorspace/rgb-to-ycbcr.test.js",
     "test/algebraic/mappings/blocks.test.js",
     "test/codec/encoder/headers.test.js",
+    "test/codec/encoder/grayscale.test.js",
     "test/algebraic/discrete-cosine/forward-dct.test.js",
     "test/algebraic/quantization/forward-quantization.test.js",
     "test/algebraic/mappings/forward-zigzag.test.js",
@@ -52,6 +54,7 @@ export const TEST_FILES = [
     "test/information-theory/cryptography/key-commitment.test.js",
     "test/information-theory/cryptography/hmac.test.js",
     "test/security/carrier-manifest.test.js",
+    "test/security/qr-decoder-regression.test.js",
     "test/security/manifest-enforcement.test.js",
     "test/security/gf-shamir.test.js",
     "test/security/css-envelope.test.js",
@@ -71,6 +74,8 @@ export const TEST_FILES = [
     "test/fuzz/utils-fuzz.test.js",
     "test/fuzz/qr-fuzz.test.js",
     "test/fuzz/juniward-mr.test.js",
+    "test/fuzz/aegis-fuzz.test.js",
+    "test/fuzz/workflow-fuzz.test.js",
     "test/utils/test-runner.test.js",
     "test/utils/test-runner.pbt.js",
     "test/utils/concurrency/tuple-serializer.test.js",
@@ -91,12 +96,36 @@ export const TEST_FILES = [
     "test/integration/error-correction/reed-solomon-integration.test.js",
     "test/information-theory/error-correction/galois-field.test.js",
     "test/information-theory/error-correction/reed-solomon-codec.test.js",
+    "test/algebraic/discrete-cosine/aegis-constants.test.js",
+    "test/utils/aegis-math.test.js",
+    "test/information-theory/cryptography/aegis-key-schedule.test.js",
+    "test/information-theory/cryptography/aegis-chacha.test.js",
+    "test/information-theory/cryptography/feistel-permutation-tweak.test.js",
+    "test/information-theory/cryptography/aegis-feistel.test.js",
+    "test/algebraic/discrete-cosine/aegis-dct-bpoa.test.js",
+    "test/information-theory/steganography/aegis-juniward-fast.test.js",
+    "test/information-theory/steganography/aegis-tuples.test.js",
+    "test/information-theory/steganography/aegis-framing.test.js",
+    "test/information-theory/steganography/aegis-encoder.test.js",
+    "test/information-theory/steganography/aegis-decoder.test.js",
+    "test/information-theory/steganography/aegis-lattice.test.js",
+    "test/information-theory/steganography/aegis-lattice-llr.test.js",
+    "test/information-theory/steganography/aegis-polar.test.js",
+    "test/information-theory/steganography/aegis-turbo.test.js",
+    "test/information-theory/steganography/aegis-slots.test.js",
+    "test/information-theory/steganography/aegis-spec-drift.test.js",
+    "test/information-theory/steganography/aegis-polish.test.js",
+    "test/information-theory/steganography/aegis-stage0.test.js",
+    "test/information-theory/steganography/aegis-engine.test.js",
+    "test/utils/zeroize.test.js",
     "test/integration/error-correction/reedsolomon.test.js",
     "test/codec/decoder.test.js",
     "test/codec/decoder/defensive.test.js",
     "test/integration/roundtrip.test.js",
     "test/integration/steganography-roundtrip.test.js",
     "test/scripts/auto_detection_roundtrip.test.js",
+    "test/scripts/mutation.test.js",
+    "test/scripts/lint.test.js",
     "test/scripts/capacity_validation.test.js",
     "test/scripts/dev-server.test.js",
     "test/scripts/sample-vault-script.test.js",
@@ -134,7 +163,6 @@ export const TEST_FILES = [
     "test/integration/vault/vault-e2e-crypto-boundary.test.js",
     "test/integration/vault/vault-e2e-ecc.test.js",
     "test/integration/vault/vault-e2e-empty.test.js",
-    "test/integration/vault/vault-e2e-multigen.test.js",
     "test/integration/vault/vault-capacity-ui.test.js",
     "test/integration/vault/vault-save-permission.test.js",
     "test/integration/vault/vault-csv-import-ui.test.js",
@@ -151,7 +179,29 @@ export const TEST_FILES = [
     "test/ui-xss.test.js",
     "test/security/xss.test.js",
     "test/security/extension-threat-audit.test.js",
+    "test/information-theory/steganography/carrier-salt.test.js",
+    "test/information-theory/steganography/stego-payload-v41.test.js",
+    "test/information-theory/steganography/opaque-container-expansion.test.js",
+    "test/information-theory/secret-sharing/cauchy-ec-invariant.test.js",
+    "test/information-theory/steganography/histogram-balance.test.js",
+    "test/fuzz/stego-payload-fuzz.test.js",
+    "test/workflow/hygiene-store.test.js",
+    "test/workflow/aegis-share-prefix.test.js",
+    "test/workflow/vault-session.test.js",
+    "test/workflow/lint-boundary.test.js",
+];
+
+// Corpus E2E suite: needs a generated corpus (npm run corpus:build).
+export const E2E_FILES = [
+    "test/integration/corpus-roundtrip.test.js",
+    "test/integration/corpus-batch-e2e.test.js",
+    "test/integration/corpus-batch-combinatorial.test.js",
+];
+
+// Long suite: all property-based tests. Manual/nightly only.
+export const LONG_FILES = [
     "test/pbt/algebraic.pbt.js",
+    "test/pbt/corpus.pbt.js",
     "test/pbt/automata.pbt.js",
     "test/pbt/codec.pbt.js",
     "test/pbt/crypto.pbt.js",
@@ -160,12 +210,20 @@ export const TEST_FILES = [
     "test/pbt/steganography.pbt.js",
     "test/pbt/qr.pbt.js",
     "test/pbt/vault.pbt.js",
+    "test/pbt/aegis.pbt.js",
+    "test/pbt/workflow.pbt.js",
     "test/pbt/utils.pbt.js",
-    "test/information-theory/steganography/carrier-salt.test.js",
-    "test/information-theory/steganography/stego-payload-v41.test.js",
-    "test/information-theory/steganography/opaque-container-expansion.test.js",
-    "test/information-theory/secret-sharing/cauchy-ec-invariant.test.js",
-    "test/information-theory/steganography/histogram-balance.test.js",
     "test/pbt/stego-payload-v41.pbt.js",
-    "test/fuzz/stego-payload-fuzz.test.js",
+    "test/information-theory/steganography/aegis-acceptance.test.js",
+    "test/information-theory/steganography/aegis-cross-encoder.test.js",
+    "test/information-theory/steganography/aegis-stress.test.js", // heavy: 1600x1200 encodes + recompression torture
+    "test/information-theory/steganography/aegis-parity-vectors.test.js",
+    "test/information-theory/steganography/aegis-stage-trace.test.js",
+    "test/workflow/transport.test.js",
+    "test/workflow/workflow-api.test.js",
+    "test/information-theory/steganography/aegis-hardening.test.js",
+    "test/integration/vault/vault-e2e-multigen.test.js", // heavy multi-generation property test (60s+ under load)
 ];
+
+// All files, in suite order (unit, e2e, long).
+export const TEST_FILES = [...UNIT_FILES, ...E2E_FILES, ...LONG_FILES];

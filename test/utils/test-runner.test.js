@@ -1,4 +1,4 @@
-import { describe, it, expect, assert, onTestComplete, getTestResults, resetStats } from './test-runner.js';
+import { describe, it, expect, assert } from './test-runner.js';
 
 describe('Test Runner: Core Matchers & Types', () => {
 

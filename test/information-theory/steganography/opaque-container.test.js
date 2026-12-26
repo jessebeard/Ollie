@@ -8,7 +8,6 @@ import {
     sealOpaque,
     unsealOpaque,
     unsealWithKeys,
-    COMMITMENT_TAG_BYTES,
     SALT_BYTES,
     TAG_BYTES
 } from '../../../src/information-theory/steganography/opaque-container.js';

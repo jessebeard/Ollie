@@ -1,6 +1,6 @@
 import { Arbitrary, assertProperty } from '../utils/pbt.js';
 import { PasswordVault } from '../../src/structures/vault/immutable-vault.js';
-import { ChunkManager } from '../../src/information-theory/steganography/chunk-manager.js';
+
 import { JpegEncoder } from '../../src/codec/encoder.js';
 import { sealPayload } from '../../src/information-theory/secret-sharing/css-envelope.js';
 

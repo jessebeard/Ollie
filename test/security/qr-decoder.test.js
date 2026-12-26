@@ -7,7 +7,6 @@ import {
     findFindersRef,
     findAlignment,
     makeHomography,
-    decodeGeometry,
     negateBitmap,
     applyMaskInverse,
     readFormatInfo,
@@ -15,9 +14,7 @@ import {
 } from '../../src/codec/qr-decoder.js';
 import {
     EC_LEVEL_BITS,
-    formatInfoBits,
-    alignmentCenters,
-    MAX_VERSION
+    formatInfoBits
 } from '../../src/codec/qr-capacity.js';
 import { Arbitrary, assertProperty } from '../utils/pbt.js';
 

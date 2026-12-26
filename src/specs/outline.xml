@@ -9,6 +9,8 @@
             <directory name="discrete-cosine">
                 <file name="forward-dct.js" description="Forward DCT: converts 8x8 spatial blocks to frequency-domain coefficients. Returns Result tuple." />
                 <file name="inverse-dct-spec.js" description="IDCT implementations from JPEG T.81: pure reference, optimized reference, fast AAN." />
+                <file name="aegis-constants.js" description="AEGIS v5.0 Format Core constants: profiles, Q_OUT_92/Q_SIM tables, Polar/Turbo/bootstrap parameters." />
+                <file name="aegis-dct-bpoa.js" description="AEGIS FDCT/IDCT, ties-to-even quantization, Stage 1 BPOA and saturation counting." />
                 <file name="inverse-dct.js" description="Inverse DCT: frequency coefficients back to pixel values. Exports idct (tuple), idctNaive, idctAAN." />
             </directory>
             <directory name="mappings">
@@ -59,6 +61,9 @@
         </directory>
         <directory name="information-theory">
             <directory name="cryptography">
+                <file name="aegis-chacha.js" description="AEGIS ChaCha20-Poly1305 AEAD (vendored libsodium) plus pure-JS RFC 8439 ChaCha20 DRBG." />
+                <file name="aegis-feistel.js" description="Aegis-local 8-round ChaCha-QR + fmix32 cycle-walking Feistel permutation for bootstrap diversity." />
+                <file name="aegis-key-schedule.js" description="AEGIS HKDF subkey schedule (bootstrap/payload) and Argon2id master-key derivation." />
                 <file name="aes-gcm.js" description="AES-256-GCM encryption/decryption with optional AAD binding." />
                 <file name="crypto-provider.js" description="Single source of truth for Web Crypto access across browser and Node." />
                 <file name="feistel-permutation.js" description="Zero-dependency Keyed Cycle-Walking Feistel Permutation for high-entropy aperiodic steganographic cover sampling across arbitrary integer domains." />
@@ -80,6 +85,17 @@
                 <file name="gf256.js" description="Shared GF(2^8) field arithmetic: exp/log tables, multiplication, inversion." />
             </directory>
             <directory name="steganography">
+                <file name="aegis-decoder.js" description="AEGIS Zero-IDCT soft-LLR decoder: 16-slot Polar bootstrap probe, Turbo Log-MAP, AEAD verification." />
+                <file name="aegis-encoder.js" description="AEGIS grid embedder: Pass A (Polar bootstrap) + Pass B (Turbo payload) with ensemble refiner and Stage 5 polish." />
+                <file name="aegis-engine.js" description="AegisEngine: standalone master-key encode/decode facade over Stage 0 geometry, embedding, and JPEG emit." />
+                <file name="aegis-framing.js" description="AEGIS 21-byte bootstrap header, Turbo payload encode/decode, AEAD with header AAD." />
+                <file name="aegis-juniward-fast.js" description="AEGIS db8 J-UNIWARD costs: separable 1D contractions, rail-aware headroom/extremal tracking." />
+                <file name="aegis-lattice.js" description="AEGIS lattice projection, oblique shift, and wrapped-Gaussian soft LLRs." />
+                <file name="aegis-polar.js" description="Polar (512,168) CA-SCL8 encoder/decoder for the AEGIS bootstrap header." />
+                <file name="aegis-polish.js" description="AEGIS Stage 5 lookahead polish: Q_SIM_68 simulation-guided single-step nudges." />
+                <file name="aegis-stage0.js" description="AEGIS Stage 0: carrier geometry, BT.601 4:2:0 conversion, Q_OUT_92 JPEG emit and Zero-IDCT extract." />
+                <file name="aegis-tuples.js" description="AEGIS octant tuple construction and 16-slot bootstrap reservation." />
+                <file name="aegis-turbo.js" description="AEGIS unchunked 8-state Log-MAP Turbo codec: Pruned-QPP interleaver, staggered puncturing, early exit." />
                 <file name="batch-embedder.js" description="BatchEmbedder: capacity-aware multi-carrier embedding with proportional parity and threshold modes, multi-block bundling, and manifest stamping." />
                 <file name="batch-extractor.js" description="BatchExtractor: manifest verification, multi-block bundle unpacking, threshold reconstruction, chunk reassembly." />
                 <file name="carrier-manifest.js" description="HMAC-authenticated carrier manifests: create/verify/bind with canonical serialization." />
@@ -106,7 +122,8 @@
                 <file name="worker-pool.js" description="Universal WorkerPool managing lifecycle, priority queueing, core scaling, timeouts, and fallback." />
                 <file name="worker-runtime.js" description="Worker thread runtime bootstrap and reply channel." />
             </directory>
-            <file name="atomic-writer.js" description="writeAllWithRollback: atomic multi-file writes with rollback on partial failure." />
+            <file name="aegis-math.js" description="AEGIS math primitives: roundNearestEven, normalizeCappedWeights, CRC-16/X25." />
+            <file name="zeroize.js" description="zeroizeBytes: overwrite ephemeral key/plaintext buffers in place." />
             <file name="base32.js" description="RFC 4648 Base32 encoding/decoding." />
             <file name="compression.js" description="Native zero-dependency CompressionStream / DecompressionStream deflate/inflate helper." />
             <file name="crc32.js" description="CRC32 checksum utility (IEEE reflected, poly 0xEDB88320)." />
@@ -118,6 +135,16 @@
             <file name="password-strength.js" description="Password strength evaluation (entropy and qualitative rating) and cryptographically secure random password generation." />
             <file name="url-safety.js" description="URL scheme whitelist for safe link opening." />
         </directory>
+        <directory name="workflow">
+            <file name="atomic-writer.js" description="writeAllWithRollback: atomic multi-file writes with rollback on partial failure (Layer 2 file I/O)." />
+            <file name="hygiene-store.js" description="Layer 2 hygiene engine: in-memory factual state + event log, secret-free, cleared on lock." />
+            <file name="vault-session.js" description="Layer 2 vault session lifecycle: unlock/lock, key lifetime, hygiene clearing." />
+            <file name="workflow-api.js" description="Layer 2 headless workflow API: export/import (STC + AEGIS), verify/drill, plan, TOTP/QR/CSV wrappers." />
+            <directory name="transport">
+                <file name="aegis-transport.js" description="AEGIS transport: Cauchy share splitting, 16-byte exportId share prefix, AegisEngine JPEG-bytes contract." />
+                <file name="stc-batch-transport.js" description="STC transport: BatchEmbedder/BatchExtractor behind the uniform JPEG-bytes carrier contract." />
+            </directory>
+        </directory>
         <directory name="vendor">
             <directory name="argon2">
                 <file name="LICENSE" description="MIT License for OpenPGP.js Argon2id WebAssembly engine." />
@@ -127,6 +154,15 @@
                 <file name="setup.js" description="WASM memory allocator and runtime loader." />
                 <file name="wasm-binaries.js" description="Inlined base64 SIMD and non-SIMD WebAssembly binaries for zero-network, offline execution." />
             </directory>
+            <directory name="libsodium">
+                <file name="libsodium-wrappers.mjs" description="Vendored libsodium-wrappers (patched import for self-contained AEAD + Argon2id WASM)." />
+                <file name="libsodium.mjs" description="Vendored libsodium WASM bundle for ChaCha20-Poly1305 AEAD." />
+                <file name="libsodium-wrappers.d.mts" description="Type stub for vendored libsodium wrappers (declare const sodium: any)." />
+                <file name="VENDORED.md" description="Provenance and patched SHA-256 hashes for vendored libsodium." />
+            </directory>
+
+        </directory>
+    </structure>            </directory>
         </directory>
     </structure>
 </project>

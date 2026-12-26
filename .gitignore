@@ -12,3 +12,6 @@ test-run-output.txt
 
 # Generated analysis corpora
 codebase_corpus.txt
+
+# Generated test corpus (rebuild via scripts/build-corpus.mjs)
+test/fixtures/corpus/

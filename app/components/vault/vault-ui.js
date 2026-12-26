@@ -1,17 +1,8 @@
-import { PasswordVault } from '../../../src/structures/vault/immutable-vault.js';
+import { Workflow } from '../../../src/workflow/workflow-api.js';
 import { DropZone } from './components/drop-zone.js';
 import { ModalManager } from './components/modal-manager.js';
 import { VaultView } from './components/vault-view.js';
-import { FileScanner } from '../../../src/codec/file-scanner.js';
-import { CapacityScanner } from '../../../src/codec/capacity-scanner.js';
-import { logger } from '../../../src/utils/logger.js';
-import { writeAllWithRollback } from '../../../src/utils/atomic-writer.js';
-import { codeFromOtpauthUri, normalizeTotpInput, buildOtpauthUri } from '../../../src/information-theory/cryptography/totp.js';
-import { decodeQR } from '../../../src/codec/qr-decoder.js';
-import { encodeBase32 } from '../../../src/utils/base32.js';
-import { getCrypto } from '../../../src/information-theory/cryptography/crypto-provider.js';
-import { importFromCsv } from '../../../src/structures/vault/csv-import.js';
-import { escapeHtml } from '../../../src/utils/escape-html.js';
+import { writeAllWithRollback } from '../../../src/workflow/atomic-writer.js';
 
 class EventBus {
     constructor() { this.listeners = {}; }
@@ -20,8 +11,19 @@ class EventBus {
 }
 
 export class VaultUI {
+    /** Lazily-created Layer 2 workflow (survives prototype-based test rigs). */
+    get wf() {
+        if (!this._wf) this._wf = new Workflow();
+        return this._wf;
+    }
+
+    /** Layer 2 vault session (shares the workflow's hygiene store). */
+    get session() {
+        return this.wf.session;
+    }
+
     constructor() {
-        this.vault = new PasswordVault();
+        this.vault = new this.wf.vaultFormat.PasswordVault();
         this.events = new EventBus();
         this.modals = new ModalManager();
         this.view = null;
@@ -235,7 +237,7 @@ export class VaultUI {
             if (item.kind === 'file' && item.getFile) {
                 try {
                     const file = await item.getFile();
-                    if (FileScanner.matchesPattern(file.name, '*.jpg') || FileScanner.matchesPattern(file.name, '*.jpeg')) {
+                    if (this.wf.fileScanner.matchesPattern(file.name, '*.jpg') || this.wf.fileScanner.matchesPattern(file.name, '*.jpeg')) {
                         filesToLoad.push(file);
                         totalDirBytes += (file.size || 0);
                         this.droppedHandles.set(file.name, item);
@@ -244,7 +246,7 @@ export class VaultUI {
                     console.warn('Failed to get file from handle:', e);
                 }
             } else {
-                if (item.name && (FileScanner.matchesPattern(item.name, '*.jpg') || FileScanner.matchesPattern(item.name, '*.jpeg'))) {
+                if (item.name && (this.wf.fileScanner.matchesPattern(item.name, '*.jpg') || this.wf.fileScanner.matchesPattern(item.name, '*.jpeg'))) {
                     filesToLoad.push(item);
                     totalDirBytes += (item.size || 0);
                 } else if (!item.name && (item.type === 'image/jpeg' || item.type === 'image/jpg')) {
@@ -270,18 +272,23 @@ export class VaultUI {
 
             this.setMascotState('thinking');
             this.showLoading(true, 'Decrypting...');
-            const [newVault, loadErr] = await PasswordVault.load(filesToLoad, password, (cur, tot, status) => {
-                this.showLoading(true, status);
-            });
+            const carriers = [];
+            for (const file of filesToLoad) {
+                carriers.push({ name: file.name, data: new Uint8Array(await file.arrayBuffer()) });
+            }
+            const [vaultBytes, loadErr] = await this.wf.importVault({ mode: 'auto', carriers, password });
+            const [newVault, importErr] = loadErr ? [null, loadErr] : await this.wf.vaultFormat.PasswordVault.importEncrypted(new TextDecoder().decode(vaultBytes), password);
+            const effectiveErr = loadErr || importErr;
             this.showLoading(false);
 
-            if (loadErr) {
+            if (effectiveErr || !newVault) {
                 this.setMascotState('sad');
-                this.modals.showAlert('Error', 'Failed to load vault: ' + loadErr.message, 'error');
+                this.modals.showAlert('Error', 'Failed to load vault: ' + (effectiveErr ? effectiveErr.message : 'no vault returned'), 'error');
                 return;
             }
 
             this.vault = newVault;
+            this.session.unlock(newVault, password);
             const gateOk = await this.enforceTotpGate();
             if (!gateOk) {
                 this.vault = null;
@@ -292,7 +299,7 @@ export class VaultUI {
             this.setMascotState('happy');
             this._notify(`Loaded ${this.vault.entries.length} entries.`, 'success');
 
-            const [scanResult, scanErr] = await CapacityScanner.scan(filesToLoad, {
+            const [scanResult, scanErr] = await this.wf.scanCapacity(filesToLoad, {
                 f5Options: {
                     format: 'container',
                     ecc: true,
@@ -315,13 +322,8 @@ export class VaultUI {
     }
 
     async generateTempTotp() {
-        const [cryptoObj] = getCrypto();
-        const secretBytes = new Uint8Array(20);
-        cryptoObj.getRandomValues(secretBytes);
-        const secret = encodeBase32(secretBytes);
-        const [uri, uriErr] = buildOtpauthUri({ label: 'Ollie Vault', secret });
-        if (uriErr) return [null, uriErr];
-        return [{ secret, uri }, null];
+        // Secret generation stays behind the Layer 2 boundary.
+        return this.wf.generateTempTotp();
     }
 
     async createVault() {
@@ -346,7 +348,8 @@ export class VaultUI {
                 };
             }
 
-            this.vault = new PasswordVault([], metadata, true, result.password);
+            this.vault = new this.wf.vaultFormat.PasswordVault([], metadata, true, result.password);
+            this.session.unlock(this.vault, result.password);
 
             this.updateUI();
             this._notify('New vault initialized!', 'success');
@@ -367,7 +370,8 @@ export class VaultUI {
                 return;
             }
 
-            this.vault = new PasswordVault([], null, true, pass1);
+            this.vault = new this.wf.vaultFormat.PasswordVault([], null, true, pass1);
+            this.session.unlock(this.vault, pass1);
 
             await this.enrollTotpGateFlow();
 
@@ -442,6 +446,7 @@ export class VaultUI {
 
     lockVault() {
         if (!this.vault) return;
+        this.session.lock(); // clears Layer 2 hygiene facts on lock
         this.vault = this.vault.lock();
         if (this.view) this.view.clearSelection();
         this.setMascotState('static');
@@ -551,14 +556,12 @@ export class VaultUI {
         if (!currentSecure) return;
 
         this.showLoading(true, 'Decrypting...');
-        const [sessionKey, kErr] = await this.vault._getSessionKey();
-        if (kErr) {
+        const [decrypted, decErr] = await this.wf.decryptEntry(this.vault, currentSecure);
+        if (decErr) {
             this.showLoading(false);
             this.modals.showAlert('Error', 'Vault lock error', 'error');
             return;
         }
-
-        const [decrypted, decErr] = await currentSecure.decrypt(sessionKey);
         this.showLoading(false);
         if (decErr) {
             this.modals.showAlert('Error', 'Failed to decrypt entry', 'error');
@@ -633,7 +636,7 @@ export class VaultUI {
             } else {
                 try {
                     const dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
-                    handles = await FileScanner.getJpegHandles(dirHandle);
+                    handles = await this.wf.fileScanner.getJpegHandles(dirHandle);
                 } catch (err) {
                     if (err.name === 'AbortError') return;
                     throw err;
@@ -661,13 +664,22 @@ export class VaultUI {
 
             this.showLoading(true, 'Embedding vault in images...');
 
-            const fileObjs = [];
-            for (const h of handles) {
-                fileObjs.push(await h.getFile());
+            const [envelope, exportErr] = await this.vault.exportEncrypted(masterPw);
+            if (exportErr) {
+                this.showLoading(false);
+                this.modals.showAlert('Error', 'Failed to prepare vault for embedding: ' + exportErr.message, 'error');
+                return;
             }
-
-            const [results, saveErr] = await this.vault.save(fileObjs, masterPw, (cur, tot, status) => {
-                this.showLoading(true, status);
+            const carriers = [];
+            for (const h of handles) {
+                const file = await h.getFile();
+                carriers.push({ name: file.name, data: new Uint8Array(await file.arrayBuffer()) });
+            }
+            const [results, saveErr] = await this.wf.exportVault({
+                mode: 'stc',
+                carriers,
+                password: masterPw,
+                vaultBytes: new TextEncoder().encode(envelope)
             });
             if (saveErr) {
                 this.showLoading(false);
@@ -700,7 +712,7 @@ export class VaultUI {
                 refreshedFileObjs.push(await h.getFile());
             }
 
-            const [scanResult, scanErr] = await CapacityScanner.scan(refreshedFileObjs, {
+            const [scanResult, scanErr] = await this.wf.scanCapacity(refreshedFileObjs, {
                 f5Options: {
                     format: 'container',
                     ecc: true,
@@ -750,7 +762,7 @@ export class VaultUI {
     async applyScannedImage(entryId, imageData) {
         if (!this.vault || !this.vault.isUnlocked) return;
 
-        const [decoded, decodeErr] = decodeQR(imageData);
+        const [decoded, decodeErr] = this.wf.decodeQr(imageData);
         if (decodeErr) {
             this.modals.showAlert('QR Scan Failed', 'Could not read a QR code from that image: ' + decodeErr.message, 'error');
             return;
@@ -763,7 +775,7 @@ export class VaultUI {
         }
 
         const entry = this.vault.entries.find(e => e.id === entryId);
-        const [normalized] = normalizeTotpInput(text, entry ? entry.title : '');
+        const [normalized] = this.wf.totp.normalizeTotpInput(text, entry ? entry.title : '');
 
         const [newVault, updateErr] = await this.vault.updateEntry(entryId, { totp: normalized });
         if (updateErr) {
@@ -782,13 +794,7 @@ export class VaultUI {
         const entry = this.vault.entries.find(e => e.id === id);
         if (!entry) return;
 
-        const [sessionKey, kErr] = await this.vault._getSessionKey();
-        if (kErr || !sessionKey) {
-            this.modals.showAlert('Error', 'Cannot copy: vault key error', 'error');
-            return;
-        }
-
-        const [decrypted, decErr] = await entry.decrypt(sessionKey);
+        const [decrypted, decErr] = await this.wf.decryptEntry(this.vault, entry);
         if (decErr || !decrypted) {
             this.modals.showAlert('Error', 'Cannot copy: failed to decrypt entry', 'error');
             return;
@@ -826,7 +832,7 @@ export class VaultUI {
                             this.showLoading(false);
                             return;
                         }
-                        const [importedVault, impErr] = await PasswordVault.importEncrypted(text, pass);
+                        const [importedVault, impErr] = await this.wf.vaultFormat.PasswordVault.importEncrypted(text, pass);
                         this.showLoading(false);
                         if (impErr) {
                             this.modals.showAlert('Import Failed', impErr.message, 'error');
@@ -856,7 +862,7 @@ export class VaultUI {
                 } catch { /* not JSON */ }
 
                 // CSV / vendor import
-                const [csvResult, parseErr] = await importFromCsv(text);
+                const [csvResult, parseErr] = await this.wf.parseCsv(text);
                 if (parseErr) {
                     this.showLoading(false);
                     this.modals.showAlert('Error', 'Failed to parse CSV data: ' + parseErr.message, 'error');
@@ -1097,22 +1103,15 @@ export class VaultUI {
         this.stopTotpRefresh();
         if (!this.vault || !this.vault.isUnlocked) return;
 
-        const [sessionKey, , keyErr] = await this.vault._getSessionKey();
-        if (keyErr) {
-            logger.warn(`TOTP display skipped: session key unavailable (${keyErr.message})`);
-            return;
-        }
-        if (!sessionKey) return;
-
         this._totpEntries = [];
         for (const entry of entries) {
             if (!entry.decrypt) continue;
-            const [plain, decErr] = await entry.decrypt(sessionKey);
+            const [plain, decErr] = await this.wf.decryptEntry(this.vault, entry);
             if (decErr || !plain || !plain.totp) continue;
 
-            const [code, codeErr] = await codeFromOtpauthUri(plain.totp);
+            const [code, codeErr] = await this.wf.totpCode(plain.totp);
             if (codeErr || !code) {
-                logger.warn(`TOTP for entry ${entry.id}: ${codeErr ? codeErr.message : 'no code generated'}`);
+                this.wf.logger.warn(`TOTP for entry ${entry.id}: ${codeErr ? codeErr.message : 'no code generated'}`);
                 continue;
             }
 
@@ -1158,9 +1157,9 @@ export class VaultUI {
             const slot = document.querySelector(`[data-entry-id="${record.id}"] .totp-slot`);
             if (!slot || typeof slot.querySelector !== 'function') continue;
 
-            const [code, codeErr] = await codeFromOtpauthUri(record.uri, { now: nowSeconds });
+            const [code, codeErr] = await this.wf.totpCode(record.uri, { now: nowSeconds });
             if (codeErr || !code) {
-                logger.warn(`TOTP refresh failed for entry ${record.id}: ${codeErr ? codeErr.message : 'empty code'}`);
+                this.wf.logger.warn(`TOTP refresh failed for entry ${record.id}: ${codeErr ? codeErr.message : 'empty code'}`);
                 continue;
             }
 
@@ -1257,7 +1256,7 @@ export class VaultUI {
             pill.className = `tag-pill ${isActive ? 'active' : ''}`;
             pill.setAttribute('aria-pressed', isActive ? 'true' : 'false');
             pill.setAttribute('aria-label', `Tag ${tag}, ${count} entries`);
-            pill.innerHTML = `<span>#${escapeHtml(tag)}</span> <span class="pill-count">${count}</span>`;
+            pill.innerHTML = `<span>#${this.wf.html.escapeHtml(tag)}</span> <span class="pill-count">${count}</span>`;
             pill.onclick = () => {
                 if (this.activeTags.has(tag)) {
                     this.activeTags.delete(tag);
@@ -1359,10 +1358,7 @@ export class VaultUI {
         const secureEntry = this.vault.entries.find(e => e.id === id);
         if (!secureEntry) return;
 
-        const [sessionKey, , kErr] = await this.vault._getSessionKey();
-        if (kErr || !sessionKey) return;
-
-        const [decrypted, decErr] = await secureEntry.decrypt(sessionKey);
+        const [decrypted, decErr] = await this.wf.decryptEntry(this.vault, secureEntry);
         if (decErr || !decrypted) return;
 
         // In 'card' or 'both' mode: populate card's expanded notes and metadata
@@ -1372,20 +1368,20 @@ export class VaultUI {
                 const notesSlot = cardEl.querySelector('.expanded-notes-slot');
                 if (notesSlot) {
                     notesSlot.innerHTML = decrypted.notes
-                        ? `<div class="card-notes-preview"><strong>Notes:</strong><p>${escapeHtml(decrypted.notes)}</p></div>`
+                        ? `<div class="card-notes-preview"><strong>Notes:</strong><p>${this.wf.html.escapeHtml(decrypted.notes)}</p></div>`
                         : '<div class="card-notes-preview text-muted"><em>No notes recorded</em></div>';
                 }
                 const metaSlot = cardEl.querySelector('.expanded-meta-slot');
                 if (metaSlot) {
                     const modDate = decrypted.modified ? new Date(decrypted.modified).toLocaleDateString() : '';
-                    metaSlot.innerHTML = `<span class="card-meta-text">Modified: ${escapeHtml(modDate)}</span>`;
+                    metaSlot.innerHTML = `<span class="card-meta-text">Modified: ${this.wf.html.escapeHtml(modDate)}</span>`;
                 }
             }
         }
 
         // In 'sidebar' or 'both' mode: populate and display right detail pane
         if ((viewMode === 'sidebar' || viewMode === 'both') && detailPane) {
-            const escape = (str) => escapeHtml(str);
+            const escape = (str) => this.wf.html.escapeHtml(str);
             const hasUrl = !!(decrypted.url && decrypted.url.trim());
             const hasTotp = !!(decrypted.totp && decrypted.totp.trim());
 
@@ -1503,7 +1499,7 @@ export class VaultUI {
             const launchBtn = detailPane.querySelector('.launch-url-btn');
             if (launchBtn && decrypted.url) {
                 launchBtn.onclick = () => {
-                    if (!isSafeHttpUrl(decrypted.url)) {
+                    if (!this.wf.safety.isSafeHttpUrl(decrypted.url)) {
                         this.events.emit('unsafe-url-blocked', { id, url: decrypted.url });
                         return;
                     }
@@ -1567,7 +1563,7 @@ export class VaultUI {
         const countdown = detailPane.querySelector('.detail-totp-countdown');
         if (!codeBtn) return;
 
-        const [code, err] = await codeFromOtpauthUri(uri);
+        const [code, err] = await this.wf.totpCode(uri);
         if (!err && code) {
             const formatted = `${code.slice(0, 3)} ${code.slice(3)}`;
             codeBtn.textContent = formatted;
@@ -1694,11 +1690,9 @@ export class VaultUI {
         if (!this.vault || !this.vault.isUnlocked) return;
         const entry = this.vault.entries.find(e => e.id === id);
         if (!entry) return;
-        const [sessionKey] = await this.vault._getSessionKey();
-        if (!sessionKey) return;
-        const [decrypted] = await entry.decrypt(sessionKey);
+        const [decrypted] = await this.wf.decryptEntry(this.vault, entry);
         if (!decrypted || !decrypted.totp) return;
-        const [code] = await codeFromOtpauthUri(decrypted.totp);
+        const [code] = await this.wf.totpCode(decrypted.totp);
         if (code) {
             this.copyToClipboardWithAutoClear(code, 'TOTP code');
         }

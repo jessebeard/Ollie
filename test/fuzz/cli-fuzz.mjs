@@ -1,4 +1,4 @@
-import { assertProperty, Arbitrary } from '../utils/pbt.js';
+import { assertProperty } from '../utils/pbt.js';
 import { parseArgs, cliSave, cliLoad, cliVerify } from '../../scripts/cli.mjs';
 import fs from 'fs';
 import os from 'os';

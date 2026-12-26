@@ -39,8 +39,8 @@ export class JpegEncoder {
     flattenBlocks(blocks) {
         const allBlocks = [];
         for (let i = 0; i < blocks.Y.length; i++) allBlocks.push(blocks.Y[i]);
-        for (let i = 0; i < blocks.Cb.length; i++) allBlocks.push(blocks.Cb[i]);
-        for (let i = 0; i < blocks.Cr.length; i++) allBlocks.push(blocks.Cr[i]);
+        if (blocks.Cb) for (let i = 0; i < blocks.Cb.length; i++) allBlocks.push(blocks.Cb[i]);
+        if (blocks.Cr) for (let i = 0; i < blocks.Cr.length; i++) allBlocks.push(blocks.Cr[i]);
         return allBlocks;
     }
 
@@ -184,6 +184,18 @@ export class JpegEncoder {
      * Sampling factors: 4:4:4 = 0x11 for all, 4:2:0 = 0x22 for Y, 0x11 for Cb/Cr
      */
     writeSOF(writeByte, writeWord, width, height, subsampling = '4:4:4') {
+        if (this.grayscale) {
+            writeWord(0xFFC0);
+            writeWord(8 + 3);
+            writeByte(8);
+            writeWord(height);
+            writeWord(width);
+            writeByte(1);
+            writeByte(this.grayComponentId);
+            writeByte(((this.graySampling.h & 0xF) << 4) | (this.graySampling.v & 0xF));
+            writeByte(0);
+            return;
+        }
         writeWord(0xFFC0);
         writeWord(8 + 3 * 3);
         writeByte(8);
@@ -441,19 +453,49 @@ export class JpegEncoder {
         // Detect component IDs dynamically (e.g. 1,2,3 or 0,1,2)
         const compIds = Object.keys(coefficients).map(id => parseInt(id, 10)).sort((a, b) => a - b);
 
-        if (compIds.length < 3) {
-            logger.warn(`Warning: Image has fewer than 3 components (${compIds.length}). Grayscale not fully supported in simple encoder yet.`);
-            // Fallback for grayscale might be needed, but assuming mostly YCbCr for now
-        }
-
         const idY = compIds[0];
+        const yCount = coefficients[idY].blocks.length;
+
+        // Single-component (grayscale) images: preserve the lone component's
+        // sampling factors; no chroma planes exist to upsample or scan.
+        if (compIds.length === 1) {
+            this.grayscale = true;
+            this.grayComponentId = idY;
+            this.graySampling = {
+                h: coefficients[idY].hSampling || 1,
+                v: coefficients[idY].vSampling || 1,
+            };
+            logger.debug(`Grayscale: single component id=${idY}, sampling ${this.graySampling.h}x${this.graySampling.v}`);
+
+            this.headers = [];
+            const writer = new BitWriter();
+            this.writeHeadersWithTables(writer, width, height, quantizationTables);
+            const grayBlocks = {
+                Y: coefficients[idY].blocks,
+                blocksH: coefficients[idY].blocksH,
+                blocksV: coefficients[idY].blocksV,
+            };
+            if (this.options.secretData) {
+                const [, embedErr] = await this.embedSecretData(this.flattenBlocks(grayBlocks), {
+                    quantizationTables,
+                    yBlockCount: yCount
+                });
+                if (embedErr) throw embedErr;
+            }
+            this.writeScans(writer, grayBlocks);
+            return this.assembleFile(writer.flush());
+        }
+        if (compIds.length !== 3) {
+            throw new Error(`encodeCoefficients: expected 1 (grayscale) or 3 (YCbCr) components, got ${compIds.length}`);
+        }
+        this.grayscale = false;
+
         const idCb = compIds[1];
         const idCr = compIds[2];
 
         logger.debug(`Using component IDs: Y=${idY}, Cb=${idCb}, Cr=${idCr}`);
 
         // Detect subsampling from block counts
-        const yCount = coefficients[idY].blocks.length;
         const cbCount = coefficients[idCb].blocks.length;
         const crCount = coefficients[idCr].blocks.length;
 
@@ -542,6 +584,30 @@ export class JpegEncoder {
                 prevDC_Cr = 0;
             }
         };
+
+        if (this.grayscale) {
+            // Single-component: each MCU holds h*v Y blocks in raster order.
+            const { h, v } = this.graySampling;
+            const blocksH = blocks.blocksH;
+            const blocksV = blocks.blocksV || Math.ceil(blocks.Y.length / blocksH);
+            const mcuCols = Math.max(1, Math.ceil(blocksH / h));
+            const mcuRows = Math.max(1, Math.ceil(blocksV / v));
+            for (let mcuRow = 0; mcuRow < mcuRows; mcuRow++) {
+                for (let mcuCol = 0; mcuCol < mcuCols; mcuCol++) {
+                    handleRestart();
+                    for (let j = 0; j < h * v; j++) {
+                        const blockRow = mcuRow * v + Math.floor(j / h);
+                        const blockCol = mcuCol * h + (j % h);
+                        const idx = blockRow * blocksH + blockCol;
+                        if (idx < blocks.Y.length) {
+                            [prevDC_Y] = encodeBlock(blocks.Y[idx], prevDC_Y, writer, DC_LUMA_TABLE, AC_LUMA_TABLE, Ss, Se);
+                        }
+                    }
+                    mcusSinceRestart++;
+                }
+            }
+            return;
+        }
 
         if (this.subsampling === '4:2:0') {
             // 4:2:0: Each MCU has 4 Y blocks + 1 Cb + 1 Cr
@@ -714,6 +780,17 @@ export class JpegEncoder {
     writeSOS(writer, Ss, Se) {
 
         writer.writeMarker(0xFFDA);
+
+        if (this.grayscale) {
+            writer.writeRawByte(0);
+            writer.writeRawByte(8);
+            writer.writeRawByte(1);
+            writer.writeRawByte(this.grayComponentId); writer.writeRawByte(0x00);
+            writer.writeRawByte(Ss);
+            writer.writeRawByte(Se);
+            writer.writeRawByte(0);
+            return;
+        }
 
         writer.writeRawByte(0);
         writer.writeRawByte(12);

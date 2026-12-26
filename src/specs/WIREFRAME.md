@@ -32,7 +32,12 @@ Ollie/
 │               ├── vault-modals.js       # Change password, 2FA settings, shortcuts modals
 │               └── vault-view.js         # Card grid renderer + selection & scroll anchor
 ├── scripts/
-│   ├── cli.mjs                   # Headless vault save/load/verify
+│   ├── cli.mjs                   # Headless vault save/load/verify/totp/import-csv (Layer 3 -> Layer 2)
+    ├── benchmark-aegis.mjs       # AEGIS per-stage timings incl. worst-case 16-slot probe
+    ├── generate-aegis-vectors.mjs # AEGIS golden vectors v3 + per-stage checkpoint trace
+    ├── audit-aegis-stealth.mjs   # AEGIS forensic/stealth telemetry harness
+    ├── derive-daubechies.mjs     # Canonical db8 tap derivation (provenance)
+    └── pil-recompress.py         # Pillow/libjpeg recompression helper for cross-encoder tests
 │   ├── dev-server.js             # Local dev server
 │   ├── generate-golden-vectors.mjs # Regenerates conformance vectors
 │   ├── create-sample-vault.mjs   # Regenerates test/fixtures/sample vault
@@ -52,16 +57,26 @@ Ollie/
 │   │   ├── capacity-scanner.js  carrier-pool.js  carrier.worker.js  file-scanner.js
 │   │   └── qr-encoder.js     qr-decoder.js
 │   ├── information-theory/
-│   │   ├── cryptography/         # kdf-chain (Argon2id + HKDF), kdf.worker.js, aes-gcm, hmac, totp, crypto-provider
+│   │   ├── cryptography/         # kdf-chain (Argon2id + HKDF), kdf.worker.js, aes-gcm, hmac, totp, crypto-provider,
+    │   │                         # aegis-key-schedule, aegis-chacha, aegis-feistel
 │   │   ├── error-correction/     # galois-field, reed-solomon-codec, rs-interleaver
 │   │   ├── secret-sharing/       # gf-shamir (k-of-n), css-envelope, cauchy-ec
 │   │   └── steganography/        # stego-engine, opaque-container, stc-matrix, juniward,
+    │   │                         # aegis-engine/-encoder/-decoder/-framing/-lattice/-polar/-turbo/
+    │   │                         # -juniward-fast/-tuples/-polish/-stage0/-constants (Format v5.0)
 │   │                             # chunk-manager, carrier-manifest, batch-embedder/-extractor
 │   ├── structures/vault/         # immutable-vault, secure-record, csv-import
 │   ├── utils/                    # crc32, encoding, compression, logger, url-safety,
-│   │                             # escape-html, atomic-writer, csv, base32, password-strength,
+│   │                             # escape-html, csv, base32, password-strength, aegis-math, zeroize,
 │   │                             # concurrency (worker-pool, worker-adapter, worker-runtime, tuple-serializer)
-│   ├── vendor/argon2/            # Vendored OpenPGP.js Argon2id WASM SIMD/non-SIMD engine
+│   ├── workflow/                 # Layer 2: headless workflow + hygiene engine (UI calls only this)
+    │   ├── workflow-api.js       # export/import (STC + AEGIS), verify/drill, plan, wrappers
+    │   ├── vault-session.js      # session lifecycle, key lifetime, hygiene clearing
+    │   ├── hygiene-store.js      # in-memory factual state + event log (secret-free)
+    │   ├── atomic-writer.js      # atomic multi-file writes with rollback (Layer 2 file I/O)
+    │   └── transport/            # format-pluggable: stc-batch-transport, aegis-transport
+    │   ├── vendor/argon2/            # Vendored OpenPGP.js Argon2id WASM SIMD/non-SIMD engine
+    │   ├── vendor/libsodium/         # Vendored libsodium (ChaCha20-Poly1305 AEAD) — documented exception (VENDORED.md)
 │   └── specs/                    # Normative specs, project rules, outline.xml, detailed-outline/
 ├── test/                         # Node runner + browser suite (see §6)
 └── src/specs/WIREFRAME.md        # This file
@@ -69,98 +84,85 @@ Ollie/
 
 ---
 
-## 2. Layered Architecture
+## 2. Layered Architecture (3-Layer Boundary)
 
-Strict downward dependencies only — no upward imports anywhere in the codebase.
+Strict downward dependencies only — enforced by the `layer-boundary` lint
+rule in `scripts/lint.mjs` (error severity): **Layer 3** (`app/` +
+`scripts/cli.mjs`) imports only `src/workflow/`; **Layer 2** (`src/workflow/`)
+imports only Layer 1; **Layer 1** never imports Layer 2 or Layer 3.
+
+- **Layer 1 — Format Core** (Rust-port boundary, stateless): `src/algebraic/`,
+  `src/automata/`, `src/codec/`, `src/information-theory/` (STC + AEGIS v5.0,
+  crypto, ECC, secret-sharing), `src/structures/vault/` format, `src/utils/`.
+  Pure bytes/pixels in → bytes + codec telemetry out.
+- **Layer 2 — Headless Workflow + Hygiene**: `src/workflow/` (`workflow-api.js`,
+  `transport/`, `vault-session.js`, `hygiene-store.js`, `atomic-writer.js`).
+  Owns session state, format-pluggable export/import, verify/drill, and the
+  factual, secret-free hygiene engine.
+- **Layer 3 — Presentation Shell**: `app/` (vault-ui + components) and
+  `scripts/cli.mjs`. Calls only Layer 2.
 
 ```mermaid
 flowchart TB
-    subgraph ENTRY["Entry Points"]
-        VAULTPAGE["app/vault.html → components/vault/vault-ui.js<br/>vault page bootstrap"]
-        CLI["scripts/cli.mjs<br/>headless save/load/verify"]
+    subgraph L3["Layer 3 — Presentation Shell"]
+        VAULTPAGE["app/vault.html → components/vault/vault-ui.js"]
+        CLI["scripts/cli.mjs<br/>headless save/load/verify/totp/import-csv"]
+        COMPS["drop-zone · modal-manager · vault-view · vault-modals · qr-canvas"]
     end
 
-    subgraph APP["app/components — Browser UI"]
-        VUI["vault-ui<br/>+ drop-zone / modal / vault-view"]
+    subgraph L2["Layer 2 — Headless Workflow + Hygiene (src/workflow/)"]
+        WF["workflow-api<br/>exportVault · importVault · verifyBackup · runRecoveryDrill<br/>planCapacity · decryptEntry · generateTempTotp · wrappers"]
+        VS["vault-session<br/>unlock/lock, hygiene clearing"]
+        HS["hygiene-store<br/>in-memory facts + event log, secret-free"]
+        AW["atomic-writer<br/>writeAllWithRollback"]
+        STC_T["transport/stc-batch-transport<br/>BatchEmbedder/Extractor"]
+        AEG_T["transport/aegis-transport<br/>Cauchy shares + 16-byte exportId prefix"]
     end
 
-    subgraph STRUCT["structures/vault"]
-        PV["PasswordVault<br/>immutable-vault.js"]
-        SE["SecureEntry<br/>secure-record.js"]
-        CI["CSV import<br/>csv-import.js"]
-    end
-
-    subgraph IT["information-theory"]
-        STEGO["steganography<br/>StegoEngine · OpaqueContainer · STCMatrix · JUniward · CarrierSalt · StegoPayload"]
-        BATCH["batch-embedder · batch-extractor · chunk-manager"]
-        MANIFEST["carrier-manifest<br/>HMAC-authenticated set summaries"]
+    subgraph L1["Layer 1 — Format Core (stateless)"]
+        PV["structures/vault<br/>PasswordVault · SecureEntry · csv-import"]
+        STEGO["steganography (STC)<br/>StegoEngine · OpaqueContainer · STCMatrix · JUniward · batch-*"]
+        AEGIS["steganography (AEGIS v5.0)<br/>AegisEngine · Polar · Turbo · lattice · ensemble refiner · Stage 0-5"]
         CSS["secret-sharing<br/>gf-shamir · css-envelope · cauchy-ec"]
-        ECC["error-correction<br/>rs-interleaver · reed-solomon-codec · galois-field"]
-        CRYPTO["cryptography<br/>kdf-chain · argon2id · aes-gcm · hmac · crypto-provider · totp"]
-    end
-
-    subgraph CODEC["codec"]
-        JE["JpegEncoder"]
-        JD["JpegDecoder"]
-        JT["JpegTranscoder"]
-        CAP["CapacityScanner"]
-        CPOOL["CarrierPool · Workers"]
-        FSC["FileScanner"]
-        QRD["QRDecoder"]
-    end
-
-    subgraph MATH["algebraic — pure transforms"]
-        DCT["DCT / IDCT"]
-        QUANT["quantization"]
-        MAPS["zigzag · blocks · sampling"]
-        COLOR["colorspace"]
-    end
-
-    subgraph AUTO["automata — bit-level FSMs"]
-        BITS["bit-streams<br/>BitReader · BitWriter"]
-        HUF["huffman FSMs"]
-        PARSERS["JPEG marker parsers"]
+        CRYPTO["cryptography<br/>kdf-chain · aes-gcm · aegis-chacha · aegis-key-schedule · aegis-feistel · totp"]
+        CODEC["codec<br/>JpegEncoder/Decoder · CapacityScanner · FileScanner · QR"]
+        MATH["algebraic — DCT/IDCT · quantization · zigzag · colorspace"]
+        AUTO["automata — bit-streams · huffman · parsers"]
+        UTILS["utils<br/>logger · aegis-math · zeroize · concurrency (WorkerPool)"]
     end
 
     subgraph VENDOR["vendor"]
-        ARGON2["argon2id WASM<br/>OpenPGP.js core engine"]
+        ARGON2["argon2id WASM (documented exception)"]
+        SODIUM["libsodium WASM (documented exception, VENDORED.md)"]
     end
 
-    UTILS["utils<br/>crc32 · compression · encoding · logger · url-safety · base32 · concurrency (WorkerPool)"]
-    WEBCRYPTO["WebCrypto / SubtleCrypto<br/>platform boundary"]
-
-    VAULTPAGE --> VUI
-
-    VUI --> PV
-    VUI --> CAP
-    VUI --> FSC
-    VUI --> CI
-    CLI --> PV
-    CLI --> CI
-
-    PV --> SE
-    PV --> BATCH
+    VAULTPAGE --> WF
+    CLI --> WF
+    COMPS --> WF
+    WF --> VS
+    WF --> HS
+    WF --> STC_T
+    WF --> AEG_T
+    WF --> PV
+    WF --> AW
+    STC_T --> STEGO
+    STC_T --> CSS
+    STC_T --> CODEC
+    AEG_T --> AEGIS
+    AEG_T --> CSS
+    AEG_T --> CODEC
+    PV --> STEGO
     PV --> CRYPTO
-    SE --> CRYPTO
-
-    BATCH --> STEGO
-    BATCH --> MANIFEST
-    BATCH --> CSS
-    BATCH --> CODEC
-
+    AEGIS --> CRYPTO
+    AEGIS --> MATH
+    AEGIS --> UTILS
     STEGO --> CRYPTO
     STEGO --> MATH
-    STEGO --> UTILS
-
     CRYPTO --> VENDOR
-    CRYPTO --> WEBCRYPTO
-    CRYPTO --> UTILS
-
     CODEC --> MATH
     CODEC --> AUTO
     CODEC --> UTILS
-
-    ECC --> UTILS
+    ECC["error-correction<br/>rs-interleaver · reed-solomon-codec · galois-field"] --> UTILS
     MATH --> UTILS
     AUTO --> UTILS
 ```
@@ -433,3 +435,47 @@ flowchart TB
     WORKER --> MT
     WORKER --> FUZZ
 ```
+
+---
+
+## 7. AEGIS v5.0 (Format Core) + Layer 2 Transport
+
+AEGIS-DCT Format v5.0 lives entirely in Layer 1 (`AegisEngine` + Stage 0–5,
+Polar bootstrap, Turbo payload, ensemble refiner, rail-aware Stage 2) and is
+reached from Layer 3 only through `src/workflow/` transports. Normative
+spec: `src/specs/AEGIS_DCT_SPEC.md`; golden vectors v3 +
+per-stage checkpoint trace: `test/fixtures/aegis-golden-vectors.json`.
+
+```mermaid
+flowchart LR
+    subgraph L3["Layer 3"]
+        UI["vault-ui.js"]
+    end
+    subgraph L2["Layer 2 — src/workflow"]
+        WF["workflow-api.exportVault / importVault"]
+        AT["aegis-transport<br/>encodeErasure → one share per carrier"]
+        ST["stc-batch-transport<br/>BatchEmbedder/Extractor"]
+    end
+    subgraph L1["Layer 1 — AEGIS v5.0"]
+        AE["AegisEngine.encode/decode"]
+        S0["Stage 0: geometry · 4:2:0 · Q_OUT_92 emit"]
+        S2["Stage 2: db8 J-UNIWARD, rail-aware"]
+        S4["Pass A: Polar (512,168) CA-SCL8, 16 slots"]
+        S5["Pass B: Turbo Log-MAP + ensemble refiner + Stage 5 polish"]
+    end
+    UI --> WF
+    WF --> AT
+    WF --> ST
+    AT -->|share payload: 16-byte prefix [exportId|size|k|index]| AE
+    AE --> S0 --> S2 --> S4 --> S5
+```
+
+Share prefix (16 bytes, inside the AEAD-protected shard payload):
+`[exportId: 8 bytes CSPRNG ‖ size: u32 LE ‖ k: u16 LE ‖ index: u16 LE]`.
+Extraction validates bounds fail-closed, rejects mixed exportIds and
+duplicate indices, and reconstructs with the explicit `k` from the prefix.
+
+Test spectrum additions: `test/pbt/aegis.pbt.js`, `test/pbt/workflow.pbt.js`
+(Cauchy subset-recovery MR), `test/fuzz/aegis-fuzz.test.js`,
+`test/fuzz/workflow-fuzz.test.js`, `test/workflow/*`, cross-encoder
+(Pillow libjpeg) and 20-seed stress suites in `test/information-theory/steganography/`.

@@ -1,17 +1,35 @@
 name: CI
 
+# Hardened CI (security model):
+# - Least-privilege GITHUB_TOKEN (contents: read everywhere except CodeQL).
+# - Actions pinned to commit SHAs; no pull_request_target anywhere, so
+#   untrusted PR code never runs with a privileged token.
+# - CI needs no secrets: pure-JS project, npm ci only.
+# - Concurrency: cancel superseded runs per branch.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: ['**']
   pull_request:
+  workflow_dispatch:
 
 jobs:
-  verify:
+  unit:
+    name: Unit (lint, typecheck, tests, gates)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -19,19 +37,22 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Lint
+      - name: Lint (bespoke, dependency-free)
         run: npm run lint
 
       - name: Typecheck (JSDoc contracts)
         run: npm run typecheck
 
-      - name: Test (seeded property-based runs for reproducibility)
+      - name: Unit tests (seeded PBT for reproducibility)
         env:
           PBT_SEED: '20260823'
         run: npm test
 
       - name: Fuzz smoke pass (fixed seed)
         run: node scripts/fuzz.mjs --seed=20260823 --scale=1
+
+      - name: Dependency audit (no runtime deps expected)
+        run: npm audit --audit-level=high
 
       - name: Golden vectors are current
         run: |
@@ -41,3 +62,127 @@ jobs:
 
       - name: Detailed outline is current
         run: npm run outline:check:ci
+
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - uses: gitleaks/gitleaks-action@dcedce43c6f43de0b836d1fe38946645c9c638dc # v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_SUMMARY: 'true'
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # dependency-review-action needs pull-requests: read for the
+    # dependency-graph diff API; the top-level least-privilege
+    # default (contents: read only) 403s it.
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+
+  codeql:
+    name: CodeQL (javascript, security-and-quality)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: github/codeql-action/init@1ae25a2e63a270ed588caaa7e9f2d4e9e29179c2 # v4
+        with:
+          languages: javascript
+          queries: security-and-quality
+
+      - uses: github/codeql-action/autobuild@1ae25a2e63a270ed588caaa7e9f2d4e9e29179c2 # v4
+
+      - uses: github/codeql-action/analyze@1ae25a2e63a270ed588caaa7e9f2d4e9e29179c2 # v4
+
+  e2e:
+    name: E2E (generated corpus)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Corpus is cached by curated-list hash so Wikimedia is hit at most
+      # once per list change. Only the 1024px tier is built here (the
+      # full 4-tier build exceeds this job's 30-minute timeout under
+      # Wikimedia throttling); tier-dependent combinatorial tests
+      # skip gracefully when 256px/2048px carriers are absent, and
+      # the long job builds all tiers.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: test/fixtures/corpus
+          key: corpus-1024-${{ hashFiles('scripts/corpus-list.json') }}
+          restore-keys: |
+            corpus-1024-
+
+      - name: Build corpus (Wikimedia CC0 / public domain, gitignored)
+        run: npm run corpus:build -- --tier 1024
+
+      - name: Corpus E2E tests
+        run: npm run test:e2e
+
+  long:
+    name: Long suite (PBT, extended fuzz)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: test/fixtures/corpus
+          key: corpus-all-${{ hashFiles('scripts/corpus-list.json') }}
+          restore-keys: |
+            corpus-all-
+
+      - name: Build corpus (Wikimedia CC0 / public domain, gitignored)
+        run: npm run corpus:build
+
+      - name: Long PBT suite (full corpus tiers)
+        env:
+          CORPUS_FULL: '1'
+        run: npm run test:long
+
+      - name: Extended fuzz pass (fixed seed)
+        run: node scripts/fuzz.mjs --seed=20260823 --scale=10
+
+      # Report-only until a baseline score is established; survivors are
+      # triaged from the log. Gate with --threshold once stable.
+      - name: Mutation testing (security-critical modules)
+        run: npm run test:mutation
